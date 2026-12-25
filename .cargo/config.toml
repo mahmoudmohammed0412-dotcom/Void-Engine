@@ -1,0 +1,12 @@
+# every library is stored inside this project, nothing is downloaded to C:
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "thirdparty/vendor"
+
+[net]
+offline = true
+
+[build]
+target-dir = "target"

@@ -1,0 +1,4 @@
+# cargo checks every byte of the libraries, so git must not change line ends
+* -text
+thirdparty/** linguist-vendored
+*.shader linguist-language=GLSL

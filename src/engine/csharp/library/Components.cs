@@ -1,0 +1,233 @@
+using System;
+
+namespace VOID;
+
+public enum LampKind { Point, Spot }
+public enum ColliderShape { Box, Sphere, Capsule, Mesh }
+public enum Anchor
+{
+    TopLeft, Top, TopRight, Left, Center, Right, BottomLeft, Bottom, BottomRight, Stretch,
+}
+
+public enum Align { Left, Center, Right }
+public enum Projection { Perspective, Orthographic }
+public enum ViewTarget { Screen, Texture }
+/// <summary>Where a camera shows on the screen. Custom is any other area, and can not be set.</summary>
+public enum Layout { FullScreen, LeftHalf, RightHalf, TopHalf, BottomHalf, TopLeft, TopRight, BottomLeft, BottomRight, Corner, Custom }
+public enum Quality { Low, Medium, High }
+
+/// <summary>Something with values that have a name.</summary>
+public abstract class Part
+{
+    internal virtual string partName => GetType().Name;
+    internal virtual EngineObject owner => null;
+
+    /// <summary>For the values without their own property, such as the ones of a shader.</summary>
+    public Value Get(string name) => Engine.Call(Function.Get, partName, owner, name);
+
+    public void Set(string name, Value value) =>
+        Engine.Call(Function.Set, partName, owner, name, value);
+
+    internal T GetChoice<T>(string name) where T : struct, Enum
+    {
+        string text = Get(name);
+        return Enum.Parse<T>(text.Replace(" ", ""));
+    }
+}
+
+/// <summary>A part of an object. Behaviour is the one for your scripts.</summary>
+public abstract class Component : Part
+{
+    public EngineObject engineObject { get; internal set; }
+    public Transform transform => engineObject.transform;
+
+    internal override EngineObject owner => engineObject;
+    internal virtual bool exists => Engine.Call(Function.HasComponent, engineObject, partName);
+
+    public bool enabled
+    {
+        get => Engine.Call(Function.IsEnabled, engineObject, partName);
+        set => Engine.Call(Function.SetEnabled, engineObject, partName, value);
+    }
+
+    public T GetComponent<T>() where T : Component => engineObject.GetComponent<T>();
+
+    /// <summary>A component that was removed is the same as null.</summary>
+    public static bool operator ==(Component a, Component b)
+    {
+        if (a is null || !a.exists)
+            return b is null || !b.exists;
+        return b is not null && a.partName == b.partName && a.engineObject == b.engineObject;
+    }
+
+    public static bool operator !=(Component a, Component b) => !(a == b);
+    public static implicit operator bool(Component component) => component is not null && component.exists;
+    public override bool Equals(object other) => other is Component component && this == component;
+    public override int GetHashCode() => HashCode.Combine(engineObject, partName);
+}
+
+/// <summary>A script in Rust. Its public fields are here by name.</summary>
+public sealed class RustScript : Component
+{
+    private readonly string name;
+
+    internal RustScript(EngineObject engineObject, string name)
+    {
+        this.engineObject = engineObject;
+        this.name = name;
+    }
+
+    internal override string partName => name;
+}
+
+/// <summary>Place, rotation in degrees and size.</summary>
+public sealed class Transform : Component
+{
+    public Vector3 position { get => Get("position"); set => Set("position", value); }
+    public Vector3 rotation { get => Get("rotation"); set => Set("rotation", value); }
+    public Vector3 scale { get => Get("scale"); set => Set("scale", value); }
+
+    /// <summary>The place in the world, also below a parent.</summary>
+    public Vector3 worldPosition => Get("world_position");
+    public Vector3 forward => Get("forward");
+    public Vector3 right => Get("right");
+    public Vector3 up => Get("up");
+
+    /// <summary>Turns the front of the object to a place.</summary>
+    public void LookAt(Vector3 target) => Engine.Call(Function.LookAt, engineObject, target);
+}
+
+public sealed class Mesh : Component
+{
+}
+
+public sealed class MeshRender : Component
+{
+    public bool castShadows { get => Get("cast_shadows"); set => Set("cast_shadows", value); }
+}
+
+/// <summary>The values of the shader. <c>material.Set("shininess", 0.5f)</c> works for all of them.</summary>
+public sealed class Material : Component
+{
+    public Vector3 color { get => Get("color"); set => Set("color", value); }
+}
+
+public sealed class SpriteRender : Component
+{
+    public string texture { get => Get("texture"); set => Set("texture", value); }
+    public Vector4 color { get => Get("color"); set => Set("color", value); }
+    public Vector2 size { get => Get("size"); set => Set("size", value); }
+    public int layer { get => Get("layer"); set => Set("layer", value); }
+    public int columns { get => Get("columns"); set => Set("columns", value); }
+    public int rows { get => Get("rows"); set => Set("rows", value); }
+    public int frame { get => Get("frame"); set => Set("frame", value); }
+    public bool flipX { get => Get("flip_x"); set => Set("flip_x", value); }
+    public bool flipY { get => Get("flip_y"); set => Set("flip_y", value); }
+    public bool pixelArt { get => Get("pixel_art"); set => Set("pixel_art", value); }
+}
+
+public sealed class Lamp : Component
+{
+    public LampKind kind { get => GetChoice<LampKind>("kind"); set => Set("kind", value.ToString()); }
+    public Vector3 color { get => Get("color"); set => Set("color", value); }
+    public float intensity { get => Get("intensity"); set => Set("intensity", value); }
+    public float range { get => Get("range"); set => Set("range", value); }
+    public float angle { get => Get("angle"); set => Set("angle", value); }
+    public float softness { get => Get("softness"); set => Set("softness", value); }
+    public float shadowStrength { get => Get("shadow_strength"); set => Set("shadow_strength", value); }
+}
+
+/// <summary>One more camera, for a part of the screen or for a texture.</summary>
+public sealed class ViewCamera : Component
+{
+    public Projection projection { get => GetChoice<Projection>("projection"); set => Set("projection", value.ToString()); }
+    public float fov { get => Get("fov"); set => Set("fov", value); }
+    public float size { get => Get("size"); set => Set("size", value); }
+    public ViewTarget target { get => GetChoice<ViewTarget>("target"); set => Set("target", value.ToString()); }
+    public string texture { get => Get("texture"); set => Set("texture", value); }
+    public int textureWidth { get => Get("texture_width"); set => Set("texture_width", value); }
+    public int textureHeight { get => Get("texture_height"); set => Set("texture_height", value); }
+    public Vector2 areaPosition { get => Get("area_position"); set => Set("area_position", value); }
+    public Vector2 areaSize { get => Get("area_size"); set => Set("area_size", value); }
+    public Layout layout { get => GetChoice<Layout>("layout"); set => Set("layout", value.ToString()); }
+    public int order { get => Get("order"); set => Set("order", value); }
+    /// <summary>One bit for each layer, such as <c>1 &lt;&lt; 3</c> for layer 3.</summary>
+    public int layers { get => Get("layers"); set => Set("layers", value); }
+    public bool showUi { get => Get("show_ui"); set => Set("show_ui", value); }
+    public float uiScale { get => Get("ui_scale"); set => Set("ui_scale", value); }
+}
+
+/// <summary>The mesh of its object shows what is in front of another object.</summary>
+public sealed class Portal : Component
+{
+    /// <summary>The name of the other object.</summary>
+    public string exit { get => Get("exit"); set => Set("exit", value); }
+}
+
+public sealed class Rigidbody : Component
+{
+    public float mass { get => Get("mass"); set => Set("mass", value); }
+    public float drag { get => Get("drag"); set => Set("drag", value); }
+    public float angularDrag { get => Get("angular_drag"); set => Set("angular_drag", value); }
+    public bool useGravity { get => Get("use_gravity"); set => Set("use_gravity", value); }
+    public bool isKinematic { get => Get("is_kinematic"); set => Set("is_kinematic", value); }
+    public bool continuous { get => Get("continuous"); set => Set("continuous", value); }
+    public bool flat { get => Get("flat"); set => Set("flat", value); }
+    public Vector3 velocity { get => Get("velocity"); set => Set("velocity", value); }
+    public Vector3 angularVelocity { get => Get("angular_velocity"); set => Set("angular_velocity", value); }
+
+    /// <summary>Pushes for the time of this frame, for example an engine.</summary>
+    public void AddForce(Vector3 force) => Push("force", force);
+    /// <summary>One push, for example a jump.</summary>
+    public void AddImpulse(Vector3 impulse) => Push("impulse", impulse);
+    public void AddTorque(Vector3 torque) => Push("torque", torque);
+    public void AddTorqueImpulse(Vector3 torque) => Push("torque_impulse", torque);
+
+    private void Push(string how, Vector3 force) =>
+        Engine.Call(Function.Push, engineObject, how, force);
+}
+
+public sealed class Collider : Component
+{
+    public ColliderShape shape { get => GetChoice<ColliderShape>("shape"); set => Set("shape", value.ToString()); }
+    public Vector3 center { get => Get("center"); set => Set("center", value); }
+    public bool isTrigger { get => Get("is_trigger"); set => Set("is_trigger", value); }
+    public float friction { get => Get("friction"); set => Set("friction", value); }
+    public float bounciness { get => Get("bounciness"); set => Set("bounciness", value); }
+
+    /// <summary>Only a Box has it.</summary>
+    public Vector3 size { get => Get("size"); set => Set("size", value); }
+    /// <summary>Only a Sphere and a Capsule have it.</summary>
+    public float radius { get => Get("radius"); set => Set("radius", value); }
+    /// <summary>Only a Capsule has it.</summary>
+    public float height { get => Get("height"); set => Set("height", value); }
+}
+
+public sealed class RectTransform : Component
+{
+    public Anchor anchor { get => GetChoice<Anchor>("anchor"); set => Set("anchor", value.ToString()); }
+    public Vector2 position { get => Get("position"); set => Set("position", value); }
+    public Vector2 size { get => Get("size"); set => Set("size", value); }
+}
+
+public sealed class UiText : Component
+{
+    public string text { get => Get("text"); set => Set("text", value); }
+    public float size { get => Get("size"); set => Set("size", value); }
+    public Vector4 color { get => Get("color"); set => Set("color", value); }
+    public Align align { get => GetChoice<Align>("align"); set => Set("align", value.ToString()); }
+    public bool shadow { get => Get("shadow"); set => Set("shadow", value); }
+}
+
+public sealed class UiImage : Component
+{
+    public string texture { get => Get("texture"); set => Set("texture", value); }
+    public Vector4 color { get => Get("color"); set => Set("color", value); }
+    public float fill { get => Get("fill"); set => Set("fill", value); }
+    public float rounding { get => Get("rounding"); set => Set("rounding", value); }
+}
+
+/// <summary>Calls <c>OnClick()</c> of the scripts on the same object.</summary>
+public sealed class UiButton : Component
+{
+}

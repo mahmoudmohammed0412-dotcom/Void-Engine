@@ -1,0 +1,68 @@
+# The editor
+
+![The editor with a scene](images/editor.png)
+
+| Panel | What it does |
+|---|---|
+| **Inspector** | The components of the selected object, with all their values |
+| **Scene** | Your world, with its own camera. Click objects to select them |
+| **Game** | What the player sees |
+| **Hierarchy** | All objects. Drag one on another to make it a child |
+| **Project** | The files in `Assits`. Right click to create, rename and delete |
+| **Console** | Messages of scripts and errors. A click opens the line |
+| **Profiler** | Where the time of a frame goes |
+
+Drag the tab of a panel to move it. The editor remembers the places.
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| Ctrl+P | Play and stop |
+| Esc | Frees the mouse during Play |
+| Ctrl+S, Ctrl+Shift+S | Save the scene, save it with another name |
+| Ctrl+Z, Ctrl+Y | Undo, redo |
+| Ctrl+B | Build Game |
+| W, E, R | Move, turn, scale |
+| 2 | 2D view in the Scene |
+| F | Look at the selected object |
+| Ctrl+D, F2, Del | Duplicate, rename, delete |
+| Ctrl+Shift+F | Put the camera of the game where you look from |
+
+## Moving in the Scene
+
+| Mouse | What it does |
+|---|---|
+| Hold the right button | Look around. W A S D fly, Q and E go down and up, Shift is faster |
+| The wheel while the right button is down | The speed of the camera |
+| Hold the middle button | Slide |
+| The wheel | Closer and farther |
+| Alt + left button | Turn around a point |
+| Alt + right button | Closer and farther |
+
+In the 2D view the right button slides too.
+
+## The Inspector
+
+- The switch in the header of a component turns it off and on.
+- The **⋮** menu has Reset, Copy, Paste, Move and Remove. You can also drag a header to change the order.
+- **Add Component** has a search box, and lists your scripts too.
+- Fields of scripts that point to an object, a script or a component: drag an object from the Hierarchy
+  on them.
+
+![Lamps with their range in the Scene](images/lamps.png)
+
+## Shaders
+
+**Create > Shader** in the Project panel makes a `.shader` file. Its uniforms show as fields in the
+Material component, and the picture changes when you save the file. If the shader has a mistake, the
+Console shows the line.
+
+![Water, a toon ball and lightning, all made with shader files](images/water.png)
+
+## Graphics and style
+
+- **Edit > Graphics Settings** has smooth edges, sharp textures, shadows, HDR, render scale and the frame
+  limit. Finished games use the same settings, and scripts can change them.
+- **Edit > Edit Style** opens `style.json`: the colors and sizes of the editor. They change when you save
+  the file.

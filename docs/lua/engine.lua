@@ -1,0 +1,357 @@
+---@meta
+-- For autocomplete in Zed, with its Lua extension. The engine does not read this file.
+
+---@class vector
+---@field x number
+---@field y number
+---@field z number
+---@field w number
+---@field r number
+---@field g number
+---@field b number
+---@field a number
+---@operator add(vector): vector
+---@operator sub(vector): vector
+---@operator mul(vector|number): vector
+---@operator div(vector|number): vector
+---@operator unm: vector
+local vector = {}
+---@return number
+function vector:length() end
+---The same direction with length 1
+---@return vector
+function vector:normalize() end
+---@param other vector
+---@return number
+function vector:dot(other) end
+---@param other vector
+---@return vector
+function vector:cross(other) end
+---@param other vector
+---@return number
+function vector:distance(other) end
+---Something between the two: 0 is this one, 1 is the other one
+---@param other vector
+---@param part number
+---@return vector
+function vector:lerp(other, part) end
+---@return vector
+function vector:copy() end
+
+---@param x? number
+---@param y? number
+---@return vector
+function vec2(x, y) end
+---@param x? number
+---@param y? number
+---@param z? number
+---@return vector
+function vec3(x, y, z) end
+---@param x? number
+---@param y? number
+---@param z? number
+---@param w? number
+---@return vector
+function vec4(x, y, z, w) end
+
+---@class Component
+local Component = {}
+---@param name string
+function Component:get(name) end
+---@param name string
+---@param value any
+function Component:set(name, value) end
+
+---@class Transform: Component
+---@field position vector relative to the parent
+---@field rotation vector in degrees
+---@field scale vector
+---@field forward vector where the object looks, read only
+---@field right vector read only
+---@field up vector read only
+---@field world_position vector read only
+local Transform = {}
+---@param target vector
+function Transform:look_at(target) end
+
+---@class Rigidbody: Component
+---@field mass number
+---@field drag number
+---@field angular_drag number
+---@field use_gravity boolean
+---@field is_kinematic boolean
+---@field continuous boolean
+---@field velocity vector
+---@field angular_velocity vector radians per second
+---@field flat boolean for 2D
+local Rigidbody = {}
+---A steady push, call it in every update
+---@param force vector
+function Rigidbody:add_force(force) end
+---A single hit, such as a jump
+---@param impulse vector
+function Rigidbody:add_impulse(impulse) end
+---@param torque vector
+function Rigidbody:add_torque(torque) end
+---@param impulse vector
+function Rigidbody:add_torque_impulse(impulse) end
+
+---@class Collider: Component
+---@field shape "Box"|"Sphere"|"Capsule"|"Mesh"
+---@field center vector
+---@field size vector only of a Box
+---@field radius number only of a Sphere or a Capsule
+---@field height number only of a Capsule
+---@field is_trigger boolean
+---@field friction number
+---@field bounciness number
+
+---@class SpriteRender: Component
+---@field texture string?
+---@field color vector vec4
+---@field size vector vec2
+---@field layer integer
+---@field flip_x boolean
+---@field flip_y boolean
+---@field pixel_art boolean
+---@field columns integer
+---@field rows integer
+---@field frame integer
+
+---@class Lamp: Component
+---@field kind "Point"|"Spot"
+---@field color vector
+---@field intensity number
+---@field range number
+---@field angle number only of a Spot, in degrees
+---@field softness number only of a Spot, from 0 to 1
+---@field shadow_strength number only of a Spot, 0 is no shadows
+
+---@class ViewCamera: Component
+---@field projection "Perspective"|"Orthographic"
+---@field fov number
+---@field size number
+---@field target "Screen"|"Texture"
+---@field texture string the name in the key "camera:name"
+---@field texture_width integer
+---@field texture_height integer
+---@field area_position vector vec2, the lower left corner. The screen goes from 0 to 1
+---@field area_size vector vec2
+---@field layout string "Full Screen", "Left Half", "Top Right", "Corner"...
+---@field order integer a higher one is on top
+---@field layers integer one bit for each layer, such as 1 << 3
+---@field show_ui boolean
+---@field ui_scale number
+
+---@class Portal: Component
+---@field exit string the name of the other object
+
+---@class RectTransform: Component
+---@field anchor string "Top Left", "Center", "Stretch"...
+---@field position vector vec2
+---@field size vector vec2
+
+---@class UiText: Component
+---@field text string
+---@field size number
+---@field color vector vec4
+---@field align "Left"|"Center"|"Right"
+---@field shadow boolean
+
+---@class UiImage: Component
+---@field texture string?
+---@field color vector vec4
+---@field fill number from 0 to 1
+---@field rounding number
+
+---@class Object
+---@field id integer read only
+---@field name string
+---@field active boolean
+---@field layer integer from 0 to 15
+---@field parent Object?
+---@field transform Transform read only
+local ObjectClass = {}
+---A component or another script, or nil
+---@overload fun(self, name: "Transform"): Transform
+---@overload fun(self, name: "Rigidbody"): Rigidbody?
+---@overload fun(self, name: "Collider"): Collider?
+---@overload fun(self, name: "SpriteRender"): SpriteRender?
+---@overload fun(self, name: "Lamp"): Lamp?
+---@overload fun(self, name: "ViewCamera"): ViewCamera?
+---@overload fun(self, name: "Portal"): Portal?
+---@overload fun(self, name: "RectTransform"): RectTransform?
+---@overload fun(self, name: "UiText"): UiText?
+---@overload fun(self, name: "UiImage"): UiImage?
+---@param name string
+---@return any
+function ObjectClass:get(name) end
+---Adds a component or a Lua script, and returns it
+---@param name string
+---@return any
+function ObjectClass:add(name) end
+---@param name string
+function ObjectClass:remove(name) end
+---@param name string
+---@param enabled boolean
+function ObjectClass:set_enabled(name, enabled) end
+---False after it was destroyed
+---@return boolean
+function ObjectClass:exists() end
+---Also destroys its children
+function ObjectClass:destroy() end
+---@return Object[]
+function ObjectClass:children() end
+---@param name? string
+---@return Object
+function ObjectClass:clone(name) end
+
+---The object of this script
+---@type Object
+object = nil
+---@type Transform
+transform = nil
+
+---A field for an object: `target = Object`
+---@type Object
+Object = nil
+---A field for a component or a script: `body = Ref("Rigidbody")`
+---@param name string
+---@return any
+function Ref(name) end
+
+---@class Camera: Component
+---@field position vector
+---@field rotation vector
+---@field projection "Perspective"|"Orthographic"
+---@field size number
+---@field fov number
+---@field speed number
+---@field sensitivity number
+---@field enabled boolean
+---@field shown boolean false when it has no place on the screen
+---@field area_position vector vec2, the lower left corner. The screen goes from 0 to 1
+---@field area_size vector vec2
+---@field layout string "Full Screen", "Left Half", "Top Right", "Corner"...
+---@field order integer a higher one is on top
+---@field layers integer one bit for each layer, such as 1 << 3
+---@field show_ui boolean
+---@field ui_scale number
+---@field forward vector read only
+---@field right vector read only
+---@field up vector read only
+---@type Camera
+camera = nil
+
+---@class Light: Component
+---@field position vector
+---@field rotation vector
+---@field color vector
+---@field intensity number
+---@field enabled boolean
+---@field shadow_strength number 0 is none, 1 is dark
+---@type Light
+light = nil
+
+---@class Effects: Component
+---@field exposure number 1 changes nothing
+---@field glow number 0 is none
+---@field glow_threshold number how bright a thing must be to glow, 1 is white
+---@field soft_highlights boolean false keeps the exact colors
+---@type Effects
+effects = nil
+
+---@class Graphics: Component
+---@field quality "Low"|"Medium"|"High"|"Custom"
+---@field anti_aliasing integer 0 is off, or 2, 4, 8
+---@field texture_sharpness integer from 1 (off) to 16
+---@field shadows integer 0 is off, or 1024, 2048, 4096
+---@field shadow_distance number how far from the camera
+---@field hdr boolean brighter than white, and glow
+---@field render_scale number 1 is full size
+---@field vsync boolean
+---@field fps_limit integer 0 is no limit
+---@type Graphics
+graphics = nil
+
+input = {}
+---True as long as the key is held
+---@param key string "W", "Space", "Left", "LeftShift", "1"...
+---@return boolean
+function input.is_key_down(key) end
+---True only in the frame when it goes down
+---@param key string
+---@return boolean
+function input.is_key_pressed(key) end
+---@param key string
+---@return boolean
+function input.is_key_released(key) end
+---@return boolean
+function input.is_any_key_pressed() end
+
+mouse = {}
+---@param button "Left"|"Right"|"Middle"
+---@return boolean
+function mouse.is_button_down(button) end
+---@param button "Left"|"Right"|"Middle"
+---@return boolean
+function mouse.is_button_pressed(button) end
+---@param button "Left"|"Right"|"Middle"
+---@return boolean
+function mouse.is_button_released(button) end
+---@return number
+function mouse.x() end
+---@return number
+function mouse.y() end
+---@return number
+function mouse.delta_x() end
+---@return number
+function mouse.delta_y() end
+function mouse.show_cursor() end
+function mouse.hide_cursor() end
+---@return boolean
+function mouse.is_cursor_visible() end
+
+time = {}
+---Seconds since the last frame
+---@return number
+function time.delta() end
+---Seconds since the start
+---@return number
+function time.total() end
+
+scene = {}
+---@param name string
+---@return Object?
+function scene.find(name) end
+---@param name string
+---@param shape? "Cube"|"Sphere"|"Capsule"|"Plane"
+---@return Object
+function scene.create(name, shape) end
+---@return Object[]
+function scene.objects() end
+---Opens another scene after this frame
+---@param name string
+function scene.load(name) end
+function scene.quit() end
+---@param background "Sky"|vector
+function scene.set_background(background) end
+
+physics = {}
+---@param origin vector
+---@param direction vector
+---@param distance? number
+---@param ignore? Object
+---@return {object: Object, point: vector, normal: vector, distance: number}?
+function physics.raycast(origin, direction, distance, ignore) end
+---@return vector
+function physics.gravity() end
+---@param gravity vector
+function physics.set_gravity(gravity) end
+
+---White in the Console
+function log(...) end
+---Yellow in the Console
+function warn(...) end
+---Red in the Console, and the script goes on
+function log_error(...) end

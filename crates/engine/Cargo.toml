@@ -1,0 +1,22 @@
+# the code of the engine is in src/engine
+[package]
+name = "VOID"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "../../src/engine/lib.rs"
+
+[dependencies]
+gl.workspace = true
+glam.workspace = true
+glfw.workspace = true
+image.workspace = true
+imgui.workspace = true
+mlua.workspace = true
+opengl_macros.workspace = true
+rapier3d.workspace = true
+regex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ufbx.workspace = true

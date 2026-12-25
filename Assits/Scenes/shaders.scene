@@ -1,0 +1,285 @@
+{
+  "version": 2,
+  "camera": {
+    "position": [
+      0,
+      2.6,
+      6.5
+    ],
+    "rotation": [
+      8,
+      0,
+      0
+    ],
+    "fov": 70.0,
+    "speed": 5.0,
+    "sensitivity": 0.1
+  },
+  "scene": {
+    "light": {
+      "position": [
+        6,
+        14,
+        12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "intensity": 5.0
+    },
+    "objects": [
+      {
+        "name": "Water",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 160.0,
+              "segments": 200
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Water.shader",
+          "uniforms": {}
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      },
+      {
+        "name": "Lake Floor",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0,
+          -2.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 160.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Lighting.shader",
+          "uniforms": {
+            "color": {
+              "Vec3": [
+                0.55,
+                0.5,
+                0.4
+              ]
+            }
+          }
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      },
+      {
+        "name": "Ball",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -3,
+          1.6,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2,
+          2,
+          2
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 0.5,
+              "segments": 40,
+              "rings": 40
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Lighting.shader",
+          "uniforms": {}
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      },
+      {
+        "name": "Toon Ball",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0,
+          1.6,
+          -2
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          2,
+          2,
+          2
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 0.5,
+              "segments": 40,
+              "rings": 40
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Lighting.shader",
+          "uniforms": {
+            "color": {
+              "Vec3": [
+                0.25,
+                0.7,
+                0.4
+              ]
+            },
+            "toon": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      },
+      {
+        "name": "Swimming Cube",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3,
+          0,
+          -2
+        ],
+        "rotation": [
+          15,
+          30,
+          10
+        ],
+        "scale": [
+          1.8,
+          1.8,
+          1.8
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Lighting.shader",
+          "uniforms": {
+            "color": {
+              "Vec3": [
+                0.8,
+                0.3,
+                0.3
+              ]
+            }
+          }
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      },
+      {
+        "name": "Lightning",
+        "active": true,
+        "parent": "None",
+        "position": [
+          4.5,
+          4.8,
+          -9
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          0.6,
+          1,
+          1
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 10.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Shaders/Lightning.shader",
+          "uniforms": {}
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": null
+      }
+    ]
+  }
+}

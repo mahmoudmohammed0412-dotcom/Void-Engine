@@ -1,0 +1,490 @@
+# Lua scripting guide
+
+Lua is the easy way to write scripts. A change works as soon as you save the file, while the
+editor stays open and also while the game plays. Nothing has to compile.
+
+- [A first script](#a-first-script)
+- [When your functions run](#when-your-functions-run)
+- [Fields in the Inspector](#fields-in-the-inspector)
+- [Pointing to other objects and scripts](#pointing-to-other-objects-and-scripts)
+- [Vectors](#vectors)
+- [Transform](#transform)
+- [Time, keyboard and mouse](#time-keyboard-and-mouse)
+- [Objects and components](#objects-and-components)
+- [Physics](#physics)
+- [Materials](#materials)
+- [Sprites](#sprites)
+- [Game UI](#game-ui)
+- [Camera, light and background](#camera-light-and-background)
+- [Graphics settings](#graphics-settings)
+- [Scenes](#scenes)
+- [Log messages and errors](#log-messages-and-errors)
+- [Lua or Rust](#lua-or-rust)
+
+## A first script
+
+Right click in the Project panel, choose **Create > Lua Script** and give it a name. The editor makes the
+file in the open folder and opens it in Zed. You can move it to any other folder of `Assits` later.
+
+```lua
+-- degrees per second
+speed = 90
+
+function update(dt)
+    transform.rotation.y = transform.rotation.y + speed * dt
+end
+```
+
+Then drag the file on an object, or use **Add Component > Scripts**. Press **Play**.
+
+Lua is a small language. The most important rules:
+
+- `local` makes a variable that only this file or function sees.
+- "Not equal" is `~=`, and `and`, `or`, `not` are words.
+- Texts are joined with two points: `"Score: " .. score`.
+- Blocks end with `end`. There is no `+=`, write `x = x + 1`.
+
+## When your functions run
+
+Write only the ones you need.
+
+| Function | When |
+|---|---|
+| `start()` | Once, before the first `update` |
+| `update(dt)` | Every frame. `dt` is the time since the last one, in seconds |
+| `on_collision_enter(other)`, `on_collision_exit(other)` | The object touches another one, or stops touching it |
+| `on_trigger_enter(other)`, `on_trigger_exit(other)` | The same, when one of the two is a trigger |
+| `on_click()` | The object has a `UiButton` and was clicked |
+
+The code outside of functions runs before the scene is ready. It can set values, but `object`,
+`scene` and `input` only work inside functions.
+
+## Fields in the Inspector
+
+Every variable at the top of the file without `local` shows in the Inspector:
+
+```lua
+speed = 5               -- a number
+title = "Door"          -- a text
+is_open = false         -- a checkbox
+offset = vec3(0, 1, 0)  -- three numbers
+target = Object         -- an object
+body = Ref("Rigidbody") -- an object with this component
+
+local timer = 0         -- hidden
+```
+
+A value that you change in the Inspector belongs to that object. Objects where you did not change
+it use the value of the file, also when you change the file later.
+
+While the game plays, the Inspector shows the real values, and you can change them.
+
+## Pointing to other objects and scripts
+
+`Object` and `Ref("Name")` make a field. Drag an object from the Hierarchy on it. The name can be
+a component or another script, in Lua or in Rust.
+
+```lua
+target = Object
+health = Ref("Health")
+
+function update(dt)
+    -- an empty field is nil
+    if target then
+        transform:look_at(target.transform.position)
+    end
+end
+
+function on_collision_enter(other)
+    if health then
+        health.hurt(10)
+    end
+end
+```
+
+`Health.lua` has the function:
+
+```lua
+points = 100
+
+function hurt(amount)
+    points = points - amount
+    if points <= 0 then
+        object:destroy()
+    end
+end
+```
+
+The functions and variables of another Lua script are used with a point. Of a Rust script, only
+the `pub` fields can be read and changed.
+
+Without a field: `scene.find("Player")` finds an object by its name, and
+`object:get("Health")` finds a script or a component. Both give `nil` when there is none.
+
+## Vectors
+
+`vec2`, `vec3` and `vec4` make vectors. `vec3(1)` is the same as `vec3(1, 1, 1)`.
+
+```lua
+local a = vec3(1, 2, 3)
+local b = a * 2 + vec3(0, 1, 0)
+a.x = 5
+log(a, b, a == b)
+```
+
+| Function | What it gives |
+|---|---|
+| `v:length()` | The length |
+| `v:normalize()` | The same direction with length 1 |
+| `a:distance(b)` | How far apart two positions are |
+| `a:dot(b)`, `a:cross(b)` | The products |
+| `a:lerp(b, 0.5)` | The middle of the two. 0 is `a`, 1 is `b` |
+| `v:copy()` | A new vector, see below |
+
+Colors are vectors too, with `r`, `g`, `b` and `a`.
+
+A vector that you read from a component still belongs to it, so `transform.position.x = 5` moves
+the object. Use `copy()` when you want to change it without that:
+
+```lua
+local place = transform.position:copy()
+place.y = 0
+```
+
+## Transform
+
+| Name | What it is |
+|---|---|
+| `position`, `rotation`, `scale` | `vec3`, relative to the parent. The rotation is in degrees |
+| `forward`, `right`, `up` | The directions of the object, read only |
+| `world_position` | The position in the world, from the last frame, read only |
+| `look_at(position)` | Turns the object to a position |
+
+```lua
+speed = 4
+
+function update(dt)
+    transform.position = transform.position + transform.forward * speed * dt
+end
+```
+
+`transform` is the one of this object. Another one is `other.transform`.
+
+## Time, keyboard and mouse
+
+| Name | What it is |
+|---|---|
+| `time.delta()`, `time.total()` | Seconds since the last frame, and since the start |
+| `input.is_key_down("W")` | True as long as the key is held |
+| `input.is_key_pressed("Space")` | True only in the frame when it goes down |
+| `input.is_key_released("E")` | True only in the frame when it goes up |
+| `input.is_any_key_pressed()` | Any key |
+| `mouse.is_button_down("Left")` | Also `is_button_pressed` and `is_button_released`, with `"Right"` and `"Middle"` |
+| `mouse.x()`, `mouse.y()` | The position in the window |
+| `mouse.delta_x()`, `mouse.delta_y()` | How far it moved |
+| `mouse.hide_cursor()`, `mouse.show_cursor()` | Locks and frees the mouse |
+| `mouse.is_cursor_visible()` | False when it is locked |
+
+The names of the keys are `A` to `Z`, `0` to `9`, `Space`, `Enter`, `Escape`, `Tab`, `Left`,
+`Right`, `Up`, `Down`, `LeftShift`, `LeftControl`, `LeftAlt`, `F1`...
+
+## Objects and components
+
+| Name | What it does |
+|---|---|
+| `object` | The object of this script |
+| `scene.create("Name")` | A new empty object |
+| `scene.create("Name", "Sphere")` | One with a shape, a material and a collider. Also `Cube`, `Capsule` and `Plane` |
+| `scene.find("Name")` | An object by its name, or `nil` |
+| `scene.objects()` | A list of all objects |
+| `o.name`, `o.active`, `o.parent` | Can be read and changed. `o.parent = nil` makes it a root object |
+| `o.layer` | From 0 to 15. Each camera chooses the layers it sees |
+| `o.transform` | Its Transform |
+| `o:get("Rigidbody")` | A component or a script, or `nil` |
+| `o:add("Rigidbody")` | Adds a component or a Lua script, and returns it |
+| `o:remove("Rigidbody")` | Removes it |
+| `o:set_enabled("MeshRender", false)` | Switches a component or a script off or on |
+| `o:children()` | A list of its children |
+| `o:clone()` | A copy with its children. Scripts in Rust are left out |
+| `o:destroy()` | Destroys it and its children |
+| `o:exists()` | False after it was destroyed |
+
+This script shoots a ball where the camera looks:
+
+```lua
+speed = 28
+lifetime = 5
+
+local balls = {}
+
+function update(dt)
+    if mouse.is_button_pressed("Left") then
+        local ball = scene.create("Ball", "Sphere")
+        ball.transform.scale = vec3(0.6)
+        ball.transform.position = camera.position + camera.forward
+        ball:get("Material").color = vec3(0.2, 0.6, 1)
+        local body = ball:add("Rigidbody")
+        body.mass = 3
+        body.velocity = camera.forward * speed
+        body.continuous = true
+        table.insert(balls, { object = ball, time = lifetime })
+    end
+
+    for i = #balls, 1, -1 do
+        balls[i].time = balls[i].time - dt
+        if balls[i].time < 0 then
+            balls[i].object:destroy()
+            table.remove(balls, i)
+        end
+    end
+end
+```
+
+An object that is destroyed can not be used any more. When you keep one for later, ask
+`o:exists()` first.
+
+A new Lua script on an object starts in the next frame. When a script adds another one to its own
+object, `add` returns `nil`, because the new one is not there yet.
+
+## Physics
+
+| Rigidbody | What it is |
+|---|---|
+| `mass`, `drag`, `angular_drag` | Numbers |
+| `use_gravity`, `is_kinematic`, `continuous` | True or false |
+| `velocity`, `angular_velocity` | `vec3` |
+| `flat` | True for 2D |
+| `add_force(v)`, `add_torque(v)` | A steady push, call it in every `update` |
+| `add_impulse(v)`, `add_torque_impulse(v)` | A single hit, such as a jump |
+
+A `Collider` has `shape` (`"Box"`, `"Sphere"`, `"Capsule"`, `"Mesh"`), `center`, `is_trigger`,
+`friction`, `bounciness`, and `size`, `radius` or `height` when its shape has them.
+
+```lua
+jump = 6
+
+function update(dt)
+    local body = object:get("Rigidbody")
+    -- straight down, 1.1 far, without this object
+    local ground = physics.raycast(transform.position, vec3(0, -1, 0), 1.1, object)
+    if body and ground and input.is_key_pressed("Space") then
+        body:add_impulse(vec3(0, jump * body.mass, 0))
+    end
+end
+```
+
+`raycast` returns `nil` or a table with `object`, `point`, `normal` and `distance`.
+`physics.set_gravity(vec3(0, -3, 0))` changes the gravity, and `physics.gravity()` reads it.
+
+## Materials
+
+The values of a material are the uniforms of its shader:
+
+```lua
+function on_collision_enter(other)
+    local material = other:get("Material")
+    if material then
+        material.color = vec3(1, 0, 0)
+    end
+end
+```
+
+`material:set("color", vec3(1, 0, 0))` and `material:get("color")` do the same. When a script sets
+`color`, the texture and the colors of the mesh are switched off, so the color shows. Textures can
+not be changed from Lua yet.
+
+## Sprites
+
+A `SpriteRender` has `texture`, `color` (`vec4`), `size` (`vec2`), `layer`, `flip_x`, `flip_y`,
+`pixel_art`, `columns`, `rows` and `frame`.
+
+```lua
+frames_per_second = 8
+
+function update(dt)
+    local sprite = object:get("SpriteRender")
+    if sprite then
+        sprite.frame = time.total() * frames_per_second
+    end
+end
+```
+
+## Game UI
+
+| Component | What it has |
+|---|---|
+| `RectTransform` | `anchor` such as `"Top Left"`, `"Center"` or `"Stretch"`, `position` and `size` as `vec2` |
+| `UiText` | `text`, `size`, `color` as `vec4`, `align`, `shadow` |
+| `UiImage` | `texture`, `color` as `vec4`, `fill` from 0 to 1, `rounding` |
+
+```lua
+label = Ref("UiText")
+
+local clicks = 0
+
+function on_click()
+    clicks = clicks + 1
+    if label then
+        label.text = "Clicks: " .. clicks
+    end
+end
+```
+
+## Camera, light and background
+
+- `camera` has `position`, `rotation`, `projection` (`"Perspective"` or `"Orthographic"`), `size`,
+  `fov`, `speed`, `sensitivity`, `enabled`, and to read `forward`, `right` and `up`.
+- `light` has `position`, `rotation`, `color`, `intensity`, `enabled` and `shadow_strength`: 1 is
+  dark shadows, 0 is none. The shadows come from the direction of `light.position`, seen from the
+  middle of the world.
+- `object:get("Lamp")` is a light at the place of an object, with `kind` (`"Point"` or `"Spot"`),
+  `color`, `intensity`, `range`, and for a spot `angle`, `softness` and
+  `shadow_strength` (0 is no shadows). `object:add("Lamp")` adds
+  one. A spot shines forward.
+- `effects` changes the finished picture, while **HDR and Glow** is on: `exposure` (1 changes
+  nothing), `glow` (0 is none), `glow_threshold` (1 is white) and `soft_highlights`. Give a `Lit`
+  material an `emissionStrength` above 1, or a sprite a color above 1, to make it glow.
+- `object:get("MeshRender").cast_shadows = false` turns off the shadow of one object.
+- `scene.set_background(vec3(0.1, 0.2, 0.3))` shows a color, and `scene.set_background("Sky")` the
+  sky.
+
+Switch off **Free Fly** or set `camera.enabled = false` when your script moves the camera.
+
+```lua
+function update(dt)
+    local wanted = vec3(transform.position.x, transform.position.y, camera.position.z)
+    camera.position = camera.position:lerp(wanted, 1 - math.exp(-5 * dt))
+end
+```
+
+A lamp that flickers like fire. It adds the lamp when the object has none:
+
+```lua
+strength = 1.5
+
+function start()
+    object:add("Lamp").color = vec3(1, 0.6, 0.25)
+end
+
+function update(dt)
+    object:get("Lamp").intensity = strength * (0.85 + 0.15 * math.sin(time.total() * 9))
+end
+```
+
+### More cameras and portals
+
+`object:add("ViewCamera")` adds one more camera. It looks where the object looks. `target` is `"Screen"`
+or `"Texture"`, and it has `projection`, `fov` and `size` as the main camera. The other names also work
+for `camera`, the main one. `camera.shown = false` takes that one off the screen.
+
+| Name | What it is |
+|---|---|
+| `area_position`, `area_size` | The lower left corner and the size of its area. The whole screen goes from 0 to 1 |
+| `layout` | Sets both: `"Full Screen"`, `"Left Half"`, `"Right Half"`, `"Top Half"`, `"Bottom Half"`, `"Top Left"`, `"Top Right"`, `"Bottom Left"`, `"Bottom Right"` or `"Corner"` |
+| `order` | A camera with a higher order is on top |
+| `layers` | One bit for each layer that it sees |
+| `show_ui`, `ui_scale` | If its area has the game UI, and how big it is. The UI already fits the area |
+
+A split screen: this camera gets the right half and the main camera the left one. It does not see
+layer 1, where the UI of the first player can be:
+
+```lua
+function start()
+    local second = object:add("ViewCamera")
+    second.layout = "Right Half"
+    second.show_ui = true
+    second.layers = ~(1 << 1)
+    camera.layout = "Left Half"
+end
+```
+
+A camera with the target `"Texture"` draws into `camera:` and its name. Materials, sprites and UI images
+can show it. Choose it in the Inspector, or write it:
+
+```lua
+function start()
+    local eye = scene.create("Mirror Eye")
+    local view = eye:add("ViewCamera")
+    view.target = "Texture"
+    view.texture = "Mirror"
+    local screen = scene.create("Mirror")
+    screen:add("SpriteRender").texture = "camera:Mirror"
+end
+```
+
+`object:add("Portal").exit = "Other Door"` turns the mesh of the object into a window: you see what is in
+front of the object with that name, on its +Z side. It only shows the other side. To send the player
+through, your script changes the position.
+
+## Graphics settings
+
+| `graphics` | What it is |
+|---|---|
+| `quality` | `"Low"`, `"Medium"` or `"High"`. Sets the next five. Reads `"Custom"` for other values |
+| `anti_aliasing` | Smooth edges: 0 is off, or 2, 4 or 8 |
+| `texture_sharpness` | From 1 (off) to 16 |
+| `shadows` | 0 is off, or 1024, 2048 or 4096 for sharper ones |
+| `hdr` | True lets light be brighter than white, and bright things glow |
+| `render_scale` | 1 is full size, 0.5 is faster and less sharp. From 0.25 to 2 |
+| `shadow_distance` | How far from the camera there are shadows. Less makes them sharper |
+| `vsync` | True waits for the screen |
+| `fps_limit` | 0 is no limit |
+
+A button of an options menu:
+
+```lua
+label = Ref("UiText")
+
+local names = { "Low", "Medium", "High" }
+local index = 3
+
+function on_click()
+    index = index % #names + 1
+    graphics.quality = names[index]
+    if label then
+        label.text = "Graphics: " .. graphics.quality
+    end
+end
+```
+
+A finished game keeps what the player chose for the next time. In the editor, **Stop** brings back
+the values of **Edit > Graphics Settings**.
+
+## Scenes
+
+`scene.load("level2")` opens `Scenes/level2.scene` after this frame, and `scene.quit()` closes the
+game. In the editor, quitting is the same as **Stop**.
+
+**Build Game** packs the Lua files that your scenes and scripts name. Write file names and script
+names as texts, so it can find them. `scene.load("level" .. number)` works too.
+
+## Log messages and errors
+
+```lua
+function start()
+    log("speed is", 5)
+    warn("this is yellow")
+    log_error("this is red, and the script goes on")
+end
+```
+
+A mistake in the file shows in the Console with its line. Click it to open the line in Zed. The
+old code goes on until you fix it. A mistake while the game plays switches off only that script, and
+it goes on when you save a fix.
+
+A script that runs for 3 seconds in one call is stopped, because it is probably in an endless loop.
+
+## Lua or Rust
+
+Both can be in the same scene and on the same object.
+
+- **Lua** for most things: players, enemies, doors, menus.
+- **[Rust](scripting.md)** for heavy work, such as moving thousands of objects in every frame.
+
+Good to know:
+
+- When you save a file while the game plays, the variables without `local` keep their values. The
+  `local` ones at the top of the file start again.
+- There is no `require`. Use `object:get("Name")` to reach another script.
+- For autocomplete, install the **Lua** extension in Zed. The names of the engine are in
+  `docs/lua/engine.lua`.

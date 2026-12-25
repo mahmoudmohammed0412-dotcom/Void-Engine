@@ -1,0 +1,12 @@
+# the scripts are in src/scripts
+[package]
+name = "opengl_scripts"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "../../src/scripts_lib.rs"
+
+[dependencies]
+glam.workspace = true
+VOID.workspace = true

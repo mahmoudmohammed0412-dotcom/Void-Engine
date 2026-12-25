@@ -1,0 +1,6 @@
+[
+  {
+    "label": "Run the engine editor",
+    "command": "cargo run"
+  }
+]

@@ -1,0 +1,925 @@
+{
+  "version": 12,
+  "view": null,
+  "scene": {
+    "camera": {
+      "position": [
+        0,
+        1.8,
+        5
+      ],
+      "rotation": [
+        5,
+        0,
+        0
+      ],
+      "projection": "Perspective",
+      "size": 5.0,
+      "fov": 70.0,
+      "speed": 5.0,
+      "sensitivity": 0.1,
+      "enabled": true,
+      "shown": true
+    },
+    "light": {
+      "position": [
+        6,
+        14,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "intensity": 1.2,
+      "enabled": true,
+      "shadow_strength": 0.7
+    },
+    "background": "Sky",
+    "effects": null,
+    "objects": [
+      {
+        "name": "Green Ground",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 40.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.4,
+                0.55,
+                0.4
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Red Ground",
+        "active": true,
+        "parent": "None",
+        "position": [
+          60.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 40.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.6,
+                0.35,
+                0.3
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Portal",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -1.6,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          3.0,
+          0.05
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.15
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "portal": {
+          "active": true,
+          "value": {
+            "exit": "Portal (1)"
+          }
+        }
+      },
+      {
+        "name": "Portal (1)",
+        "active": true,
+        "parent": "None",
+        "position": [
+          60.0,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.0,
+          3.0,
+          0.05
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.15
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "portal": {
+          "active": true,
+          "value": {
+            "exit": "Portal"
+          }
+        }
+      },
+      {
+        "name": "Blue Frame 1",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -2.7,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          3.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.2,
+                0.45,
+                0.95
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Blue Frame 2",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -0.5,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          3.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.2,
+                0.45,
+                0.95
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Blue Frame 3",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -1.6,
+          3.1,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.4,
+          0.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.2,
+                0.45,
+                0.95
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Orange Frame 1",
+        "active": true,
+        "parent": "None",
+        "position": [
+          58.9,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          3.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.95,
+                0.55,
+                0.15
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Orange Frame 2",
+        "active": true,
+        "parent": "None",
+        "position": [
+          61.1,
+          1.5,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          0.2,
+          3.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.95,
+                0.55,
+                0.15
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Orange Frame 3",
+        "active": true,
+        "parent": "None",
+        "position": [
+          60.0,
+          3.1,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          2.4,
+          0.2,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.95,
+                0.55,
+                0.15
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Red Ball",
+        "active": true,
+        "parent": "None",
+        "position": [
+          59.0,
+          1.0,
+          1.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 1,
+              "segments": 32,
+              "rings": 16
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.95,
+                0.2,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Yellow Cube",
+        "active": true,
+        "parent": "None",
+        "position": [
+          61.4,
+          0.75,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          30.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.95,
+                0.85,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Back Wall",
+        "active": true,
+        "parent": "None",
+        "position": [
+          60.0,
+          2.5,
+          8.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          14.0,
+          5.0,
+          0.3
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.55,
+                0.3,
+                0.6
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Green Ball",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -3.6,
+          0.8,
+          -1.5
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 0.8,
+              "segments": 32,
+              "rings": 16
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.3,
+                0.85,
+                0.4
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Red Side Camera",
+        "active": true,
+        "parent": "None",
+        "position": [
+          63.0,
+          4.0,
+          -2.0
+        ],
+        "rotation": [
+          -41.93,
+          41.56,
+          30.79
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "camera": {
+          "active": true,
+          "value": {
+            "target": "Texture",
+            "texture": "Red Side",
+            "texture_width": 1024,
+            "texture_height": 576,
+            "output": {
+              "area_position": [
+                0,
+                0
+              ],
+              "area_size": [
+                1,
+                1
+              ],
+              "order": 1,
+              "layers": 65535,
+              "show_ui": false,
+              "ui_scale": 1.0
+            }
+          }
+        }
+      },
+      {
+        "name": "Screen Frame",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3.0,
+          2.0,
+          -4.1
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          4.4,
+          2.6,
+          0.2
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.1
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Screen",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3.0,
+          2.0,
+          -3.99
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "sprite": {
+          "active": true,
+          "value": {
+            "texture": "camera:Red Side",
+            "color": [
+              1,
+              1,
+              1,
+              1
+            ],
+            "size": [
+              4.16,
+              2.34
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

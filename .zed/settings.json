@@ -1,0 +1,7 @@
+// for this project only
+{
+  // colors for the shader files, with the GLSL extension of Zed
+  "file_types": {
+    "GLSL": ["shader", "ShadersFiles/**"]
+  }
+}

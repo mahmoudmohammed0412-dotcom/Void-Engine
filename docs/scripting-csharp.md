@@ -1,0 +1,384 @@
+# Scripts in C#
+
+C# scripts look almost like the ones in Unity. They are files in `Assits/Scripts`, and the editor
+compiles them when you save. You need the [.NET SDK](https://dotnet.microsoft.com/download),
+version 9 or newer. The players of a finished game need nothing.
+
+- [Your first script](#your-first-script)
+- [What the engine calls](#what-the-engine-calls)
+- [Fields in the Inspector](#fields-in-the-inspector)
+- [Objects](#objects)
+- [Components](#components)
+- [Other scripts](#other-scripts)
+- [Keys, mouse and time](#keys-mouse-and-time)
+- [Vectors](#vectors)
+- [Physics](#physics)
+- [The scene, the camera and the light](#the-scene-the-camera-and-the-light)
+- [Graphics settings](#graphics-settings)
+- [The Console and errors](#the-console-and-errors)
+- [Good to know](#good-to-know)
+- [Differences from Unity](#differences-from-unity)
+
+## Your first script
+
+1. Right click in the **Project** panel, choose **Create > C# Script** and write a name, such as `Player`.
+   Zed opens the new file.
+2. Drag the file on an object, or use **Add Component > Scripts**.
+3. Press **Play**.
+
+```csharp
+using VOID;
+
+public class Player : Behaviour
+{
+    public float speed = 5;
+
+    void Update()
+    {
+        if (Input.IsKeyDown(KeyCode.D))
+            transform.position += Vector3.right * speed * Time.deltaTime;
+        if (Input.IsKeyDown(KeyCode.A))
+            transform.position += Vector3.left * speed * Time.deltaTime;
+    }
+}
+```
+
+The class must have the name of its file: `Player.cs` has `class Player`. A file can have more
+classes, and files without a script are fine too.
+
+When you save while the game plays, it goes on with the new code. The scripts keep the values that
+changed since Play.
+
+## What the engine calls
+
+Write only the ones you need. They can be private, as here.
+
+| Method | When |
+|---|---|
+| `void Start()` | Once, before the first `Update` |
+| `void Update()` | In every frame |
+| `void OnCollisionEnter(EngineObject other)` | The object starts to touch another one |
+| `void OnCollisionExit(EngineObject other)` | It does not touch it any more |
+| `void OnTriggerEnter(EngineObject other)` | Something comes into a trigger |
+| `void OnTriggerExit(EngineObject other)` | It leaves the trigger |
+| `void OnClick()` | The `UiButton` of the object was clicked |
+
+`other` is optional.
+
+## Fields in the Inspector
+
+```csharp
+using VOID;
+
+public class Enemy : Behaviour
+{
+    public int lives = 3;
+    public string title = "Bat";
+    public Vector3 home = new Vector3(0, 1, 0);
+
+    // drag an object from the Hierarchy on these
+    public EngineObject target;
+    public Rigidbody body;
+    public Player player;
+
+    [SerializeField] bool angry;
+    [HideInInspector] public int score;
+
+    void Update()
+    {
+        if (target && angry)
+            transform.LookAt(target.transform.position);
+    }
+}
+```
+
+The Inspector shows public fields of the types `int`, `float`, `bool`, `string`, `Vector3`,
+`EngineObject`, a component and another C# script. `[SerializeField]` also shows a private one, and
+`[HideInInspector]` hides a public one.
+
+## Objects
+
+`engineObject` is the object of the script, like `gameObject` in Unity.
+
+```csharp
+EngineObject door = Scene.Find("Door");        // null when there is none
+if (door)
+{
+    door.name = "Open Door";
+    door.active = false;                       // switches it off
+    door.parent = engineObject;                // null for no parent
+}
+
+EngineObject ball = Scene.Create("Ball", Shape.Sphere);
+ball.transform.position = transform.position + Vector3.up * 2;
+
+EngineObject copy = Instantiate(ball, new Vector3(0, 5, 0));
+Destroy(copy);                                 // now `copy == null` is true
+
+foreach (EngineObject child in engineObject.children)
+    child.active = true;
+```
+
+The shapes are `Cube`, `Sphere`, `Capsule` and `Plane`. Two objects can not have the same name, so
+a second `Ball` is `Ball (1)`.
+
+## Components
+
+```csharp
+Rigidbody body = engineObject.AddComponent<Rigidbody>();
+body.mass = 2;
+Material material = GetComponent<Material>();  // null when there is none
+if (material)
+    material.color = new Vector3(1, 0, 0);
+if (body.enabled)
+    engineObject.RemoveComponent<Rigidbody>();
+```
+
+| Component | Values |
+|---|---|
+| `Transform` | `position`, `rotation` in degrees, `scale`, `LookAt(place)`, and to read: `worldPosition`, `forward`, `right`, `up` |
+| `Material` | `color`, and all values of the shader with `Get("name")` and `Set("name", value)` |
+| `MeshRender` | `castShadows` |
+| `SpriteRender` | `texture`, `color`, `size`, `layer`, `flipX`, `flipY`, `pixelArt`, `columns`, `rows`, `frame` |
+| `ViewCamera` | `projection`, `fov`, `size`, `target`, `texture`, `textureWidth`, `textureHeight`, and what is in **More cameras** |
+| `Portal` | `exit`, the name of the other object |
+| `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength` |
+| `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `continuous`, `flat`, `velocity`, `angularVelocity` |
+| `Collider` | `shape`, `center`, `isTrigger`, `friction`, `bounciness`, and `size`, `radius` or `height` |
+| `RectTransform` | `anchor`, `position`, `size` |
+| `UiText` | `text`, `size`, `color`, `align`, `shadow` |
+| `UiImage` | `texture`, `color`, `fill`, `rounding` |
+| `UiButton` | no values, it calls `OnClick()` |
+
+The colors of `Material`, `Lamp` and the light are a `Vector3` with red, green and blue from 0 to 1.
+The ones of `SpriteRender`, `UiText` and `UiImage` are a `Vector4`, its last number is 0 for
+invisible. A color above 1 glows.
+
+```csharp
+GetComponent<Material>().Set("shininess", 0.8f);
+float shininess = GetComponent<Material>().Get("shininess");
+```
+
+## Other scripts
+
+```csharp
+using VOID;
+
+public class Health : Behaviour
+{
+    public int lives = 3;
+
+    public void Hit(int damage)
+    {
+        lives -= damage;
+        if (lives <= 0)
+            Destroy(engineObject);
+    }
+}
+```
+
+```csharp
+using VOID;
+
+public class Bullet : Behaviour
+{
+    void OnCollisionEnter(EngineObject other)
+    {
+        Health health = other.GetComponent<Health>();
+        if (health)
+            health.Hit(1);
+        Destroy(engineObject);
+    }
+}
+```
+
+`AddComponent<Bullet>()` puts a script on an object.
+
+A script in Rust works by the name of its fields:
+
+```csharp
+RustScript shooter = engineObject.GetRustScript("BallShooter");   // null when there is none
+if (shooter)
+    shooter.Set("speed", 30f);
+```
+
+Scripts in C# and Lua can be on the same object, but they can not get each other.
+
+## Keys, mouse and time
+
+```csharp
+if (Input.IsKeyDown(KeyCode.W)) { }              // as long as it is down
+if (Input.IsKeyPressed(KeyCode.Space)) { }       // only when it goes down
+if (Input.IsKeyReleased(KeyCode.LeftShift)) { }  // only when it goes up
+if (Mouse.IsButtonPressed(MouseCode.Left))
+    Debug.Log(Mouse.position);
+transform.rotation += new Vector3(0, Mouse.delta.x, 0);
+Mouse.isCursorVisible = false;
+float seconds = Time.time;                       // since the program started
+float frame = Time.deltaTime;                    // since the last frame
+```
+
+The number keys are `KeyCode.Zero` to `KeyCode.Nine`.
+
+## Vectors
+
+`Vector2`, `Vector3` and `Vector4` can be added, subtracted and multiplied.
+
+```csharp
+Vector3 way = new Vector3(3, 0, 4) - Vector3.zero;
+float length = way.magnitude;                    // 5
+Vector3 direction = way.normalized;
+Vector3 middle = Vector3.Lerp(Vector3.zero, way, 0.5f);
+float distance = Vector3.Distance(transform.position, way);
+Vector3 side = Vector3.Cross(Vector3.up, direction);
+```
+
+`Vector3.forward` is `(0, 0, -1)` in this engine. For numbers, use `MathF.Sin(x)` and
+`Random.Shared.NextSingle()` with `using System;` at the top of the file.
+
+## Physics
+
+```csharp
+Rigidbody body = GetComponent<Rigidbody>();
+if (body && Input.IsKeyPressed(KeyCode.Space))
+    body.AddImpulse(Vector3.up * 5);             // one push
+if (body)
+    body.AddForce(Vector3.right * 10);           // in every frame, like an engine
+
+if (Physics.Raycast(transform.position, Vector3.down, out RaycastHit hit, 10, engineObject))
+    Debug.Log($"{hit.engineObject.name} is {hit.distance} below");
+Physics.gravity = new Vector3(0, -3, 0);
+```
+
+The last value of `Raycast` is an object that it ignores. `AddTorque` and `AddTorqueImpulse` turn
+the object.
+
+## The scene, the camera and the light
+
+```csharp
+Camera.position = new Vector3(0, 5, 10);
+Camera.rotation = new Vector3(-20, 0, 0);
+Camera.fov = 70;
+Camera.projection = Projection.Perspective;
+SceneLight.intensity = 0.5f;
+SceneLight.color = new Vector3(1, 0.9f, 0.7f);
+Effects.glow = 0.8f;
+Scene.SetBackground(new Vector3(0.1f, 0.1f, 0.2f));
+Scene.SetSky();
+if (Input.IsKeyPressed(KeyCode.Enter))
+    Scene.Load("menu");                          // Assits/Scenes/menu.scene
+if (Input.IsKeyPressed(KeyCode.Escape))
+    Scene.Quit();
+```
+
+`Camera` is the **Main Camera**. It also has `size`, `speed`, `sensitivity`, `enabled`, `forward`,
+`right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold` and `softHighlights`.
+
+### More cameras
+
+A `ViewCamera` is one more camera. It looks where its object looks. The names here also work for
+`Camera`, the main one, and `Camera.shown = false` takes that one off the screen.
+
+| Name | What it is |
+|---|---|
+| `areaPosition`, `areaSize` | The lower left corner and the size of its area. The whole screen goes from 0 to 1 |
+| `layout` | Sets both: `Layout.FullScreen`, `LeftHalf`, `RightHalf`, `TopHalf`, `BottomHalf`, `TopLeft`, `TopRight`, `BottomLeft`, `BottomRight` or `Corner` |
+| `order` | A camera with a higher order is on top |
+| `layers` | One bit for each layer that it sees |
+| `showUi`, `uiScale` | If its area has the game UI, and how big it is. The UI already fits the area |
+
+`engineObject.layer` is a number from 0 to 15, and `layers` works like `cullingMask` in Unity:
+
+```csharp
+using VOID;
+
+public class SplitScreen : Behaviour
+{
+    void Start()
+    {
+        var second = engineObject.AddComponent<ViewCamera>();
+        second.layout = Layout.RightHalf;
+        second.showUi = true;
+        second.layers = ~(1 << 1);
+        Camera.layout = Layout.LeftHalf;
+    }
+}
+```
+
+With `target = ViewTarget.Texture` it draws into the texture `camera:` and its name. Materials, sprites
+and UI images can show it. Choose it in the Inspector, or write it:
+
+```csharp
+var eye = Scene.Create("Mirror Eye").AddComponent<ViewCamera>();
+eye.target = ViewTarget.Texture;
+eye.texture = "Mirror";
+Scene.Create("Mirror").AddComponent<SpriteRender>().texture = "camera:Mirror";
+```
+
+A `Portal` turns the mesh of its object into a window to the object with the name in `exit`. You look out
+of its +Z side. It only shows the other side. To send the player through, your script changes the position.
+
+## Graphics settings
+
+```csharp
+using VOID;
+
+public class QualityButton : Behaviour
+{
+    void OnClick()
+    {
+        Graphics.quality = Graphics.shadows > 0 ? Quality.Low : Quality.High;
+        GetComponent<UiText>().text = Graphics.shadows > 0 ? "High" : "Low";
+    }
+}
+```
+
+`Graphics` also has `antiAliasing`, `textureSharpness`, `shadows`, `shadowDistance`, `hdr`,
+`renderScale`, `vsync` and `fpsLimit`. A finished game remembers them.
+
+## The Console and errors
+
+```csharp
+Debug.Log("speed is " + 5);
+Debug.LogWarning("this is yellow");
+Debug.LogError("this is red, and the script goes on");
+```
+
+A finished game writes the same to `log.txt`.
+
+- **The code does not compile:** the Console shows the file and the line, and the last version that
+  worked stays. Click the error to open it in Zed.
+- **An error while the game plays:** only this script stops, the others go on. It gets another
+  chance as soon as you save new code.
+
+## Good to know
+
+- **Do not write an endless loop.** The engine waits for the end of each method, so
+  `while (true)` freezes the editor. Save your scene before you try something risky.
+- **Use the engine only in methods that it calls,** not in the value of a field, in a constructor or
+  in another thread. `public float start = Time.time;` does not work, write it in `Start()`.
+- **`transform.position.x = 1` does not compile,** as in Unity. Write
+  `transform.position += Vector3.right`, or change a copy and put it back.
+- **Packages from NuGet** do not work. Everything of .NET itself does.
+- **The engine app** (File > Build Engine App) has its own .NET, so its users install nothing.
+- **Build Game** adds the parts of .NET that your scripts use, and compiles the scripts.
+  Your `.cs` files are not in the game.
+- `Scripts.csproj` next to `Cargo.toml` is only for the help in Zed, which needs its C# extension.
+
+## Differences from Unity
+
+| Unity | Here |
+|---|---|
+| `MonoBehaviour` | `Behaviour` |
+| `gameObject`, `GameObject` | `engineObject`, `EngineObject` |
+| `GameObject.Find("a")` | `Scene.Find("a")` |
+| `Input.GetKey(KeyCode.W)` | `Input.IsKeyDown(KeyCode.W)` |
+| `Input.GetKeyDown(KeyCode.W)` | `Input.IsKeyPressed(KeyCode.W)` |
+| `transform.eulerAngles` | `transform.rotation`, always in degrees |
+| `SceneManager.LoadScene("a")` | `Scene.Load("a")` |
+| `Camera.main` | `Camera` |
+| `Color` | `Vector3` or `Vector4` |
+| `OnCollisionEnter(Collision c)` | `OnCollisionEnter(EngineObject other)` |
+
+`Awake`, `FixedUpdate`, `LateUpdate`, coroutines, prefabs and `Destroy(target, seconds)` do not
+exist yet.

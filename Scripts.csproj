@@ -1,0 +1,22 @@
+<Project>
+  <!-- Made by the editor, so Zed knows the types of the engine. The editor does not use it. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>target/csharp/project/</BaseIntermediateOutputPath>
+    <OutputPath>target/csharp/project/</OutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <!-- the engine sets the fields -->
+    <NoWarn>$(NoWarn);CS0649;IDE0051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Assits/**/*.cs" />
+    <Compile Include="src/engine/csharp/library/*.cs" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

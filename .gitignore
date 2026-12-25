@@ -1,0 +1,16 @@
+/target
+/Builds
+/thirdparty/cargo-home
+/thirdparty/tmp
+
+# only for this computer
+/projects.json
+/imgui.ini
+/log.txt
+
+# made by others, their owners may not allow sharing them
+/Assits/Models/*
+/Assits/Textures/images.jpg
+/Assits/skybox2
+/Assits/skyboxOther
+/Assits/BlocksTexture.png

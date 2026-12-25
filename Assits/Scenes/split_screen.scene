@@ -1,0 +1,1216 @@
+{
+  "version": 12,
+  "view": null,
+  "scene": {
+    "camera": {
+      "position": [
+        0,
+        2,
+        12
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "projection": "Perspective",
+      "size": 5.0,
+      "fov": 70.0,
+      "speed": 5.0,
+      "sensitivity": 0.1,
+      "enabled": false,
+      "shown": false
+    },
+    "light": {
+      "position": [
+        6,
+        14,
+        9
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "intensity": 1.2,
+      "enabled": true,
+      "shadow_strength": 0.7
+    },
+    "background": "Sky",
+    "effects": null,
+    "objects": [
+      {
+        "name": "Ground",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 40.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.42,
+                0.5,
+                0.42
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 1",
+        "active": true,
+        "parent": "None",
+        "position": [
+          12.0,
+          0.5,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          1.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.9,
+                0.7,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 2",
+        "active": true,
+        "parent": "None",
+        "position": [
+          10.392304845413264,
+          1.0,
+          5.999999999999999
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          2.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.3,
+                0.7,
+                0.9
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 3",
+        "active": true,
+        "parent": "None",
+        "position": [
+          6.000000000000002,
+          1.5,
+          10.392304845413264
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          3.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.8,
+                0.4,
+                0.8
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 4",
+        "active": true,
+        "parent": "None",
+        "position": [
+          7.347880794884119e-16,
+          2.0,
+          12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          4.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.5,
+                0.85,
+                0.5
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 5",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -5.999999999999997,
+          0.5,
+          10.392304845413264
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          1.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.9,
+                0.7,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 6",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -10.392304845413264,
+          1.0,
+          5.999999999999999
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          2.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.3,
+                0.7,
+                0.9
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 7",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -12.0,
+          1.5,
+          1.4695761589768238e-15
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          3.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.8,
+                0.4,
+                0.8
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 8",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -10.392304845413266,
+          2.0,
+          -5.9999999999999964
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          4.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.5,
+                0.85,
+                0.5
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 9",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -6.000000000000005,
+          0.5,
+          -10.392304845413262
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          1.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.9,
+                0.7,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 10",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -2.204364238465236e-15,
+          1.0,
+          -12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          2.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.3,
+                0.7,
+                0.9
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 11",
+        "active": true,
+        "parent": "None",
+        "position": [
+          6.000000000000002,
+          1.5,
+          -10.392304845413264
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          3.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.8,
+                0.4,
+                0.8
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Tower 12",
+        "active": true,
+        "parent": "None",
+        "position": [
+          10.39230484541326,
+          2.0,
+          -6.000000000000005
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.5,
+          4.0,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.5,
+                0.85,
+                0.5
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": []
+      },
+      {
+        "name": "Player 1",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -3.0,
+          1.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Capsule": {
+              "radius": 0.5,
+              "height": 1.0,
+              "segments": 24,
+              "rings": 8
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.9,
+                0.25,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "lua": [
+          {
+            "name": "Scripts/SplitPlayer.lua",
+            "active": true,
+            "fields": {
+              "second": {
+                "Bool": false
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Player 1 Camera",
+        "active": true,
+        "parent": {
+          "Object": 13
+        },
+        "position": [
+          0.0,
+          2.0,
+          5.0
+        ],
+        "rotation": [
+          -14.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "camera": {
+          "active": true,
+          "value": {
+            "output": {
+              "area_position": [
+                0,
+                0
+              ],
+              "area_size": [
+                0.5,
+                1
+              ],
+              "order": 0,
+              "layers": 65523,
+              "show_ui": true,
+              "ui_scale": 1.0
+            }
+          }
+        }
+      },
+      {
+        "name": "Player 1 Mark",
+        "active": true,
+        "parent": {
+          "Object": 13
+        },
+        "position": [
+          0.0,
+          6.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 1.6,
+              "segments": 32,
+              "rings": 16
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.9,
+                0.25,
+                0.2
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": false
+            }
+          }
+        },
+        "scripts": [],
+        "layer": 3,
+        "cast_shadows": false
+      },
+      {
+        "name": "Player 1 Label",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "layer": 1,
+        "ui": {
+          "rect": {
+            "active": true,
+            "value": {
+              "anchor": "Top",
+              "position": [
+                0,
+                -24
+              ],
+              "size": [
+                600,
+                50
+              ]
+            }
+          },
+          "text": {
+            "active": true,
+            "value": {
+              "text": "Player 1: W A S D",
+              "size": 32,
+              "color": [
+                0.9,
+                0.25,
+                0.2,
+                1
+              ],
+              "align": "Center",
+              "shadow": true
+            }
+          },
+          "image": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Player 2",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3.0,
+          1.0,
+          4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Capsule": {
+              "radius": 0.5,
+              "height": 1.0,
+              "segments": 24,
+              "rings": 8
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.2,
+                0.4,
+                0.95
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "lua": [
+          {
+            "name": "Scripts/SplitPlayer.lua",
+            "active": true,
+            "fields": {
+              "second": {
+                "Bool": true
+              }
+            }
+          }
+        ]
+      },
+      {
+        "name": "Player 2 Camera",
+        "active": true,
+        "parent": {
+          "Object": 17
+        },
+        "position": [
+          0.0,
+          2.0,
+          5.0
+        ],
+        "rotation": [
+          -14.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "camera": {
+          "active": true,
+          "value": {
+            "output": {
+              "area_position": [
+                0.5,
+                0
+              ],
+              "area_size": [
+                0.5,
+                1
+              ],
+              "order": 0,
+              "layers": 65525,
+              "show_ui": true,
+              "ui_scale": 1.0
+            }
+          }
+        }
+      },
+      {
+        "name": "Player 2 Mark",
+        "active": true,
+        "parent": {
+          "Object": 17
+        },
+        "position": [
+          0.0,
+          6.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 1.6,
+              "segments": 32,
+              "rings": 16
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "hasColor": {
+              "Bool": false
+            },
+            "color": {
+              "Vec3": [
+                0.2,
+                0.4,
+                0.95
+              ]
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.35,
+                0.35,
+                0.35
+              ]
+            },
+            "hasLight": {
+              "Bool": false
+            }
+          }
+        },
+        "scripts": [],
+        "layer": 3,
+        "cast_shadows": false
+      },
+      {
+        "name": "Player 2 Label",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "layer": 2,
+        "ui": {
+          "rect": {
+            "active": true,
+            "value": {
+              "anchor": "Top",
+              "position": [
+                0,
+                -24
+              ],
+              "size": [
+                600,
+                50
+              ]
+            }
+          },
+          "text": {
+            "active": true,
+            "value": {
+              "text": "Player 2: arrow keys",
+              "size": 32,
+              "color": [
+                0.2,
+                0.4,
+                0.95,
+                1
+              ],
+              "align": "Center",
+              "shadow": true
+            }
+          },
+          "image": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Map Camera",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          30.0,
+          0.0
+        ],
+        "rotation": [
+          -90.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "camera": {
+          "active": true,
+          "value": {
+            "output": {
+              "area_position": [
+                0.42,
+                0.03
+              ],
+              "area_size": [
+                0.16,
+                0.284
+              ],
+              "order": 5,
+              "layers": 65535,
+              "show_ui": false,
+              "ui_scale": 1.0
+            },
+            "projection": "Orthographic",
+            "size": 16.0
+          }
+        }
+      }
+    ]
+  }
+}

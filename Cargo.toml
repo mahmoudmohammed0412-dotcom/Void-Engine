@@ -1,0 +1,65 @@
+[workspace]
+members = ["crates/editor", "crates/engine", "crates/scripts", "macros"]
+
+# the engine and the scripts must use exactly the same libraries, so all versions are here
+[workspace.dependencies]
+gl = "0.14.0"
+glam = { version = "0.34.4", features = ["serde"] }
+glfw = { version = "0.63.0", default-features = false, features = ["native-handles", "prebuilt-libs"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "tga", "bmp"] }
+imgui = { version = "0.12.0", features = ["docking", "freetype"] }
+mlua = { version = "0.11", features = ["lua54", "vendored"] }
+VOID = { path = "crates/engine" }
+VOID_editor = { path = "crates/editor" }
+opengl_macros = { path = "macros" }
+opengl_scripts = { path = "crates/scripts" }
+rapier3d = "0.36.1"
+regex = "1.13.2"
+serde = { version = "1.0.230", features = ["derive", "rc"] }
+serde_json = "1.0.157"
+ufbx = "0.11.8"
+
+[package]
+name = "opengl"
+version = "0.1.0"
+edition = "2024"
+default-run = "editor"
+
+[dependencies]
+gl.workspace = true
+glam.workspace = true
+imgui.workspace = true
+VOID.workspace = true
+VOID_editor = { workspace = true, optional = true }
+opengl_scripts.workspace = true
+
+# "Build Game" switches it off, so a finished game has nothing of the editor
+[features]
+default = ["editor"]
+editor = ["dep:VOID_editor"]
+
+[[bin]]
+name = "editor"
+path = "src/bin/editor.rs"
+required-features = ["editor"]
+
+# the libraries are always fast, also in a debug build
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# the engine too: the editor draws much faster, only your scripts stay quick to compile
+[profile.dev.package.VOID]
+opt-level = 2
+
+[profile.dev.package.VOID_editor]
+opt-level = 2
+
+# what "Build Game" makes
+[profile.game]
+inherits = "release"
+strip = true
+
+# with FreeType, for sharper text
+[patch.crates-io]
+imgui-sys = { path = "thirdparty/imgui-sys" }

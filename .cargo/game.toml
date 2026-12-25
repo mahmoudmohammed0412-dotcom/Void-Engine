@@ -1,0 +1,8 @@
+# used by "Build Game": the program needs no Visual C++ files on the other computer
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+# the file is already in this project, without this it is downloaded again
+[target.x86_64-pc-windows-msvc.glfw]
+rustc-link-search = ["native=../../glfw"]
+rustc-link-lib = ["static=glfw3_mt", "gdi32", "opengl32", "user32", "shell32"]

@@ -1,0 +1,20 @@
+# the code of the editor is in src/editor
+[package]
+name = "VOID_editor"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+path = "../../src/editor/lib.rs"
+
+[dependencies]
+glam.workspace = true
+glfw.workspace = true
+image.workspace = true
+imgui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+VOID.workspace = true
+
+[dev-dependencies]
+opengl_scripts.workspace = true

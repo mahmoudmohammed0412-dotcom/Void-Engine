@@ -1,0 +1,567 @@
+use glam::{Vec2, Vec3, Vec4};
+use mlua::{FromLua, IntoLua, Lua, Value};
+
+use super::vector::kind;
+use super::{Handle, Vector, object_of};
+use crate::camera::{CameraOutput, ECamera, Layout, Projection, ViewCamera, ViewTarget};
+use crate::component::{Material, Mesh, MeshRender, Transform};
+use crate::ecs::EngineObject;
+use crate::graphics::{Graphics, Quality};
+use crate::lamp::{Lamp, LampKind};
+use crate::light::Light;
+use crate::physics::{Collider, ColliderShape, PhysicsWorld, Rigidbody};
+use crate::reflect::FieldValue;
+use crate::render::Effects;
+use crate::shader::UniformValue;
+use crate::sprite::SpriteRender;
+use crate::ui::{Align, Anchor, RectTransform, UiButton, UiImage, UiText};
+use crate::view::Portal;
+
+/// A value between Lua and the engine.
+#[derive(Clone)]
+pub(crate) enum Prop {
+    Nil,
+    Bool(bool),
+    Number(f64),
+    Whole(i64),
+    Text(String),
+    Vector(Vector),
+    Object(EngineObject),
+}
+
+impl IntoLua for Prop {
+    fn into_lua(self, lua: &Lua) -> mlua::Result<Value> {
+        match self {
+            Self::Nil => Ok(Value::Nil),
+            Self::Bool(value) => value.into_lua(lua),
+            Self::Number(value) => value.into_lua(lua),
+            Self::Whole(value) => value.into_lua(lua),
+            Self::Text(value) => value.into_lua(lua),
+            Self::Vector(value) => value.into_lua(lua),
+            Self::Object(value) => Handle(value).into_lua(lua),
+        }
+    }
+}
+
+impl FromLua for Prop {
+    fn from_lua(value: Value, _: &Lua) -> mlua::Result<Self> {
+        Ok(match &value {
+            Value::Nil => Self::Nil,
+            Value::Boolean(value) => Self::Bool(*value),
+            Value::Integer(value) => Self::Whole(*value),
+            Value::Number(value) => Self::Number(*value),
+            Value::String(value) => Self::Text(value.to_string_lossy()),
+            other => {
+                if let Some(object) = object_of(other) {
+                    return Ok(Self::Object(object));
+                }
+                let vector = other.as_userdata().and_then(|data| data.borrow::<Vector>().ok());
+                let vector = vector.ok_or_else(|| {
+                    mlua::Error::runtime(format!("{} can not be used here", kind(other)))
+                })?;
+                Self::Vector(vector.clone())
+            }
+        })
+    }
+}
+
+impl From<FieldValue> for Prop {
+    fn from(value: FieldValue) -> Self {
+        match value {
+            FieldValue::Int(value) => Self::Whole(value.into()),
+            FieldValue::Float(value) => Self::Number(value.into()),
+            FieldValue::Bool(value) => Self::Bool(value),
+            FieldValue::Vec3(value) => Self::Vector(value.into()),
+            FieldValue::Text(value) => Self::Text(value),
+            FieldValue::Object(value) => value.map_or(Self::Nil, Self::Object),
+        }
+    }
+}
+
+impl Prop {
+    pub fn number(&self) -> Option<f64> {
+        match self {
+            Self::Number(value) => Some(*value),
+            Self::Whole(value) => Some(*value as f64),
+            _ => None,
+        }
+    }
+
+    /// The same kind of value as `old`, for a field of a Rust script.
+    pub fn into_field(self, old: &FieldValue) -> Option<FieldValue> {
+        Some(match old {
+            FieldValue::Int(_) => FieldValue::Int(PropType::from_prop(self)?),
+            FieldValue::Float(_) => FieldValue::Float(PropType::from_prop(self)?),
+            FieldValue::Bool(_) => FieldValue::Bool(PropType::from_prop(self)?),
+            FieldValue::Vec3(_) => FieldValue::Vec3(PropType::from_prop(self)?),
+            FieldValue::Text(_) => FieldValue::Text(PropType::from_prop(self)?),
+            FieldValue::Object(_) => FieldValue::Object(match self {
+                Self::Nil => None,
+                Self::Object(object) => Some(object),
+                _ => return None,
+            }),
+        })
+    }
+
+    /// The same kind of value as `old`, for a shader.
+    pub fn into_uniform(self, old: &UniformValue) -> Option<UniformValue> {
+        Some(match old {
+            UniformValue::Float(_) => UniformValue::Float(PropType::from_prop(self)?),
+            UniformValue::Int(_) => UniformValue::Int(PropType::from_prop(self)?),
+            UniformValue::Bool(_) => UniformValue::Bool(PropType::from_prop(self)?),
+            UniformValue::Vec2(_) => UniformValue::Vec2(PropType::from_prop(self)?),
+            UniformValue::Vec3(_) => UniformValue::Vec3(PropType::from_prop(self)?),
+            UniformValue::Vec4(_) => UniformValue::Vec4(PropType::from_prop(self)?),
+            UniformValue::Mat4(_) | UniformValue::Texture(_) | UniformValue::Cubemap(_) => {
+                return None;
+            }
+        })
+    }
+
+    pub fn of_uniform(value: &UniformValue) -> Option<Self> {
+        Some(match value {
+            UniformValue::Float(value) => value.to_prop(),
+            UniformValue::Int(value) => value.to_prop(),
+            UniformValue::Bool(value) => value.to_prop(),
+            UniformValue::Vec2(value) => value.to_prop(),
+            UniformValue::Vec3(value) => value.to_prop(),
+            UniformValue::Vec4(value) => value.to_prop(),
+            UniformValue::Mat4(_) | UniformValue::Texture(_) | UniformValue::Cubemap(_) => {
+                return None;
+            }
+        })
+    }
+}
+
+/// A type that a field of a component can have.
+trait PropType: Sized {
+    /// For the error message.
+    const NEEDS: &str;
+
+    fn to_prop(&self) -> Prop;
+
+    fn from_prop(prop: Prop) -> Option<Self>;
+}
+
+impl PropType for f32 {
+    const NEEDS: &str = "a number";
+
+    fn to_prop(&self) -> Prop {
+        Prop::Number((*self).into())
+    }
+
+    fn from_prop(prop: Prop) -> Option<Self> {
+        prop.number().map(|number| number as Self)
+    }
+}
+
+macro_rules! whole_number {
+    ($($type:ty),+) => {
+        $(impl PropType for $type {
+            const NEEDS: &str = "a whole number";
+
+            fn to_prop(&self) -> Prop {
+                Prop::Whole((*self).into())
+            }
+
+            /// The part after the point is cut, so `frame = time.total() * 8` works.
+            fn from_prop(prop: Prop) -> Option<Self> {
+                prop.number().map(|number| number as Self)
+            }
+        })+
+    };
+}
+
+whole_number!(i32, u32);
+
+impl PropType for bool {
+    const NEEDS: &str = "true or false";
+
+    fn to_prop(&self) -> Prop {
+        Prop::Bool(*self)
+    }
+
+    fn from_prop(prop: Prop) -> Option<Self> {
+        let Prop::Bool(value) = prop else { return None };
+        Some(value)
+    }
+}
+
+impl PropType for String {
+    const NEEDS: &str = "a text";
+
+    fn to_prop(&self) -> Prop {
+        Prop::Text(self.clone())
+    }
+
+    fn from_prop(prop: Prop) -> Option<Self> {
+        match prop {
+            Prop::Text(value) => Some(value),
+            // `label.text = score`
+            Prop::Whole(value) => Some(value.to_string()),
+            Prop::Number(value) => Some(value.to_string()),
+            _ => None,
+        }
+    }
+}
+
+impl PropType for Option<String> {
+    const NEEDS: &str = "a text or nil";
+
+    fn to_prop(&self) -> Prop {
+        self.clone().map_or(Prop::Nil, Prop::Text)
+    }
+
+    fn from_prop(prop: Prop) -> Option<Self> {
+        match prop {
+            Prop::Nil => Some(None),
+            Prop::Text(value) => Some(Some(value)),
+            _ => None,
+        }
+    }
+}
+
+macro_rules! vector {
+    ($($type:ty, $get:ident, $needs:literal);+ $(;)?) => {
+        $(impl PropType for $type {
+            const NEEDS: &str = $needs;
+
+            fn to_prop(&self) -> Prop {
+                Prop::Vector((*self).into())
+            }
+
+            fn from_prop(prop: Prop) -> Option<Self> {
+                let Prop::Vector(vector) = prop else { return None };
+                vector.$get()
+            }
+        })+
+    };
+}
+
+vector! {
+    Vec2, as_vec2, "a vec2";
+    Vec3, as_vec3, "a vec3";
+    Vec4, as_vec4, "a vec4";
+}
+
+macro_rules! choice {
+    ($($type:ty, $needs:literal);+ $(;)?) => {
+        $(impl PropType for $type {
+            const NEEDS: &str = $needs;
+
+            fn to_prop(&self) -> Prop {
+                Prop::Text(self.name().to_string())
+            }
+
+            fn from_prop(prop: Prop) -> Option<Self> {
+                let Prop::Text(name) = prop else { return None };
+                Self::ALL.into_iter().find(|value| same_name(value.name(), &name))
+            }
+        })+
+    };
+}
+
+choice! {
+    Anchor, "a place such as \"Top Left\", \"Center\" or \"Stretch\"";
+    Align, "\"Left\", \"Center\" or \"Right\"";
+    Quality, "\"Low\", \"Medium\" or \"High\"";
+    LampKind, "\"Point\" or \"Spot\"";
+    Projection, "\"Perspective\" or \"Orthographic\"";
+    ViewTarget, "\"Screen\" or \"Texture\"";
+    Layout, "a place such as \"Full Screen\", \"Left Half\", \"Top Right\" or \"Corner\"";
+}
+
+/// `Top Left` is the same as `topleft`.
+fn same_name(a: &str, b: &str) -> bool {
+    let letters = |text: &str| -> Vec<char> {
+        text.chars().filter(|c| c.is_alphanumeric()).map(|c| c.to_ascii_lowercase()).collect()
+    };
+    letters(a) == letters(b)
+}
+
+/// What scripts can read and change by name.
+pub(crate) trait Properties {
+    fn names(&self) -> Vec<String>;
+
+    /// None when there is no such property.
+    fn property(&self, name: &str) -> Option<Prop>;
+
+    /// None when there is no such property, and an error when the value does not fit.
+    fn set_property(&mut self, name: &str, value: Prop) -> Option<Result<(), String>>;
+}
+
+fn put<T: PropType>(place: &mut T, name: &str, value: Prop) -> Result<(), String> {
+    *place = T::from_prop(value).ok_or_else(|| format!("{name} must be {}", T::NEEDS))?;
+    Ok(())
+}
+
+/// A property that is not a plain field.
+struct Extra<T> {
+    name: &'static str,
+    /// None when the component does not have it right now.
+    get: fn(&T) -> Option<Prop>,
+    set: fn(&mut T, Prop) -> Result<(), String>,
+}
+
+/// The names of the fields. `position: transform.position` is a field inside another one.
+macro_rules! properties {
+    ($type:ty { $($name:ident $(: $($path:ident).+)?),* $(,)? }) => {
+        properties!($type { $($name $(: $($path).+)?),* } []);
+    };
+    ($type:ty { $($name:ident $(: $($path:ident).+)?),* $(,)? } $extras:expr) => {
+        impl Properties for $type {
+            fn names(&self) -> Vec<String> {
+                let extras: &[Extra<Self>] = &$extras;
+                let extras = extras.iter().filter(|extra| (extra.get)(self).is_some());
+                let names = [$(stringify!($name)),*];
+                names.into_iter().chain(extras.map(|extra| extra.name)).map(str::to_string).collect()
+            }
+
+            fn property(&self, _name: &str) -> Option<Prop> {
+                $(if _name == stringify!($name) {
+                    return Some(properties!(@place self $name $($($path).+)?).to_prop());
+                })*
+                let extras: &[Extra<Self>] = &$extras;
+                extras.iter().find(|extra| extra.name == _name).and_then(|extra| (extra.get)(self))
+            }
+
+            fn set_property(&mut self, _name: &str, _value: Prop) -> Option<Result<(), String>> {
+                $(if _name == stringify!($name) {
+                    return Some(put(
+                        &mut properties!(@place self $name $($($path).+)?), _name, _value,
+                    ));
+                })*
+                let extras: &[Extra<Self>] = &$extras;
+                let extra = extras.iter().find(|extra| extra.name == _name)?;
+                (extra.get)(self).is_some().then(|| (extra.set)(self, _value))
+            }
+        }
+    };
+    (@place $self:ident $name:ident) => { $self.$name };
+    (@place $self:ident $name:ident $($path:ident).+) => { $self.$($path).+ };
+}
+
+properties!(Transform { position, rotation, scale });
+properties!(Mesh {});
+properties!(MeshRender { cast_shadows });
+properties!(UiButton {});
+properties!(SpriteRender {
+    texture,
+    color,
+    size,
+    layer,
+    flip_x,
+    flip_y,
+    pixel_art,
+    columns,
+    rows,
+    frame,
+});
+properties!(Lamp { kind, color, intensity, range, angle, softness, shadow_strength });
+properties!(RectTransform { anchor, position, size });
+properties!(UiText { text, size, color, align, shadow });
+properties!(UiImage { texture, color, fill, rounding });
+properties!(PhysicsWorld { gravity });
+properties!(Effects { exposure, glow, glow_threshold, soft_highlights });
+properties!(Light {
+    position: transform.position,
+    rotation: transform.rotation,
+    color,
+    intensity,
+    enabled,
+    shadow_strength,
+});
+
+/// `get` and `set` are functions of the type.
+macro_rules! extra {
+    ($name:literal, $get:expr, $set:expr) => {
+        Extra { name: $name, get: |this| Some($get(this)?.to_prop()), set: $set }
+    };
+}
+
+properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, vsync, fps_limit } [
+    extra!(
+        "quality",
+        |this: &Self| Some(this.quality().map_or("Custom", Quality::name).to_string()),
+        |this, value| {
+            let mut quality = Quality::High;
+            put(&mut quality, "quality", value)?;
+            this.set_quality(quality);
+            Ok(())
+        }
+    ),
+]);
+
+fn layout_name(output: &CameraOutput) -> String {
+    output.layout().map_or("Custom", Layout::name).to_string()
+}
+
+fn set_layout(output: &mut CameraOutput, value: Prop) -> Result<(), String> {
+    let mut layout = Layout::FullScreen;
+    put(&mut layout, "layout", value)?;
+    output.set_layout(layout);
+    Ok(())
+}
+
+/// `~(1 << 3)` is a negative number, and it means all layers without layer 3.
+fn set_layers(output: &mut CameraOutput, value: Prop) -> Result<(), String> {
+    let layers = value.number().ok_or("layers must be a whole number")?;
+    output.layers = layers as i64 as u32 & CameraOutput::ALL_LAYERS;
+    Ok(())
+}
+
+properties!(Portal { exit });
+properties!(ViewCamera {
+    projection,
+    fov,
+    size,
+    target,
+    texture,
+    texture_width,
+    texture_height,
+    area_position: output.area_position,
+    area_size: output.area_size,
+    order: output.order,
+    show_ui: output.show_ui,
+    ui_scale: output.ui_scale,
+} [
+    extra!("layout", |this: &Self| Some(layout_name(&this.output)), |this, value| {
+        set_layout(&mut this.output, value)
+    }),
+    extra!("layers", |this: &Self| Some(this.output.layers), |this, value| {
+        set_layers(&mut this.output, value)
+    }),
+]);
+
+fn read_only(_: &mut ECamera, _: Prop) -> Result<(), String> {
+    Err("it can not be changed, turn the camera with rotation".into())
+}
+
+properties!(ECamera {
+    position: transform.position,
+    rotation: transform.rotation,
+    projection,
+    size,
+    speed,
+    sensitivity,
+    enabled,
+    shown,
+    area_position: output.area_position,
+    area_size: output.area_size,
+    order: output.order,
+    show_ui: output.show_ui,
+    ui_scale: output.ui_scale,
+} [
+    extra!("layout", |this: &Self| Some(layout_name(&this.output)), |this, value| {
+        set_layout(&mut this.output, value)
+    }),
+    extra!("layers", |this: &Self| Some(this.output.layers), |this, value| {
+        set_layers(&mut this.output, value)
+    }),
+    extra!("fov", |this: &Self| Some(this.fov()), |this, value| {
+        let mut fov = this.fov();
+        put(&mut fov, "fov", value)?;
+        this.set_fov(fov);
+        Ok(())
+    }),
+    extra!("forward", |this: &Self| Some(this.front()), read_only),
+    extra!("right", |this: &Self| Some(this.right()), read_only),
+    extra!("up", |this: &Self| Some(this.up()), read_only),
+]);
+
+properties!(
+    Rigidbody {
+        mass,
+        drag,
+        angular_drag,
+        use_gravity,
+        is_kinematic,
+        continuous,
+        velocity,
+        angular_velocity,
+    }[extra!("flat", |this: &Self| Some(this.is_flat()), |this, value| {
+        let mut flat = this.is_flat();
+        put(&mut flat, "flat", value)?;
+        this.set_flat(flat);
+        Ok(())
+    })]
+);
+
+fn size_of(collider: &mut Collider) -> Option<&mut Vec3> {
+    match &mut collider.shape {
+        ColliderShape::Box { size } => Some(size),
+        _ => None,
+    }
+}
+
+fn radius_of(collider: &mut Collider) -> Option<&mut f32> {
+    match &mut collider.shape {
+        ColliderShape::Sphere { radius } | ColliderShape::Capsule { radius, .. } => Some(radius),
+        _ => None,
+    }
+}
+
+fn height_of(collider: &mut Collider) -> Option<&mut f32> {
+    match &mut collider.shape {
+        ColliderShape::Capsule { height, .. } => Some(height),
+        _ => None,
+    }
+}
+
+/// A part of the shape that only some shapes have.
+macro_rules! shape {
+    ($name:literal, $place:ident) => {
+        Extra {
+            name: $name,
+            get: |this: &Self| $place(&mut this.clone()).map(|value| value.to_prop()),
+            set: |this, value| match $place(this) {
+                Some(place) => put(place, $name, value),
+                None => Err(concat!("this shape has no ", $name).into()),
+            },
+        }
+    };
+}
+
+properties!(Collider { center, is_trigger, friction, bounciness } [
+    extra!("shape", |this: &Self| Some(this.shape.name().to_string()), |this, value| {
+        let mut name = String::new();
+        put(&mut name, "shape", value)?;
+        let shape = ColliderShape::ALL.into_iter().find(|shape| same_name(shape.name(), &name));
+        this.shape = shape.ok_or("shape must be \"Box\", \"Sphere\", \"Capsule\" or \"Mesh\"")?;
+        Ok(())
+    }),
+    shape!("size", size_of),
+    shape!("radius", radius_of),
+    shape!("height", height_of),
+]);
+
+impl Properties for Material {
+    fn names(&self) -> Vec<String> {
+        self.properties()
+            .filter(|(_, value)| value.is_some_and(|value| Prop::of_uniform(value).is_some()))
+            .map(|(name, _)| name.to_string())
+            .collect()
+    }
+
+    fn property(&self, name: &str) -> Option<Prop> {
+        Prop::of_uniform(self.get_uniform(name)?)
+    }
+
+    fn set_property(&mut self, name: &str, value: Prop) -> Option<Result<(), String>> {
+        let old = self.get_uniform(name)?;
+        let glsl_type = old.glsl_type();
+        let Some(value) = value.into_uniform(old) else {
+            return Some(Err(format!("{name} is a {glsl_type} in the shader")));
+        };
+        self.set_uniform(name, value);
+        if name == "color" {
+            // with these two, the default shader shows the mesh colors or the texture
+            for name in ["hasColor", "hasTexture"] {
+                if matches!(self.get_uniform(name), Some(UniformValue::Bool(true))) {
+                    self.set_uniform(name, false);
+                }
+            }
+        }
+        Some(Ok(()))
+    }
+}

@@ -1,0 +1,84 @@
+{
+  "scale": 1.0,
+  "text": {
+    "size": 17.0,
+    "symbols": 14.0
+  },
+  "colors": {
+    "text": "#D9DBDF",
+    "quiet_text": "#8D929B",
+    "background": "#18191B",
+    "panel": "#26282B",
+    "popup": "#2A2C30",
+    "border": "#3A3D43",
+    "field": "#191A1C",
+    "field_hovered": "#1F2124",
+    "field_active": "#1B2634",
+    "button": "#393C42",
+    "button_hovered": "#484C54",
+    "header": "#303338",
+    "header_hovered": "#3A3E45",
+    "row_hovered": "#34373C",
+    "selected": "#2A5A94",
+    "accent": "#4C94F8",
+    "separator": "#36393F",
+    "dim": "#0000007F",
+    "good": "#66D67A",
+    "warning": "#FFCC4D",
+    "error": "#FF736B"
+  },
+  "sizes": {
+    "panel_padding": [8.0, 6.0],
+    "field_padding": [7.0, 2.0],
+    "spacing": [6.0, 4.0],
+    "field_rounding": 3.0,
+    "popup_rounding": 6.0,
+    "tab_rounding": 4.0,
+    "field_border": 1.0,
+    "indent": 14.0,
+    "scrollbar": 10.0
+  },
+  "panels": {
+    "toolbar": 38.0,
+    "status_bar": 24.0,
+    "tool_button": [30.0, 26.0],
+    "row": 22.0,
+    "header": 25.0,
+    "names": 0.36,
+    "names_min": 96.0,
+    "icon": 15.0,
+    "fade": 0.1
+  },
+  "scene": {
+    "x": "#F05A5F",
+    "y": "#7CCB4B",
+    "z": "#4F8FF9",
+    "grabbed": "#FFE533",
+    "center": "#D9DEE6",
+    "selected": "#FF8C1A",
+    "collider": "#73FF73",
+    "camera": "#FFFFFFD8",
+    "portal": "#8CBFFFE5",
+    "lamp": "#FFD966E5",
+    "play": "#66D67A",
+    "stop": "#FA706B",
+    "playing": "#F59E42"
+  },
+  "profiler": {
+    "scripts": "#73D173",
+    "physics": "#F59E42",
+    "transforms": "#CC8CF2",
+    "drawing": "#5C9EF2",
+    "other": "#9EA3AD",
+    "waiting": "#4D525C"
+  },
+  "icons": {
+    "gray": "#B9BEC7",
+    "blue": "#62A5F5",
+    "green": "#73D173",
+    "yellow": "#F5CE5B",
+    "orange": "#F5A04B",
+    "red": "#F0716C",
+    "purple": "#BF8CF0"
+  }
+}

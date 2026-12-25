@@ -1,0 +1,6 @@
+{
+  "runtime.version": "Lua 5.4",
+  "workspace.library": ["docs/lua"],
+  "workspace.ignoreDir": ["target", "thirdparty", "Builds"],
+  "diagnostics.disable": ["lowercase-global", "duplicate-set-field"]
+}
