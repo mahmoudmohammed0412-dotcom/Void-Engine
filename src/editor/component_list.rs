@@ -3,13 +3,14 @@ use std::any::TypeId;
 use super::EditorContext;
 use super::actions::{default_material, fit_collider, has_collider};
 use super::icons::Icon;
+use super::physics_2d::{fit_collider_2d, has_2d, has_3d, has_collider_2d};
 use VOID::assets::AssetKind;
 use VOID::camera::{Layout, ViewCamera};
 use VOID::component::{Material, Mesh, MeshRender, Transform};
 use VOID::ecs::EngineObject;
 use VOID::geometry::Primitive;
 use VOID::lamp::Lamp;
-use VOID::physics::{Collider, Rigidbody};
+use VOID::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use VOID::scene_file::{ComponentOrder, MissingScripts};
 use VOID::scripting::{FileScript, FileScripts, script_name};
 use VOID::sprite::SpriteRender;
@@ -35,7 +36,7 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 13] {
+fn known_types() -> [TypeId; 15] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
@@ -46,6 +47,8 @@ fn known_types() -> [TypeId; 13] {
         TypeId::of::<Portal>(),
         TypeId::of::<Collider>(),
         TypeId::of::<Rigidbody>(),
+        TypeId::of::<Collider2D>(),
+        TypeId::of::<Rigidbody2D>(),
         TypeId::of::<RectTransform>(),
         TypeId::of::<UiImage>(),
         TypeId::of::<UiText>(),
@@ -144,6 +147,8 @@ impl Part {
             Icon::Camera,
             Icon::Collider,
             Icon::Rigidbody,
+            Icon::Collider2D,
+            Icon::Rigidbody2D,
             Icon::Rect,
             Icon::Texture,
             Icon::UiText,
@@ -165,6 +170,7 @@ impl Part {
                 let always_on = self.is_type::<Mesh>()
                     || self.is_type::<Material>()
                     || self.is_type::<Rigidbody>()
+                    || self.is_type::<Rigidbody2D>()
                     || self.is_type::<RectTransform>();
                 (!always_on).then(|| ctx.scene.is_component_active(object, type_id))
             }
@@ -248,6 +254,11 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         let body = if is_sprite { Rigidbody::flat() } else { Rigidbody::default() };
         ctx.scene.add_component(object, body);
+    } else if is(TypeId::of::<Collider2D>()) {
+        let collider = fit_collider_2d(ctx.scene, object);
+        ctx.scene.add_component(object, collider);
+    } else if is(TypeId::of::<Rigidbody2D>()) {
+        ctx.scene.add_component(object, Rigidbody2D::default());
     } else if is(TypeId::of::<RectTransform>()) {
         ctx.scene.add_component(object, RectTransform::default());
     } else if is(TypeId::of::<UiText>()) {
@@ -268,6 +279,8 @@ pub(super) struct Addable {
     pub part: Part,
     /// An object has one component of each type.
     pub is_new: bool,
+    /// Why it does not go together with the others.
+    pub blocked: Option<&'static str>,
 }
 
 impl Addable {
@@ -277,6 +290,7 @@ impl Addable {
             group,
             part: Part { kind: PartKind::Type(type_id), key: key.to_string() },
             is_new: !existing.contains(&type_id),
+            blocked: None,
         };
         let mut all = vec![
             of_type("", TypeId::of::<Mesh>(), "Mesh"),
@@ -288,10 +302,30 @@ impl Addable {
             of_type("", TypeId::of::<Portal>(), "Portal"),
             of_type("", TypeId::of::<Collider>(), "Collider"),
             of_type("", TypeId::of::<Rigidbody>(), "Rigidbody"),
+            of_type("", TypeId::of::<Collider2D>(), "Collider2D"),
+            of_type("", TypeId::of::<Rigidbody2D>(), "Rigidbody2D"),
             of_type("UI", TypeId::of::<UiText>(), "UiText"),
             of_type("UI", TypeId::of::<UiImage>(), "UiImage"),
             of_type("UI", TypeId::of::<UiButton>(), "UiButton"),
         ];
+        let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
+        if is_sprite {
+            // a sprite mostly wants the 2D ones
+            all[7..11].rotate_left(2);
+        }
+        let (has_3d, has_2d) = (has_3d(ctx.scene, object), has_2d(ctx.scene, object));
+        for addable in &mut all {
+            let part = &addable.part;
+            let is_3d = part.is_type::<Collider>() || part.is_type::<Rigidbody>();
+            let is_2d = part.is_type::<Collider2D>() || part.is_type::<Rigidbody2D>();
+            addable.blocked = if is_2d && has_3d {
+                Some("This object has 3D physics, and one object can not have both")
+            } else if is_3d && has_2d {
+                Some("This object has 2D physics, and one object can not have both")
+            } else {
+                None
+            };
+        }
         let rust = ctx.registry.scripts().iter();
         all.extend(rust.map(|script| of_type("Scripts", script.type_id, &script.name)));
         let added = ctx.scene.get_component::<FileScripts>(object);
@@ -299,9 +333,13 @@ impl Addable {
         for file in kinds.into_iter().flat_map(|kind| ctx.assets.files_of(kind)) {
             let is_new = added.is_none_or(|added| added.find(&file).is_none());
             let part = Part { kind: PartKind::File, key: file };
-            all.push(Self { group: "Scripts", part, is_new });
+            all.push(Self { group: "Scripts", part, is_new, blocked: None });
         }
         all
+    }
+
+    pub fn can_add(&self) -> bool {
+        self.is_new && self.blocked.is_none()
     }
 
     /// Also adds what the component does not work without.
@@ -316,6 +354,8 @@ impl Addable {
         } else if self.part.is_type::<Rigidbody>() && !has_collider(ctx.scene, object) {
             // it would fall through the ground
             vec![TypeId::of::<Collider>()]
+        } else if self.part.is_type::<Rigidbody2D>() && !has_collider_2d(ctx.scene, object) {
+            vec![TypeId::of::<Collider2D>()]
         } else if self.group == "UI" {
             // it needs a place on the screen
             vec![TypeId::of::<RectTransform>()]

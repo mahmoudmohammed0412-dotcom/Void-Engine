@@ -24,6 +24,8 @@ pub(super) struct LampList {
     fronts: Vec<Vec4>,
     /// The number of the map, how dark it is, and how wide a pixel is one unit away.
     shadows: Vec<Vec4>,
+    /// The light that is everywhere.
+    global: Vec3,
     /// What the lamps with shadows see.
     pub views: Vec<LightView>,
 }
@@ -51,6 +53,7 @@ impl LampList {
             .collect();
         lamps.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         lamps.truncate(MOST_LAMPS);
+        self.global = scene.global_light.shown();
         self.places.clear();
         self.colors.clear();
         self.fronts.clear();
@@ -89,6 +92,7 @@ impl LampList {
             return;
         }
         uniforms.set_int("_LampCount", self.places.len() as i32);
+        uniforms.set_vec3("_GlobalLight", self.global);
         if self.places.is_empty() {
             return;
         }

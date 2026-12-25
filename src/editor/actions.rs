@@ -67,7 +67,11 @@ impl UiKind {
 pub(super) fn draw_lamp_menu(ui: &Ui) -> Option<LampKind> {
     let _menu = ui.begin_menu("Light")?;
     let mut picked = None;
-    for (label, kind) in [("Lamp", LampKind::Point), ("Spotlight", LampKind::Spot)] {
+    for (label, kind) in [
+        ("Lamp", LampKind::Point),
+        ("Spotlight", LampKind::Spot),
+        ("Directional Light", LampKind::Sun),
+    ] {
         if ui.menu_item(label) {
             picked = Some(kind);
         }
@@ -140,12 +144,19 @@ pub(super) fn fit_collider(scene: &Scene, object: EngineObject) -> Collider {
     if let Some(sprite) = scene.get_component::<SpriteRender>(object) {
         return Collider::fit_bounds(sprite.bounds());
     }
+    find_local_bounds(scene, object).map_or_else(Collider::default, Collider::fit_bounds)
+}
+
+/// What the object and its children show, as the object sees it.
+pub(super) fn find_local_bounds(scene: &Scene, object: EngineObject) -> Option<[Vec3; 2]> {
+    if let Some(bounds) = object_bounds(scene, object) {
+        return Some(bounds);
+    }
     let world = scene.transform(object).world_matrix();
     if world.determinant() == 0.0 {
-        return Collider::default();
+        return None;
     }
     find_corners(scene, object, world.inverse())
-        .map_or_else(Collider::default, Collider::fit_bounds)
 }
 
 /// True when the object or something below it has a collider.
@@ -228,13 +239,18 @@ impl EditorContext<'_> {
         let (name, lamp) = match kind {
             LampKind::Point => ("Lamp", Lamp::default()),
             LampKind::Spot => ("Spotlight", Lamp::spot()),
+            LampKind::Sun => ("Directional Light", Lamp::sun()),
         };
         let object = self.scene.create_engine_object(&self.scene.unique_name(name));
         self.scene.add_component(object, lamp);
         self.place_new(object, parent);
-        if kind == LampKind::Spot {
+        match kind {
+            LampKind::Point => {}
             // it shines down
-            self.scene.transform_mut(object).rotation.x = -90.0;
+            LampKind::Spot => self.scene.transform_mut(object).rotation.x = -90.0,
+            LampKind::Sun => {
+                self.scene.transform_mut(object).rotation = Vec3::new(-50.0, -30.0, 0.0);
+            }
         }
         *self.selection = Selection::Object(object);
     }
@@ -246,15 +262,21 @@ impl EditorContext<'_> {
         }
     }
 
-    /// Sees the same as the Scene tab, in a corner of the screen.
+    /// Sees the same as the Scene tab. The first one is the main camera, and the others are in
+    /// a corner of the screen.
     fn create_view_camera(&mut self, parent: Option<EngineObject>) {
-        let mut camera = ViewCamera::default();
-        camera.output.set_layout(Layout::Corner);
+        self.scene.make_main_objects();
+        let is_first = self.scene.main_camera().is_none();
+        let mut camera = if is_first { ViewCamera::main() } else { ViewCamera::default() };
+        if !is_first {
+            camera.output.set_layout(Layout::Corner);
+        }
         if self.camera.is_flat() {
             camera.projection = Projection::Orthographic;
             camera.size = self.camera.view.size;
         }
-        let object = self.scene.create_engine_object(&self.scene.unique_name("Camera"));
+        let name = if is_first { "Main Camera" } else { "Camera" };
+        let object = self.scene.create_engine_object(&self.scene.unique_name(name));
         self.scene.add_component(object, camera);
         self.place_new(object, parent);
         if parent.is_none() {
@@ -402,6 +424,10 @@ impl EditorContext<'_> {
         let parent = self.scene.transform(object).parent();
         let objects = capture_object(self.scene, self.registry, self.assets, object);
         if let Some(copy) = self.add_objects(&objects, parent) {
+            // there is one main camera
+            if let Some(camera) = self.scene.get_component_mut::<ViewCamera>(copy) {
+                camera.main = false;
+            }
             *self.selection = Selection::Object(copy);
         }
     }
@@ -424,25 +450,41 @@ impl EditorContext<'_> {
             Selection::Object(object) => find_bounds(self.scene, object).unwrap_or_else(|| {
                 (self.scene.transform(object).world_matrix().w_axis.truncate(), 0.0)
             }),
-            Selection::Light => (self.scene.light.position(), 0.0),
-            Selection::Camera => (self.scene.camera.transform.position, 0.0),
-            Selection::None => return,
+            Selection::World | Selection::None => return,
         };
         self.camera.focus(target, CREATE_DISTANCE.max(radius * 2.5));
     }
 
-    /// The game then shows what the Scene tab shows.
+    /// The selected camera, or the main one, then shows what the Scene tab shows.
     pub fn align_camera_with_view(&mut self) {
+        let is_camera =
+            |object: &EngineObject| self.scene.get_component::<ViewCamera>(*object).is_some();
+        let selected = self.selection.object().filter(is_camera);
+        let Some(object) = selected.or_else(|| self.scene.main_camera()) else {
+            // the new one sees the same
+            self.create_view_camera(None);
+            return;
+        };
         let view = &self.camera.view;
-        let camera = &mut self.scene.camera;
-        let z = camera.transform.position.z;
-        camera.transform.position = view.transform.position;
-        camera.transform.rotation = view.transform.rotation;
+        let mut place = view.view_matrix().inverse();
         if self.camera.is_flat() {
-            camera.transform.position.z = z;
-            camera.size = view.size;
+            place.w_axis.z = self.scene.transform(object).world_matrix().w_axis.z;
+            if let Some(camera) = self.scene.get_component_mut::<ViewCamera>(object) {
+                camera.size = view.size;
+            }
         }
-        *self.selection = Selection::Camera;
+        let parent = match self.scene.transform(object).parent() {
+            Some(Parent::Object(parent)) => self.scene.transform(parent).world_matrix(),
+            _ => Mat4::IDENTITY,
+        };
+        if parent.determinant() == 0.0 {
+            return;
+        }
+        let (_, turn, _) = parent.to_scale_rotation_translation();
+        let transform = self.scene.transform_mut(object);
+        transform.position = parent.inverse().transform_point3(place.w_axis.truncate());
+        transform.set_local_rotation(turn.inverse() * Quat::from_mat4(&place));
+        *self.selection = Selection::Object(object);
     }
 
     /// The items of the GameObject menu and of the right click menus.
@@ -485,29 +527,7 @@ fn model_objects(key: &str, model: &Model, assets: &AssetLibrary) -> Vec<ObjectD
             model_material(material, |texture| assets.key_of_model_texture(key, texture))
         })
         .collect();
-    let empty = |name: &str, parent| ObjectData {
-        name: name.to_string(),
-        active: true,
-        layer: 0,
-        parent,
-        position: Vec3::ZERO,
-        rotation: Vec3::ZERO,
-        scale: Vec3::ONE,
-        mesh: None,
-        render: None,
-        cast_shadows: true,
-        material: None,
-        sprite: None,
-        lamp: None,
-        camera: None,
-        portal: None,
-        scripts: Vec::new(),
-        lua: Vec::new(),
-        rigidbody: None,
-        collider: None,
-        ui: Default::default(),
-        order: Vec::new(),
-    };
+    let empty = |name: &str, parent| ObjectData { parent, ..ObjectData::new(name) };
     let set_part = |object: &mut ObjectData, part: ModelPart| {
         let mesh = model.meshes[part.mesh].name.clone();
         object.mesh = Some(MeshData::Model { path: key.to_string(), mesh });

@@ -5,6 +5,7 @@
 // vec3 lampShine(vec3 position, vec3 normal, vec3 toEye, float sharpness);
 
 uniform int _LampCount = 0;
+uniform vec3 _GlobalLight = vec3(0.0); // everywhere in the world, also in the shadows
 uniform vec4 _LampPlace[32];    // the position and the range
 uniform vec4 _LampColor[32];    // the color, and how fast the edge of the cone fades
 uniform vec4 _LampFront[32];    // where it looks, and the cosine at the edge of the cone
@@ -69,10 +70,10 @@ float _lampReach(int index, vec3 position, out vec3 toLamp)
     return (1.0 - part) * (1.0 - part) * cone * cone;
 }
 
-// the light of all the lamps on a surface
+// the light of all the lamps on a surface, and of the world
 vec3 lampLight(vec3 position, vec3 normal)
 {
-    vec3 light = vec3(0.0);
+    vec3 light = _GlobalLight;
     vec3 toLamp = normal;
     for (int index = 0; index < _LampCount; index++)
     {

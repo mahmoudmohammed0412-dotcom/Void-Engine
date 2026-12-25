@@ -15,6 +15,7 @@ image.workspace = true
 imgui.workspace = true
 mlua.workspace = true
 opengl_macros.workspace = true
+rapier2d.workspace = true
 rapier3d.workspace = true
 regex.workspace = true
 serde.workspace = true

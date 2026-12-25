@@ -362,7 +362,7 @@ fn scripts_use_the_whole_engine() {
 
                     Camera.fov = 50; Camera.projection = Projection.Orthographic;
                     Is(Camera.fov == 50 && Camera.projection == Projection.Orthographic);
-                    SceneLight.intensity = 2; Effects.glow = 1; Physics.gravity = Vector3.zero;
+                    SceneLight.intensity = 2; Effects.glow = 1; GlobalLight.intensity = 0.5f; Is(GlobalLight.intensity == 0.5f); Physics.gravity = Vector3.zero;
                     Is(SceneLight.intensity == 2 && Effects.glow == 1 && Physics.gravity == Vector3.zero);
                     Graphics.quality = Quality.Low; Graphics.fpsLimit = 60;
                     Is(Graphics.fpsLimit == 60 && !Graphics.vsync | true);
@@ -370,6 +370,19 @@ fn scripts_use_the_whole_engine() {
                     Is(!Input.IsKeyDown(KeyCode.W) && !Input.IsAnyKeyPressed() && !Mouse.IsButtonDown(MouseCode.Left));
                     Is(Mouse.delta == Vector2.zero && Time.time > 0);
                     Is(!Physics.Raycast(Vector3.zero, Vector3.up, out RaycastHit hit, 5, engineObject));
+
+                    var flat = Scene.Create("flat").AddComponent<Rigidbody2D>();
+                    flat.velocity = new Vector2(1, 2); flat.gravityScale = 0; flat.freezeRotation = true;
+                    flat.angularVelocity = 3;
+                    flat.AddImpulse(Vector2.zero); flat.AddTorque(1);
+                    Is(flat.velocity == new Vector2(1, 2) && flat.freezeRotation && flat.angularVelocity == 3);
+                    var shape = flat.engineObject.AddComponent<Collider2D>();
+                    shape.shape = Collider2DShape.Circle; shape.radius = 2; shape.oneWay = true;
+                    Is(shape.shape == Collider2DShape.Circle && shape.radius == 2 && shape.oneWay);
+                    Physics2D.gravity = new Vector2(0, -5);
+                    Is(Physics2D.gravity == new Vector2(0, -5));
+                    Is(!Physics2D.Raycast(Vector2.zero, new Vector2(0, 1), out RaycastHit2D hit2D, 5));
+                    Destroy(flat.engineObject);
 
                     Added added = engineObject.AddComponent<Added>();
                     added.number = 5;

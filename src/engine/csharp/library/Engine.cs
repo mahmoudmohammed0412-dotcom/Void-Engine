@@ -18,7 +18,7 @@ internal enum Function
     Push, LookAt,
     Exists, GetName, SetName, IsActive, SetActive, GetLayer, SetLayer, GetParent, SetParent, Children, Destroy, Copy,
     FindScript, AddScript, RemoveScript,
-    Find, Create, Objects, LoadScene, Quit, SetBackground, Raycast,
+    Find, Create, Objects, LoadScene, Quit, SetBackground, Raycast, Raycast2D,
     Key, AnyKey, MouseButton, MousePlace, ShowCursor, IsCursorVisible,
     DeltaTime, TotalTime,
     Log,

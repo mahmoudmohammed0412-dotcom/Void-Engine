@@ -8,8 +8,11 @@ use crate::component::{Material, Mesh, MeshRender, Transform};
 use crate::ecs::EngineObject;
 use crate::graphics::{Graphics, Quality};
 use crate::lamp::{Lamp, LampKind};
-use crate::light::Light;
-use crate::physics::{Collider, ColliderShape, PhysicsWorld, Rigidbody};
+use crate::light::{GlobalLight, Light};
+use crate::physics::{
+    Collider, Collider2D, Collider2DShape, ColliderShape, PhysicsWorld, PhysicsWorld2D, Rigidbody,
+    Rigidbody2D,
+};
 use crate::reflect::FieldValue;
 use crate::render::Effects;
 use crate::shader::UniformValue;
@@ -265,7 +268,7 @@ choice! {
     Anchor, "a place such as \"Top Left\", \"Center\" or \"Stretch\"";
     Align, "\"Left\", \"Center\" or \"Right\"";
     Quality, "\"Low\", \"Medium\" or \"High\"";
-    LampKind, "\"Point\" or \"Spot\"";
+    LampKind, "\"Point\", \"Spot\" or \"Directional\"";
     Projection, "\"Perspective\" or \"Orthographic\"";
     ViewTarget, "\"Screen\" or \"Texture\"";
     Layout, "a place such as \"Full Screen\", \"Left Half\", \"Top Right\" or \"Corner\"";
@@ -357,11 +360,22 @@ properties!(SpriteRender {
     rows,
     frame,
 });
-properties!(Lamp { kind, color, intensity, range, angle, softness, shadow_strength });
+properties!(Lamp {
+    kind,
+    color,
+    intensity,
+    range,
+    angle,
+    softness,
+    shadow_strength,
+    from_position,
+});
+properties!(GlobalLight { color, intensity });
 properties!(RectTransform { anchor, position, size });
 properties!(UiText { text, size, color, align, shadow });
 properties!(UiImage { texture, color, fill, rounding });
 properties!(PhysicsWorld { gravity });
+properties!(PhysicsWorld2D { gravity });
 properties!(Effects { exposure, glow, glow_threshold, soft_highlights });
 properties!(Light {
     position: transform.position,
@@ -419,6 +433,10 @@ properties!(ViewCamera {
     texture,
     texture_width,
     texture_height,
+    main,
+    fly,
+    speed,
+    sensitivity,
     area_position: output.area_position,
     area_size: output.area_size,
     order: output.order,
@@ -487,6 +505,18 @@ properties!(
     })]
 );
 
+properties!(Rigidbody2D {
+    mass,
+    drag,
+    angular_drag,
+    gravity_scale,
+    is_kinematic,
+    continuous,
+    freeze_rotation,
+    velocity,
+    angular_velocity,
+});
+
 fn size_of(collider: &mut Collider) -> Option<&mut Vec3> {
     match &mut collider.shape {
         ColliderShape::Box { size } => Some(size),
@@ -533,6 +563,42 @@ properties!(Collider { center, is_trigger, friction, bounciness } [
     shape!("size", size_of),
     shape!("radius", radius_of),
     shape!("height", height_of),
+]);
+
+fn size_2d(collider: &mut Collider2D) -> Option<&mut Vec2> {
+    match &mut collider.shape {
+        Collider2DShape::Box { size } => Some(size),
+        _ => None,
+    }
+}
+
+fn radius_2d(collider: &mut Collider2D) -> Option<&mut f32> {
+    match &mut collider.shape {
+        Collider2DShape::Circle { radius } | Collider2DShape::Capsule { radius, .. } => {
+            Some(radius)
+        }
+        _ => None,
+    }
+}
+
+fn height_2d(collider: &mut Collider2D) -> Option<&mut f32> {
+    match &mut collider.shape {
+        Collider2DShape::Capsule { height, .. } => Some(height),
+        _ => None,
+    }
+}
+
+properties!(Collider2D { center, is_trigger, one_way, friction, bounciness } [
+    extra!("shape", |this: &Self| Some(this.shape.name().to_string()), |this, value| {
+        let mut name = String::new();
+        put(&mut name, "shape", value)?;
+        let shape = Collider2DShape::all().into_iter().find(|s| same_name(s.name(), &name));
+        this.shape = shape.ok_or("shape must be \"Box\", \"Circle\", \"Capsule\" or \"Polygon\"")?;
+        Ok(())
+    }),
+    shape!("size", size_2d),
+    shape!("radius", radius_2d),
+    shape!("height", height_2d),
 ]);
 
 impl Properties for Material {

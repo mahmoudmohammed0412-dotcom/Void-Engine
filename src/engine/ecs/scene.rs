@@ -5,6 +5,7 @@ use std::rc::Rc;
 use glam::Vec3;
 
 use super::Background;
+use super::main_objects::MainObjects;
 use super::manager::{Change, ComponentManager, EngineObject, EngineObjectManager};
 use super::systems::{
     BehaviourSystem, PhysicsSystem, RenderSystem, SpriteSystem, SystemBase, TransformSystem,
@@ -12,8 +13,8 @@ use super::systems::{
 use crate::EngineContext;
 use crate::camera::{Camera, CameraOutput, ECamera};
 use crate::component::{Component, MeshRender, Parent, Transform};
-use crate::light::Light;
-use crate::physics::{Collider, PhysicsWorld, Rigidbody};
+use crate::light::{GlobalLight, Light};
+use crate::physics::{Collider, Collider2D, PhysicsWorld, PhysicsWorld2D, Rigidbody, Rigidbody2D};
 use crate::render::Effects;
 use crate::render::clear_color;
 use crate::shader::ShaderGlobalContext;
@@ -23,11 +24,17 @@ use crate::view::Portal;
 
 /// Owns the objects, their components and the systems that run them.
 pub struct Scene {
+    /// What the main camera sees. A change also moves its object, see `main_camera`.
     pub camera: ECamera,
+    /// The sun. A change also moves its object, see `sun`.
     pub light: Light,
+    pub global_light: GlobalLight,
     pub background: Background,
     pub effects: Effects,
     pub physics: PhysicsWorld,
+    /// Its objects never touch the ones in `physics`.
+    pub physics_2d: PhysicsWorld2D,
+    pub(super) main: MainObjects,
     objects: EngineObjectManager,
     components: ComponentManager,
     systems: Vec<Box<dyn SystemBase>>,
@@ -64,9 +71,12 @@ impl Scene {
         let mut scene = Self {
             camera,
             light: Light::new(Vec3::new(0.0, 5.0, 3.0), Vec3::ONE, 5.0),
+            global_light: GlobalLight::default(),
             background: Background::default(),
             effects: Effects::default(),
             physics: PhysicsWorld::default(),
+            physics_2d: PhysicsWorld2D::default(),
+            main: MainObjects::default(),
             objects: EngineObjectManager::default(),
             components: ComponentManager::default(),
             systems: Vec::new(),
@@ -297,6 +307,10 @@ impl Scene {
 
     /// The object follows the scene light. Its position becomes relative to the light.
     pub fn attach_to_light(&mut self, child: EngineObject) {
+        if let Some(sun) = self.sun() {
+            self.attach_below(child, sun);
+            return;
+        }
         TransformSystem::detach(&mut self.components, child);
         if let Some(transform) = self.get_component_mut::<Transform>(child) {
             transform.parent = Some(Parent::Light);
@@ -309,20 +323,30 @@ impl Scene {
     }
 
     /// Puts the objects where physics moved them.
-    pub(crate) fn update_physics(&mut self, delta: f32) {
+    /// `update` does it, this is only for measuring.
+    #[doc(hidden)]
+    pub fn update_physics(&mut self, delta: f32) {
         if !self.playing {
             self.physics.clear();
+            self.physics_2d.clear();
             return;
         }
-        let has_physics =
-            self.components.has_any::<Rigidbody>() || self.components.has_any::<Collider>();
+        let parts = &self.components;
         // the last object with physics can be gone since the last frame
-        if !has_physics && self.physics.is_empty() {
-            return;
-        }
-        self.update_transforms();
+        let has_3d =
+            parts.has_any::<Rigidbody>() || parts.has_any::<Collider>() || !self.physics.is_empty();
+        let has_2d = parts.has_any::<Rigidbody2D>()
+            || parts.has_any::<Collider2D>()
+            || !self.physics_2d.is_empty();
         let light = self.light.transform.local_matrix();
-        self.physics.update(&mut self.components, &self.objects, &light, delta);
+        if has_3d {
+            self.update_transforms();
+            self.physics.update(&mut self.components, &self.objects, &light, delta);
+        }
+        if has_2d {
+            self.update_transforms();
+            self.physics_2d.update(&mut self.components, &self.objects, &light, delta);
+        }
     }
 
     // systems
@@ -397,8 +421,13 @@ impl Scene {
     }
 
     pub fn update(&mut self, ctx: &mut EngineContext) {
+        self.sync_main_objects();
         self.run_systems(ctx, |system, scene, ctx| system.update(scene, ctx));
+        let scripts_moved = self.sync_main_objects();
         self.camera.update(ctx);
+        if self.sync_main_objects() || scripts_moved {
+            self.update_transforms();
+        }
     }
 
     /// `aspect` is the shape of the target: the window or a FrameBuffer.
@@ -429,7 +458,7 @@ impl Scene {
             projection: self.camera.projection_matrix(),
             drawn_projection: self.camera.clipped_projection(),
             view_pos: self.camera.position(),
-            light_position: self.light.position(),
+            light_position: self.light.source(),
             light_color,
             light_intensity,
             time: ctx.time.total(),

@@ -61,12 +61,20 @@ internal sealed class ScriptType
     public static string NeededBy(FieldInfo field) =>
         typeof(Component).IsAssignableFrom(field.FieldType) ? field.FieldType.Name : null;
 
+    /// <summary>Unity's names with 2D work too.</summary>
+    private static bool HasName(MethodInfo method, ScriptCall call)
+    {
+        string name = CallNames[(int)call];
+        bool touches = call is >= ScriptCall.CollisionEnter and <= ScriptCall.TriggerExit;
+        return method.Name == name || touches && method.Name == name + "2D";
+    }
+
     private static MethodInfo FindMethod(Type part, ScriptCall call)
     {
         bool hasOther = call is >= ScriptCall.CollisionEnter and <= ScriptCall.TriggerExit;
         foreach (MethodInfo method in part.GetMethods(Members))
         {
-            if (method.Name != CallNames[(int)call] || method.ReturnType != typeof(void) || method.IsGenericMethod)
+            if (!HasName(method, call) || method.ReturnType != typeof(void) || method.IsGenericMethod)
                 continue;
             ParameterInfo[] parameters = method.GetParameters();
             bool fits = parameters.Length == 0

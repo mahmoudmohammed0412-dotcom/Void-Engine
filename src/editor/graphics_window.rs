@@ -71,7 +71,7 @@ pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing
         explain(ui, "How far from the camera there are shadows. Less makes them sharper");
     }
     widgets::checkbox(ui, "HDR and Glow", &mut graphics.hdr);
-    explain(ui, "Bright things glow. How strong is set in the Main Camera of each scene");
+    explain(ui, "Bright things glow. How strong is set in the World of each scene");
     let mut percent = (graphics.render_scale * 100.0).round() as u32;
     if widgets::count(ui, "Render Scale %", &mut percent, 25, 200) {
         graphics.render_scale = percent as f32 / 100.0;

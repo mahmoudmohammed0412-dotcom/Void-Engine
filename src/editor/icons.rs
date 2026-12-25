@@ -29,6 +29,8 @@ pub(super) enum Icon {
     Material,
     Collider,
     Rigidbody,
+    Collider2D,
+    Rigidbody2D,
     Script,
     Shader,
     /// An element on the screen.
@@ -250,6 +252,13 @@ impl Pen {
             Icon::Rigidbody => {
                 self.circle((0.0, 0.17), 0.25, orange);
                 for (x, end) in [(-0.27, -0.12), (0.0, -0.22), (0.27, -0.12)] {
+                    self.line(&[(x, -0.44), (x, end)], orange);
+                }
+            }
+            Icon::Collider2D => self.rect((-0.34, -0.34), (0.34, 0.34), green),
+            Icon::Rigidbody2D => {
+                self.rect((-0.24, -0.06), (0.24, 0.42), orange);
+                for (x, end) in [(-0.27, -0.16), (0.0, -0.16), (0.27, -0.16)] {
                     self.line(&[(x, -0.44), (x, end)], orange);
                 }
             }

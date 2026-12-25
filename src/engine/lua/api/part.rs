@@ -1,6 +1,6 @@
 use std::any::TypeId;
 
-use glam::{Mat3, Quat, Vec3};
+use glam::{Mat3, Quat, Vec2, Vec3};
 use mlua::{Error, Lua, MetaMethod, Result, UserData, UserDataMethods};
 
 use super::properties::{Prop, Properties};
@@ -10,7 +10,7 @@ use crate::component::{Material, Mesh, MeshRender, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
 use crate::lamp::Lamp;
 use crate::lua::lua_host::shared;
-use crate::physics::{Collider, Rigidbody};
+use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
 use crate::view::Portal;
@@ -62,6 +62,8 @@ kinds!(
     Portal,
     Rigidbody,
     Collider,
+    Rigidbody2D,
+    Collider2D,
     RectTransform,
     UiText,
     UiImage,
@@ -77,6 +79,8 @@ pub(crate) enum Part {
     Camera,
     Light,
     Physics,
+    Physics2D,
+    GlobalLight,
     Effects,
     Graphics,
 }
@@ -117,7 +121,7 @@ impl Part {
     pub fn object(self) -> Option<EngineObject> {
         match self {
             Self::Component(object, _) | Self::Script(object, ..) => Some(object),
-            Self::Camera | Self::Light | Self::Physics | Self::Effects | Self::Graphics => None,
+            _ => None,
         }
     }
 
@@ -137,6 +141,8 @@ impl Part {
             Self::Camera => "camera",
             Self::Light => "light",
             Self::Physics => "physics",
+            Self::Physics2D => "physics2d",
+            Self::GlobalLight => "global_light",
             Self::Effects => "effects",
             Self::Graphics => "graphics",
         }
@@ -158,6 +164,8 @@ impl Part {
             Self::Camera => Some(&scene.camera),
             Self::Light => Some(&scene.light),
             Self::Physics => Some(&scene.physics),
+            Self::Physics2D => Some(&scene.physics_2d),
+            Self::GlobalLight => Some(&scene.global_light),
             Self::Effects => Some(&scene.effects),
             Self::Graphics => Some(&ctx.engine.graphics),
             Self::Script(..) => None,
@@ -211,6 +219,8 @@ impl Part {
             Self::Camera => &mut scene.camera,
             Self::Light => &mut scene.light,
             Self::Physics => &mut scene.physics,
+            Self::Physics2D => &mut scene.physics_2d,
+            Self::GlobalLight => &mut scene.global_light,
             Self::Effects => &mut scene.effects,
             Self::Graphics => &mut ctx.engine.graphics,
         };
@@ -233,20 +243,44 @@ fn set(lua: &Lua, part: Part, name: &str, value: Prop) -> Result<()> {
     shared(lua).access.with(|ctx| part.set(ctx, name, value))?.map_err(Error::runtime)
 }
 
-/// Adds a function that only works on a Rigidbody.
-fn add_push<M: UserDataMethods<Part>>(
-    methods: &mut M,
-    name: &'static str,
-    push: fn(&mut Rigidbody, Vec3),
-) {
-    methods.add_method(name, move |lua, this, force: Vector| {
-        let force = force.as_vec3().ok_or_else(|| Error::runtime("a vec3 is needed"))?;
-        let Part::Component(object, Kind::Rigidbody) = *this else {
-            return Err(Error::runtime(format!("{name} needs a Rigidbody, not {}", this.name())));
-        };
-        shared(lua).access.with(|ctx| {
-            let body = ctx.scene.get_component_mut::<Rigidbody>(object);
-            body.map(|body| push(body, force)).ok_or_else(|| Error::runtime(this.gone()))
+/// What a script pushes a body with.
+#[derive(Clone, Copy)]
+enum Push {
+    Move(fn(&mut Rigidbody, Vec3), fn(&mut Rigidbody2D, Vec2)),
+    /// In 2D there is only one way to turn, so it is a number.
+    Turn(fn(&mut Rigidbody, Vec3), fn(&mut Rigidbody2D, f32)),
+}
+
+/// Adds a function that only works on a Rigidbody or a Rigidbody2D.
+fn add_push<M: UserDataMethods<Part>>(methods: &mut M, name: &'static str, push: Push) {
+    methods.add_method(name, move |lua, this, force: Prop| {
+        let needs = |what: &str| Error::runtime(format!("{name} needs {what}"));
+        let vector = if let Prop::Vector(vector) = &force { Some(vector) } else { None };
+        shared(lua).access.with(|ctx| match *this {
+            Part::Component(object, Kind::Rigidbody) => {
+                let force = vector.and_then(Vector::as_vec3).ok_or_else(|| needs("a vec3"))?;
+                let body = ctx.scene.get_component_mut::<Rigidbody>(object);
+                let body = body.ok_or_else(|| Error::runtime(this.gone()))?;
+                let (Push::Move(run, _) | Push::Turn(run, _)) = push;
+                run(body, force);
+                Ok(())
+            }
+            Part::Component(object, Kind::Rigidbody2D) => {
+                let body = ctx.scene.get_component_mut::<Rigidbody2D>(object);
+                let body = body.ok_or_else(|| Error::runtime(this.gone()))?;
+                match push {
+                    Push::Move(_, run) => {
+                        let force = vector.and_then(Vector::as_vec2);
+                        run(body, force.ok_or_else(|| needs("a vec2"))?);
+                    }
+                    Push::Turn(_, run) => {
+                        let force = force.number().ok_or_else(|| needs("a number in 2D"))?;
+                        run(body, force as f32);
+                    }
+                }
+                Ok(())
+            }
+            _ => Err(needs(&format!("a Rigidbody, not {}", this.name()))),
         })?
     });
 }
@@ -266,10 +300,17 @@ impl UserData for Part {
         methods.add_meta_method(MetaMethod::ToString, |_, this, ()| Ok(this.name()));
         methods.add_meta_function(MetaMethod::Eq, is_same_part);
 
-        add_push(methods, "add_force", Rigidbody::add_force);
-        add_push(methods, "add_impulse", Rigidbody::add_impulse);
-        add_push(methods, "add_torque", Rigidbody::add_torque);
-        add_push(methods, "add_torque_impulse", Rigidbody::add_torque_impulse);
+        for (name, push) in [
+            ("add_force", Push::Move(Rigidbody::add_force, Rigidbody2D::add_force)),
+            ("add_impulse", Push::Move(Rigidbody::add_impulse, Rigidbody2D::add_impulse)),
+            ("add_torque", Push::Turn(Rigidbody::add_torque, Rigidbody2D::add_torque)),
+            (
+                "add_torque_impulse",
+                Push::Turn(Rigidbody::add_torque_impulse, Rigidbody2D::add_torque_impulse),
+            ),
+        ] {
+            add_push(methods, name, push);
+        }
 
         methods.add_method("look_at", |lua, this, target: Vector| {
             let target = target.as_vec3().ok_or_else(|| Error::runtime("a vec3 is needed"))?;

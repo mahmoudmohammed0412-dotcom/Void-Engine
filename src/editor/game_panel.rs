@@ -8,7 +8,7 @@ use super::{EditorContext, EditorPanel, Selection};
 use VOID::ecs::EngineObject;
 use VOID::imgui::symbols;
 use VOID::ui::{Layer, PlayerView, Rect, RectTransform, UiFrame, View, rect_of};
-use VOID::view::GameView;
+use VOID::view::{GameView, screen_areas};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Tab {
@@ -139,6 +139,12 @@ impl EditorPanel for GamePanel {
         let picture =
             show_picture(ui, ctx.engine, |engine, size| self.game.draw(scene, engine, size));
         let Some((corner, size)) = picture else { return };
+        if screen_areas(ctx.scene).is_empty() {
+            let text = "No camera shows here. Add one with GameObject > Camera";
+            let place = corner + (size - Vec2::from(ui.calc_text_size(text))) / 2.0;
+            let color = ui.style_color(imgui::StyleColor::Text);
+            ui.get_window_draw_list().add_text(place.floor().to_array(), color, text);
+        }
         // the camera of the Scene tab can have the mouse now
         let free = !ctx.camera.is_active();
         let view = View {

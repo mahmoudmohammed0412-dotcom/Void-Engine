@@ -46,6 +46,8 @@ impl GameView {
         engine: &mut EngineContext,
         size: (u32, u32),
     ) -> Option<Rc<Texture>> {
+        // an editor can change the objects after the last update
+        scene.sync_main_objects();
         let areas = screen_areas(scene);
         self.views.retain(|camera, _| areas.iter().any(|area| area.camera == *camera));
         if let [area] = &areas[..]

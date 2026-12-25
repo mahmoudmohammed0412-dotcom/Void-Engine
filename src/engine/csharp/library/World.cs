@@ -115,6 +115,44 @@ public static class Physics
     }
 }
 
+public struct RaycastHit2D
+{
+    public EngineObject engineObject;
+    public Vector2 point;
+    public Vector2 normal;
+    public float distance;
+}
+
+/// <summary>The world of Rigidbody2D and Collider2D. It never touches the 3D physics.</summary>
+public static class Physics2D
+{
+    private static readonly NamedPart part = new("physics2d");
+
+    public static Vector2 gravity { get => part.Get("gravity"); set => part.Set("gravity", value); }
+
+    /// <summary>Finds the first Collider2D on a line. <c>ignore</c> is often the own object.</summary>
+    public static bool Raycast(
+        Vector2 origin,
+        Vector2 direction,
+        out RaycastHit2D hit,
+        float distance = 1000,
+        EngineObject ignore = null)
+    {
+        Value[] values = Engine.CallMany(Function.Raycast2D, origin, direction, distance, ignore);
+        hit = default;
+        if (values[0].isNone)
+            return false;
+        hit = new RaycastHit2D
+        {
+            engineObject = values[0],
+            point = values[1],
+            normal = values[2],
+            distance = values[3],
+        };
+        return true;
+    }
+}
+
 /// <summary>Writes to the Console of the editor, and to log.txt in a finished game.</summary>
 public static class Debug
 {
@@ -171,6 +209,16 @@ public static class SceneLight
     public static float intensity { get => part.Get("intensity"); set => part.Set("intensity", value); }
     public static float shadowStrength { get => part.Get("shadow_strength"); set => part.Set("shadow_strength", value); }
     public static bool enabled { get => part.Get("enabled"); set => part.Set("enabled", value); }
+}
+
+/// <summary>The light that is everywhere in the world, also in the shadows.</summary>
+public static class GlobalLight
+{
+    private static readonly NamedPart part = new("global_light");
+
+    public static Vector3 color { get => part.Get("color"); set => part.Set("color", value); }
+    /// <summary>0 is none.</summary>
+    public static float intensity { get => part.Get("intensity"); set => part.Set("intensity", value); }
 }
 
 /// <summary>The effects of the picture.</summary>

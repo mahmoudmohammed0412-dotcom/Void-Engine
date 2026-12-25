@@ -7,7 +7,7 @@ use crate::EngineContext;
 use crate::component::{Behaviour, Component, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
 use crate::log::{self, Level, Message};
-use crate::physics::{Collider, Rigidbody};
+use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
 use crate::scripting::*;
 use crate::sprite::SpriteRender;
@@ -454,4 +454,46 @@ fn scripts_change_the_graphics_settings() {
     assert_eq!((graphics.render_scale, graphics.shadows), (0.75, 4096));
     assert_eq!(rig.scene.light.shadow_strength, 0.5);
     assert_eq!((rig.scene.effects.glow, rig.scene.effects.soft_highlights), (2.0, false));
+}
+
+#[test]
+fn a_script_plays_with_the_2d_physics() {
+    let mut rig = Rig::new("flat");
+    rig.write(
+        "Jump",
+        "who = ''\nbelow = ''\nfunction start()\n\
+           local body = object:get('Rigidbody2D')\n\
+           body:add_impulse(vec2(0, 2)) body:add_torque(0) body.freeze_rotation = true\n\
+           assert(not pcall(body.add_impulse, body, vec3(1, 2, 3)))\n\
+           assert(not pcall(body.add_torque, body, vec2(1, 2)))\n\
+           local solid = object:get('Collider2D')\n\
+           solid.shape = 'circle' solid.radius = 0.5\n\
+           physics2d.set_gravity(vec2(0, -20))\n\
+           assert(physics2d.gravity().y == -20)\n\
+         end\n\
+         function on_collision_enter(other)\n\
+           who = other.name\n\
+           local hit = physics2d.raycast(vec2(0, 5), vec2(0, -1), 20, object)\n\
+           below = hit.object.name\n\
+         end",
+    );
+    let ground = rig.scene.create_engine_object("ground");
+    rig.scene.add_component(ground, Collider2D::default());
+    // a 3D collider at the same place is in another world
+    let ghost = rig.scene.create_engine_object("ghost");
+    rig.scene.add_component(ghost, Collider::default());
+    rig.scene.transform_mut(ghost).position.y = 1.0;
+    let ball = rig.object("ball", &["Jump"]);
+    rig.scene.transform_mut(ball).position = Vec3::new(0.0, 1.5, 9.0);
+    rig.scene.add_component(ball, Collider2D::default());
+    rig.scene.add_component(ball, Rigidbody2D::default());
+    for _ in 0..90 {
+        rig.ctx.time.advance(1.0 / 60.0);
+        rig.scene.update(&mut rig.ctx);
+    }
+    assert!(rig.is_active(ball, 0), "{:?}", rig.messages("Jump of ball stopped"));
+    assert_eq!(rig.field(ball, "who"), FieldValue::Text("ground".into()));
+    assert_eq!(rig.field(ball, "below"), FieldValue::Text("ground".into()));
+    let position = rig.scene.transform(ball).position;
+    assert!((position.y - 1.0).abs() < 0.03 && position.z == 9.0, "{position}");
 }

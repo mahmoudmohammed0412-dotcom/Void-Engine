@@ -18,6 +18,7 @@ pub(super) fn display_name(name: &str) -> String {
         "hasColor" => return "Mesh Colors".to_string(),
         "texture_diffuse1" => return "Texture".to_string(),
         "UiText" | "UiImage" | "UiButton" => return name.replace("Ui", "UI "),
+        "Rigidbody2D" | "Collider2D" => return name.replace("2D", " 2D"),
         _ => {}
     }
     let mut result = String::new();

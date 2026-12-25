@@ -2,6 +2,7 @@ use glam::{Mat4, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 
 use crate::component::Component;
+use crate::light::Light;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LampKind {
@@ -10,15 +11,18 @@ pub enum LampKind {
     Point,
     /// Shines forward in a cone, as a torch.
     Spot,
+    /// Far away, so it lights everything from one side. Only one of them works at a time.
+    Sun,
 }
 
 impl LampKind {
-    pub const ALL: [Self; 2] = [Self::Point, Self::Spot];
+    pub const ALL: [Self; 3] = [Self::Point, Self::Spot, Self::Sun];
 
     pub fn name(self) -> &'static str {
         match self {
             Self::Point => "Point",
             Self::Spot => "Spot",
+            Self::Sun => "Directional",
         }
     }
 }
@@ -37,8 +41,10 @@ pub struct Lamp {
     pub angle: f32,
     /// How much of the cone fades out to its edge, from 0 to 1.
     pub softness: f32,
-    /// How dark the shadows of a spot are. 0 is none. A point has no shadows.
+    /// How dark the shadows are. 0 is none. A point has no shadows.
     pub shadow_strength: f32,
+    /// A sun shines from its place to the middle of the world, not to where it looks.
+    pub from_position: bool,
 }
 
 impl Component for Lamp {}
@@ -53,6 +59,7 @@ impl Default for Lamp {
             angle: 50.0,
             softness: 0.3,
             shadow_strength: 1.0,
+            from_position: false,
         }
     }
 }
@@ -75,16 +82,26 @@ impl Lamp {
         Self { kind: LampKind::Spot, intensity: 2.0, range: 15.0, ..Self::default() }
     }
 
+    pub fn sun() -> Self {
+        Self {
+            kind: LampKind::Sun,
+            color: Vec3::ONE,
+            intensity: 5.0,
+            shadow_strength: Light::SHADOW_STRENGTH,
+            ..Self::default()
+        }
+    }
+
     /// Half of the cone, in radians.
     pub fn half_angle(&self) -> f32 {
         (self.angle.clamp(1.0, Self::MAX_ANGLE) / 2.0).to_radians()
     }
 
-    /// None when it gives no light.
+    /// None when it gives no light. The sun is `scene.light`.
     pub(crate) fn ray(&self, world: &Mat4) -> Option<LampRay> {
         let position = world.w_axis.truncate();
         let color = self.color * self.intensity;
-        let shines = self.range > 0.0 && color.max_element() > 0.0;
+        let shines = self.kind != LampKind::Sun && self.range > 0.0 && color.max_element() > 0.0;
         if !shines || !position.is_finite() || !color.is_finite() {
             return None;
         }

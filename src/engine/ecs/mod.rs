@@ -1,4 +1,5 @@
 mod background;
+mod main_objects;
 pub mod manager;
 mod scene;
 pub mod systems;

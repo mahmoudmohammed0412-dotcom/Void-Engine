@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 use std::rc::Rc;
 
-use glam::{Vec2, Vec3, Vec4};
+use glam::{Quat, Vec2, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -17,8 +17,8 @@ use crate::component::{
 use crate::ecs::{Background, EngineObject, Scene};
 use crate::geometry::{Geometry, Primitive};
 use crate::lamp::Lamp;
-use crate::light::Light;
-use crate::physics::{Collider, Rigidbody};
+use crate::light::{GlobalLight, Light, looking_along};
+use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
 use crate::render::Effects;
 use crate::scripting::{FileScript, FileScripts};
@@ -31,8 +31,9 @@ use crate::{EngineContext, EngineError};
 /// 2 added physics, 3 has a view of the editor next to the camera of the game, 4 added UI,
 /// 5 has scripts that point to objects, 6 chooses the projection, the background and the light,
 /// 7 added sprites, 8 added scripts in Lua, 9 added shadows,
-/// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals.
-const VERSION: u32 = 12;
+/// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
+/// 13 has the camera and the light as objects, a global light and 2D physics.
+const VERSION: u32 = 13;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -67,14 +68,16 @@ fn move_keys(value: &mut Value, from: &str, to: &str) -> bool {
     }
 }
 
-/// A copy of the objects, the light and the camera of a scene.
-/// Save, undo, Play and duplicate all use it.
+/// A copy of the objects and the world of a scene. Save, undo, Play and duplicate all use it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SceneData {
-    /// None in the files of version 2 and before.
-    #[serde(default)]
+    /// Only in the files of version 12 and before, see `upgrade`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     camera: Option<CameraData>,
-    light: LightData,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    light: Option<LightData>,
+    #[serde(default)]
+    global_light: GlobalLight,
     #[serde(default)]
     background: Background,
     /// None in the files of version 9 and before.
@@ -137,6 +140,10 @@ pub struct ObjectData {
     pub rigidbody: Option<Saved<Rigidbody>>,
     #[serde(default)]
     pub collider: Option<Saved<Collider>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rigidbody_2d: Option<Saved<Rigidbody2D>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub collider_2d: Option<Saved<Collider2D>>,
     #[serde(default)]
     pub ui: UiData,
     /// Of the components in the Inspector. Empty is the normal order.
@@ -145,6 +152,42 @@ pub struct ObjectData {
 }
 
 impl ObjectData {
+    /// An active object without components.
+    pub fn new(name: &str) -> Self {
+        Self {
+            name: name.to_string(),
+            active: true,
+            layer: 0,
+            parent: ParentData::None,
+            position: Vec3::ZERO,
+            rotation: Vec3::ZERO,
+            scale: Vec3::ONE,
+            mesh: None,
+            render: None,
+            cast_shadows: true,
+            material: None,
+            sprite: None,
+            lamp: None,
+            camera: None,
+            portal: None,
+            scripts: Vec::new(),
+            lua: Vec::new(),
+            rigidbody: None,
+            collider: None,
+            rigidbody_2d: None,
+            collider_2d: None,
+            ui: UiData::default(),
+            order: Vec::new(),
+        }
+    }
+
+    fn turned(mut self, rotation: Quat) -> Self {
+        let mut transform = Transform::default();
+        transform.set_local_rotation(rotation);
+        self.rotation = transform.rotation;
+        self
+    }
+
     /// Takes away everything except the component with this name. False when it is not there.
     pub(super) fn keep_component(&mut self, name: &str) -> bool {
         let is = |other: &str| name == other;
@@ -175,6 +218,12 @@ impl ObjectData {
         if !is("Collider") {
             self.collider = None;
         }
+        if !is("Rigidbody2D") {
+            self.rigidbody_2d = None;
+        }
+        if !is("Collider2D") {
+            self.collider_2d = None;
+        }
         if !is("RectTransform") {
             self.ui.rect = None;
         }
@@ -200,6 +249,8 @@ impl ObjectData {
             || self.portal.is_some()
             || self.rigidbody.is_some()
             || self.collider.is_some()
+            || self.rigidbody_2d.is_some()
+            || self.collider_2d.is_some()
             || self.ui != UiData::default()
             || !self.scripts.is_empty()
             || !self.lua.is_empty()
@@ -310,10 +361,12 @@ fn default_size() -> f32 {
 }
 
 impl CameraData {
-    fn capture(camera: &ECamera) -> Self {
+    /// Where the camera was before the files had one.
+    fn first() -> Self {
+        let camera = ECamera::new(1.0);
         Self {
-            position: camera.transform.position,
-            rotation: camera.transform.rotation,
+            position: Vec3::new(0.0, 0.0, -5.0),
+            rotation: Vec3::ZERO,
             projection: camera.projection,
             size: camera.size,
             fov: camera.fov(),
@@ -325,17 +378,40 @@ impl CameraData {
         }
     }
 
-    fn apply(&self, camera: &mut ECamera) {
-        camera.transform.position = self.position;
-        camera.transform.rotation = self.rotation;
-        camera.projection = self.projection;
-        camera.size = self.size;
-        camera.set_fov(self.fov);
-        camera.speed = self.speed;
-        camera.sensitivity = self.sensitivity;
-        camera.enabled = self.enabled;
-        camera.output = self.output;
-        camera.shown = self.shown;
+    fn to_object(&self) -> ObjectData {
+        let camera = ViewCamera {
+            projection: self.projection,
+            fov: self.fov,
+            size: self.size,
+            output: self.output,
+            fly: self.enabled,
+            speed: self.speed,
+            sensitivity: self.sensitivity,
+            ..ViewCamera::main()
+        };
+        let camera = Some(Saved { active: self.shown, value: camera });
+        ObjectData { position: self.position, camera, ..ObjectData::new("Main Camera") }
+            .turned(ECamera::turned(self.rotation))
+    }
+}
+
+impl LightData {
+    fn to_object(&self) -> ObjectData {
+        let sun = Lamp {
+            color: self.color,
+            intensity: self.intensity,
+            shadow_strength: self.shadow_strength,
+            // it shone from its place
+            from_position: true,
+            ..Lamp::sun()
+        };
+        ObjectData {
+            position: self.position,
+            rotation: self.rotation,
+            scale: self.scale,
+            lamp: Some(Saved { active: self.enabled, value: sun }),
+            ..ObjectData::new("Scene Light")
+        }
     }
 }
 
@@ -520,6 +596,8 @@ pub(super) fn capture_alone(
         lua: capture_lua(scene, object),
         rigidbody: capture_component(scene, object),
         collider: capture_component(scene, object),
+        rigidbody_2d: capture_component(scene, object),
+        collider_2d: capture_component(scene, object),
         ui: UiData {
             rect: capture_component(scene, object),
             image: capture_component(scene, object),
@@ -741,6 +819,8 @@ impl Builder<'_> {
         add_saved(scene, object, &data.portal);
         add_saved(scene, object, &data.rigidbody);
         add_saved(scene, object, &data.collider);
+        add_saved(scene, object, &data.rigidbody_2d);
+        add_saved(scene, object, &data.collider_2d);
         add_saved(scene, object, &data.ui.rect);
         add_saved(scene, object, &data.ui.image);
         add_saved(scene, object, &data.ui.text);
@@ -821,6 +901,7 @@ impl SceneData {
         registry: &ComponentRegistry,
         assets: &mut AssetLibrary,
     ) -> Self {
+        scene.make_main_objects();
         let (mut objects, mut ids) = (Vec::new(), Vec::new());
         for object in scene.root_objects() {
             let parent = match scene.transform(object).parent() {
@@ -830,25 +911,17 @@ impl SceneData {
             capture_tree(scene, registry, assets, object, parent, &mut objects, &mut ids);
         }
         link_objects(&mut objects, &ids);
-        let light = &scene.light;
         Self {
-            camera: Some(CameraData::capture(&scene.camera)),
-            light: LightData {
-                position: light.transform.position,
-                rotation: light.transform.rotation,
-                scale: light.transform.scale,
-                color: light.color,
-                intensity: light.intensity,
-                enabled: light.enabled,
-                shadow_strength: light.shadow_strength,
-            },
+            camera: None,
+            light: None,
+            global_light: scene.global_light,
             background: scene.background,
             effects: Some(scene.effects),
             objects: objects.into_iter().map(Rc::new).collect(),
         }
     }
 
-    /// Replaces the objects, the light and the camera of the scene. The objects get new ids.
+    /// Replaces the objects and the world of the scene. The objects get new ids.
     pub fn apply(
         &self,
         scene: &mut Scene,
@@ -866,22 +939,14 @@ impl SceneData {
             scene.destroy_engine_object(object);
         }
 
-        if let Some(camera) = &self.camera {
-            camera.apply(&mut scene.camera);
-        }
-        let light = &mut scene.light;
-        light.transform.position = self.light.position;
-        light.transform.rotation = self.light.rotation;
-        light.transform.scale = self.light.scale;
-        light.color = self.light.color;
-        light.intensity = self.light.intensity;
-        light.enabled = self.light.enabled;
-        light.shadow_strength = self.light.shadow_strength;
+        scene.clear_main_objects();
+        scene.global_light = self.global_light;
         scene.background = self.background;
         scene.effects = self.effects.unwrap_or_else(|| self.first_effects());
 
         let mut builder = Builder { engine, registry, assets };
         builder.build(scene, &self.objects, None, &mut known);
+        scene.sync_main_objects();
         scene.update_transforms();
     }
 
@@ -914,36 +979,94 @@ impl SceneData {
             return Err(failed("it was saved by a newer version of the engine".into()));
         }
         let mut scene = file.scene;
-        scene.camera = scene.camera.or(file.camera);
+        if file.version < 13 {
+            scene.camera = scene.camera.or(file.camera).or(Some(CameraData::first()));
+        }
+        scene.upgrade();
         Ok((scene, file.view))
     }
 
-    /// The same light without objects.
-    pub fn without_objects(&self) -> Self {
-        Self { objects: Vec::new(), ..self.clone() }
+    /// Turns the camera and the light of an old file into objects. The scene looks the same.
+    fn upgrade(&mut self) {
+        self.effects = Some(self.effects.unwrap_or_else(|| self.first_effects()));
+        let free_name = |name: &str| {
+            let names = (1..).map(|number| format!("{name} ({number})"));
+            let mut names = std::iter::once(name.to_string()).chain(names);
+            // the objects keep their names, scripts can look for them
+            names.find(|name| self.index_of(name).is_none()).unwrap_or_default()
+        };
+        let camera = self.camera.as_ref().map(CameraData::to_object);
+        let light = self.light.as_ref().map(LightData::to_object);
+        let light_place = usize::from(camera.is_some());
+        let mut first: Vec<_> = camera.into_iter().chain(light).collect();
+        for object in &mut first {
+            object.name = free_name(&object.name);
+        }
+        let has_light = self.light.take().is_some();
+        self.camera = None;
+        if first.is_empty() {
+            return;
+        }
+
+        // all others move back in the list
+        let count = first.len();
+        for object in self.objects.iter_mut().map(Rc::make_mut) {
+            match &mut object.parent {
+                ParentData::Object(place) => *place += count,
+                ParentData::Light if has_light => object.parent = ParentData::Object(light_place),
+                ParentData::Light | ParentData::None => {}
+            }
+            let scripts = object.scripts.iter_mut().chain(&mut object.lua);
+            for field in scripts.flat_map(|script| script.fields.values_mut()) {
+                if let FieldData::Object(Some(place)) = field {
+                    *place += count;
+                }
+            }
+        }
+        self.objects.splice(0..0, first.into_iter().map(Rc::new));
     }
 
-    /// A flat camera and a plain background, for a new 2D scene.
-    pub fn into_2d(mut self) -> Self {
-        let mut camera = ECamera::new(1.0);
-        camera.transform.position = Vec3::Z * 10.0;
-        camera.projection = Projection::Orthographic;
+    fn with_objects(objects: impl IntoIterator<Item = ObjectData>, background: Background) -> Self {
+        let mut data = Self {
+            camera: None,
+            light: None,
+            global_light: GlobalLight::default(),
+            background,
+            effects: None,
+            objects: objects.into_iter().map(Rc::new).collect(),
+        };
+        data.effects = Some(data.first_effects());
+        data
+    }
+
+    /// A flat camera and a plain background.
+    pub fn new_2d() -> Self {
         // the keys are for the player of the game
-        camera.enabled = false;
-        self.camera = Some(CameraData::capture(&camera));
-        self.background = Background::DEFAULT_COLOR;
-        self.effects = Some(self.first_effects());
-        self
+        let camera = ViewCamera { projection: Projection::Orthographic, ..ViewCamera::main() };
+        let camera = ObjectData {
+            position: Vec3::Z * 10.0,
+            camera: Some(Saved { active: true, value: camera }),
+            ..ObjectData::new("Main Camera")
+        };
+        Self::with_objects([camera], Background::DEFAULT_COLOR)
     }
 
-    /// The camera and the sky of a new 3D scene.
-    pub fn into_3d(mut self) -> Self {
-        let mut camera = ECamera::new(1.0);
-        camera.transform.position = Vec3::new(0.0, 1.0, 8.0);
-        self.camera = Some(CameraData::capture(&camera));
-        self.background = Background::Sky;
-        self.effects = Some(self.first_effects());
-        self
+    /// A camera, a sun and the sky.
+    pub fn new_3d() -> Self {
+        let camera = ViewCamera { fly: true, ..ViewCamera::main() };
+        let camera = ObjectData {
+            position: Vec3::new(0.0, 1.0, 8.0),
+            camera: Some(Saved { active: true, value: camera }),
+            ..ObjectData::new("Main Camera")
+        };
+        let place = Vec3::new(0.0, 5.0, 3.0);
+        let sun = ObjectData {
+            position: place,
+            lamp: Some(Saved { active: true, value: Lamp::sun() }),
+            ..ObjectData::new("Directional Light")
+        };
+        let sun = sun.turned(looking_along(-place).unwrap_or_default());
+        Self::with_objects([camera, sun], Background::Sky)
     }
 
     fn first_effects(&self) -> Effects {
@@ -951,7 +1074,10 @@ impl SceneData {
     }
 
     pub fn is_2d(&self) -> bool {
-        self.camera.as_ref().is_some_and(|camera| camera.projection == Projection::Orthographic)
+        let old = self.camera.as_ref().map(|camera| camera.projection);
+        let mut cameras = self.objects.iter().filter_map(|object| object.camera.as_ref());
+        let main = cameras.find(|camera| camera.value.main).map(|camera| camera.value.projection);
+        old.or(main) == Some(Projection::Orthographic)
     }
 
     /// Uses the objects of `other` again where nothing changed, so an undo step is small.
@@ -1051,6 +1177,8 @@ impl SceneData {
             }],
             rigidbody: Some(Saved { active: true, value: Rigidbody::default() }),
             collider: Some(Saved { active: false, value: Collider::default() }),
+            rigidbody_2d: Some(Saved { active: true, value: Rigidbody2D::with_mass(3.0) }),
+            collider_2d: Some(Saved { active: false, value: Collider2D::default() }),
             ui: UiData {
                 rect: Some(Saved { active: true, value: RectTransform::default() }),
                 button: Some(Saved {
@@ -1063,8 +1191,9 @@ impl SceneData {
         };
         let objects = vec![object("a", ParentData::None), object("b", ParentData::Object(0))];
         Self {
-            camera: Some(CameraData::capture(&ECamera::new(1.0))),
-            light,
+            camera: Some(CameraData::first()),
+            light: Some(light),
+            global_light: GlobalLight { intensity: 0.2, ..Default::default() },
             background: Background::Color(Vec3::new(0.1, 0.2, 0.3)),
             effects: Some(Effects { glow: 0.1, ..Effects::flat() }),
             objects: objects.into_iter().map(Rc::new).collect(),
@@ -1153,15 +1282,43 @@ mod tests {
         for name in ["projection", "size", "output", "shown"] {
             json["camera"].as_object_mut().unwrap().remove(name);
         }
-        let data: SceneData = serde_json::from_value(json).unwrap();
-        assert_eq!(data.background, Background::Sky);
-        assert_eq!(data.effects, None);
-        assert!(data.first_effects().soft_highlights);
-        assert!(!data.clone().into_2d().effects.unwrap().soft_highlights);
-        assert!(data.light.enabled && data.light.shadow_strength == Light::SHADOW_STRENGTH);
-        let camera = data.camera.unwrap();
-        assert_eq!((camera.projection, camera.size), (Projection::Perspective, 5.0));
-        assert!(camera.shown && camera.output == CameraOutput::default());
+        let mut data: SceneData = serde_json::from_value(json).unwrap();
+        assert_eq!((data.background, data.effects), (Background::Sky, None));
+        data.upgrade();
+        assert!(data.effects.unwrap().soft_highlights);
+        assert!(!SceneData::new_2d().effects.unwrap().soft_highlights);
+        let sun = data.objects[1].lamp.as_ref().unwrap();
+        assert!(sun.active && sun.value.shadow_strength == Light::SHADOW_STRENGTH);
+        let camera = data.objects[0].camera.as_ref().unwrap();
+        assert_eq!((camera.value.projection, camera.value.size), (Projection::Perspective, 5.0));
+        assert!(camera.active && camera.value.output == CameraOutput::default());
+    }
+
+    #[test]
+    fn the_old_camera_and_light_become_objects() {
+        let mut data = SceneData::example(5.0);
+        Rc::make_mut(&mut data.objects[0]).name = "Main Camera".into();
+        Rc::make_mut(&mut data.objects[1]).parent = ParentData::Light;
+        let count = data.objects.len();
+        let (old_parent, old_target) = (ParentData::Object(0), FieldData::Object(Some(1)));
+        assert_eq!(data.objects[0].scripts[0].fields["target"], old_target);
+        let mut child = ObjectData::new("child");
+        child.parent = old_parent;
+        data.objects.push(Rc::new(child));
+        data.upgrade();
+
+        let names: Vec<_> = data.objects.iter().map(|object| object.name.as_str()).collect();
+        assert_eq!(names[..3], ["Main Camera (1)", "Scene Light", "Main Camera"]);
+        assert_eq!(data.objects[3].parent, ParentData::Object(1));
+        assert_eq!(data.objects[2 + count].parent, ParentData::Object(2));
+        assert_eq!(data.objects[2].scripts[0].fields["target"], FieldData::Object(Some(3)));
+        let sun = &data.objects[1].lamp.as_ref().unwrap().value;
+        assert!(sun.from_position && sun.intensity == 5.0);
+        // once is enough
+        let once = data.clone();
+        data.upgrade();
+        assert_eq!(data, once);
+        assert!(!data.is_2d() && SceneData::new_2d().is_2d() && !SceneData::new_3d().is_2d());
     }
 
     #[test]

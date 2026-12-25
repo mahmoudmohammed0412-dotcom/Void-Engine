@@ -102,7 +102,9 @@ fn tell(
 
 /// Tells the scripts what physics found in the last frame.
 fn tell_collisions(behaviours: &[Entry], scene: &mut Scene, engine: &mut EngineContext) {
-    for collision in scene.physics.take_collisions() {
+    let mut collisions = scene.physics.take_collisions();
+    collisions.extend(scene.physics_2d.take_collisions());
+    for collision in collisions {
         let Collision { object, other, started, is_trigger } = collision;
         let call = match (is_trigger, started) {
             (false, true) => ScriptCall::CollisionEnter(other),

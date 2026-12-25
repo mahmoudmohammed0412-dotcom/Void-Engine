@@ -43,6 +43,7 @@ pub mod symbols {
     pub const SEARCH: &str = "\u{E721}";
     pub const STOP: &str = "\u{E71A}";
     pub const UNDO: &str = "\u{E7A7}";
+    pub const WORLD: &str = "\u{E774}";
 }
 
 /// The fonts of Windows. They are read from the system, so the engine does not ship them.

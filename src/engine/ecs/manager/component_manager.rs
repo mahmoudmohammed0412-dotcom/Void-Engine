@@ -1,5 +1,7 @@
 use std::any::{Any, TypeId};
 use std::collections::{BTreeMap, HashMap};
+use std::hash::{BuildHasherDefault, Hasher};
+use std::iter::Peekable;
 
 use glam::Mat4;
 
@@ -41,10 +43,39 @@ fn is_watched(type_id: TypeId) -> bool {
     .contains(&type_id)
 }
 
+/// A `TypeId` already is a hash, so it only has to be copied. Every lookup does this.
+#[derive(Default)]
+struct TypeHasher(u64);
+
+impl Hasher for TypeHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for byte in bytes {
+            self.0 = self.0.rotate_left(8) ^ u64::from(*byte);
+        }
+    }
+
+    fn write_u64(&mut self, value: u64) {
+        self.0 = value;
+    }
+}
+
+/// Goes along a sorted list to this key. The keys that are asked for must be sorted too.
+pub(crate) fn seek<K: Ord, V>(
+    list: &mut Peekable<impl Iterator<Item = (K, V)>>,
+    key: K,
+) -> Option<V> {
+    while list.next_if(|(other, _)| *other < key).is_some() {}
+    list.next_if(|(other, _)| *other == key).map(|(_, value)| value)
+}
+
 /// Every component, by type and then by object.
 #[derive(Default)]
 pub struct ComponentManager {
-    store: HashMap<TypeId, Table>,
+    store: HashMap<TypeId, Table, BuildHasherDefault<TypeHasher>>,
     changes: Vec<Change>,
     /// The objects with a new world matrix.
     moved: Vec<EngineObject>,
@@ -154,6 +185,42 @@ impl ComponentManager {
             let component: &dyn Any = slot.component.as_deref()?;
             Some((*object, component.downcast_ref()?))
         })
+    }
+
+    /// The switched on components of one type, each with its transform.
+    /// Both lists are sorted, so walking along them is faster than looking for every object.
+    pub(crate) fn active_with_transform<T: Component>(
+        &self,
+    ) -> Vec<(EngineObject, &T, &Transform)> {
+        let (Some(table), Some(transforms)) =
+            (self.store.get(&TypeId::of::<T>()), self.store.get(&TypeId::of::<Transform>()))
+        else {
+            return Vec::new();
+        };
+        // a few objects among very many are found faster one by one
+        let walks = transforms.slots.len() / 8 <= table.slots.len();
+        let mut all = transforms.slots.iter().map(|(object, slot)| (*object, slot)).peekable();
+        let mut found = Vec::with_capacity(table.slots.len());
+        for (&object, slot) in table.slots.iter().filter(|(_, slot)| slot.active) {
+            let transform =
+                if walks { seek(&mut all, object) } else { transforms.slots.get(&object) };
+            let part = slot.component.as_deref().map(|part| part as &dyn Any);
+            let transform = transform.and_then(|slot| slot.component.as_deref());
+            let transform = transform.map(|part| part as &dyn Any);
+            if let Some(part) = part.and_then(|part| part.downcast_ref())
+                && let Some(transform) = transform.and_then(|part| part.downcast_ref())
+            {
+                found.push((object, part, transform));
+            }
+        }
+        found
+    }
+
+    /// Without the ones that are switched off.
+    pub(crate) fn active_of_type<T: Component>(&self) -> impl Iterator<Item = EngineObject> {
+        let slots = self.store.get(&TypeId::of::<T>()).map(|table| &table.slots);
+        let slots = slots.into_iter().flatten();
+        slots.filter(|(_, slot)| slot.active).map(|(object, _)| *object)
     }
 
     pub(crate) fn has_any<T: Component>(&self) -> bool {

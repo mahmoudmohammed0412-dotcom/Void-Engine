@@ -182,8 +182,8 @@ impl Behaviour for JumpBoost {
 Without `Ref`, a field such as `pub ball: BallControl` would be a new `BallControl` inside your
 script, not the one on the other object. The compiler stops you and says what to write.
 
-The Main Camera and the Scene Light can not be dragged. Use `ctx.scene.camera` and
-`ctx.scene.light`.
+The main camera and the sun are normal objects, so you can drag them too. `ctx.scene.camera` and
+`ctx.scene.light` are a shorter way to them.
 
 ## The script context: `ctx`
 
@@ -373,12 +373,13 @@ impl Behaviour for BallMaker {
 | `scene.set_parent(child, None)` | It has no parent any more |
 | `scene.children(object)` | Its children |
 | `scene.root_objects()` | The objects without a parent object |
-| `scene.attach_to_light(object)` | It follows the Scene Light |
+| `scene.attach_to_light(object)` | It follows the sun, as a child of its object |
 | `scene.transform(object).parent()` | `None`, `Some(Parent::Object(parent))` or `Some(Parent::Light)` |
 
 ## Physics
 
-An object needs a `Collider` to be solid, and also a `Rigidbody` to fall and be pushed.
+An object needs a `Collider` to be solid, and also a `Rigidbody` to fall and be pushed. For 2D there
+are `Collider2D` and `Rigidbody2D`, see [2D physics](#2d-physics).
 
 ### Rigidbody
 
@@ -398,7 +399,7 @@ An object needs a `Collider` to be solid, and also a `Rigidbody` to fall and be 
 | Call | What it does |
 |---|---|
 | `Rigidbody::with_mass(3.0)` | A new one with this mass |
-| `Rigidbody::flat()` | A new one for 2D, see [Sprites and 2D](#sprites-and-2d) |
+| `Rigidbody::flat()` | A new one that stays at its `z` position and only turns around z |
 | `add_force(vec)` | A steady push. Call it in every `update` while it lasts |
 | `add_impulse(vec)` | One hit, such as a jump |
 | `add_torque(vec)` | A steady turn |
@@ -588,25 +589,63 @@ impl Behaviour for PlayFrames {
 }
 ```
 
-**2D physics** uses the same `Collider` and `Rigidbody`. `Rigidbody::flat()` stays at its `z` position
-and only turns around z. In the Inspector this is the **2D** switch, and it is already on when you add
-a Rigidbody to a sprite. Keep objects that must touch at the same `z`, and use `layer` for what is in
-front.
+### 2D physics
+
+`Rigidbody2D` and `Collider2D` have a world of their own, which only knows x and y. It is faster than
+the 3D one. You choose for each object:
+
+- **2D parts** on sprites are the normal choice for a 2D game.
+- **3D parts** also work on a sprite, for a sprite that must touch 3D objects.
+- One scene can have both. The 2D objects and the 3D objects never touch each other.
+- One object can have only one kind. In the Inspector, **Convert To 2D** changes the parts of an object,
+  and **GameObject > Convert Sprites To 2D Physics** changes all sprites of the scene.
+
+| `Rigidbody2D` | Default | What it does |
+|---|---|---|
+| `mass`, `drag`, `angular_drag` | 1, 0, 0.05 | The same as in 3D |
+| `gravity_scale` | 1 | 0 floats, 2 falls faster |
+| `is_kinematic`, `continuous` | false | The same as in 3D |
+| `freeze_position` | all false | `[x, y]` |
+| `freeze_rotation` | false | Never turns over, good for a player |
+| `velocity` | 0 | `Vec2`, units per second |
+| `angular_velocity` | 0 | One number, radians per second |
+
+`add_force` and `add_impulse` take a `Vec2`, and `add_torque` and `add_torque_impulse` take a number.
+
+| `Collider2D` | Default | What it does |
+|---|---|---|
+| `shape` | a box of size 1 | `Collider2DShape::Box { size }`, `Circle { radius }`, `Capsule { radius, height }` or `Polygon` |
+| `center` | 0 | `Vec2`, relative to the object |
+| `is_trigger`, `friction`, `bounciness` | false, 0.5, 0 | The same as in 3D |
+| `one_way` | false | Others jump through it from below and stand on it |
 
 A new box that falls:
 
 ```rust
-use VOID::physics::{Collider, Rigidbody};
+use VOID::physics::{Collider2D, Rigidbody2D};
 use VOID::sprite::SpriteRender;
 use glam::{Vec2, Vec3};
 
 let sprite = SpriteRender { size: Vec2::new(1.0, 0.5), layer: 2, ..Default::default() };
 let name = ctx.scene.unique_name("Box");
 let object = ctx.scene.create_engine_object(&name);
-ctx.scene.add_component(object, Collider::fit_bounds(sprite.bounds()));
+ctx.scene.add_component(object, Collider2D::fit_bounds(sprite.bounds()));
 ctx.scene.add_component(object, sprite);
-ctx.scene.add_component(object, Rigidbody::flat());
+ctx.scene.add_component(object, Rigidbody2D::default());
 ctx.scene.transform_mut(object).position = Vec3::new(0.0, 5.0, 0.0);
+```
+
+`on_collision_enter`, `on_trigger_enter` and the others work for both kinds. A ray in the 2D world:
+
+```rust
+use glam::Vec2;
+
+let position = ctx.transform().world_matrix().w_axis.truncate().truncate();
+let hit = ctx.scene.physics_2d.raycast(position, Vec2::NEG_Y, 10.0, Some(ctx.object));
+if let Some(hit) = hit {
+    log!("{} is {} below", ctx.scene.name(hit.object), hit.distance);
+}
+ctx.scene.physics_2d.gravity = Vec2::new(0.0, -20.0);
 ```
 
 `Player2d` in `Assits/Scripts/player_2d.rs` walks, jumps and moves the camera. Open the scene
@@ -614,7 +653,9 @@ ctx.scene.transform_mut(object).position = Vec3::new(0.0, 5.0, 0.0);
 
 ## Camera and light
 
-`ctx.scene.camera` is the camera of the game.
+The main camera is a normal object with a `ViewCamera` whose `main` is on. It can be a child of the
+player, and you can delete it or add others. `ctx.scene.camera` is a short way to it: a change there
+moves the object, and moving the object changes it.
 
 | Name | What it is |
 |---|---|
@@ -627,13 +668,18 @@ ctx.scene.transform_mut(object).position = Vec3::new(0.0, 5.0, 0.0);
 | `speed`, `sensitivity` | For the built-in movement |
 | `enabled` | `false` switches the built-in W A S D and mouse movement off |
 
-`ctx.scene.light` has `color` (`Vec3`), `intensity` (`f32`), `enabled` and `transform`. Without the
-light, objects only keep their `ambientColor`. Switch **Has Light** off in a material to see its full
+`ctx.scene.light` is the same for the sun, an object with a `Lamp` of the kind `Sun`, which is called
+**Directional** in the Inspector. It has `color` (`Vec3`), `intensity` (`f32`), `enabled` and
+`transform`. It shines where its object looks, so rotate the object. With **From Position** on it shines
+from its place to the middle of the world, as in scenes of older versions. Without a light, objects only keep their `ambientColor`. Switch **Has Light** off in a material to see its full
 colors.
+
+`ctx.scene.global_light` has `color` and `intensity`. It lights everything the same, also in the
+shadows. The intensity 0 is none.
 
 `ctx.scene.background` is `Background::Sky` or `Background::Color(color)`.
 
-A flat 2D look, the same as you can choose in the Inspector of the **Main Camera**:
+A flat 2D look, the same as you can choose in the Inspector of the main camera and of the **World**:
 
 ```rust
 use VOID::camera::Projection;
@@ -696,8 +742,8 @@ Keep the alpha between 0 and 1. Values above 8 count as 8.
 
 ### Shadows
 
-The Scene Light throws shadows like the sun: they come from the direction of its position, seen from
-the middle of the world. How far away it is does not matter.
+The sun throws shadows, a `Lamp` of the kind `Sun`. They come from the direction that it shines in.
+Where it is does not matter.
 
 ```rust
 use VOID::component::MeshRender;
@@ -732,13 +778,14 @@ A `Lamp` is a light at the place of its object. A scene can have as many as you 
 
 | Field of `Lamp` | Default | What it is |
 |---|---|---|
-| `kind` | `Point` | `Point` shines to all sides, `Spot` shines forward in a cone |
+| `kind` | `Point` | `Point` shines to all sides, `Spot` shines forward in a cone, `Sun` lights everything from one side |
 | `color` | a warm white | The color of the light |
 | `intensity` | 1.0 | How bright it is close to the lamp |
 | `range` | 10.0 | Nothing farther away gets light |
 | `angle` | 50.0 | How wide the cone of a spot is, in degrees |
 | `softness` | 0.3 | How much of the cone fades out to its edge, from 0 to 1 |
-| `shadow_strength` | 1.0 | How dark the shadows of a spot are, 0 is none |
+| `shadow_strength` | 1.0 | How dark the shadows of a spot or a sun are, 0 is none |
+| `from_position` | false | A sun shines from its place to the middle of the world |
 
 ```rust
 use VOID::lamp::Lamp;
@@ -774,12 +821,14 @@ vec3 result = base * (light + lampLight(fragPos, N)) + lampShine(fragPos, N, toE
 
 ### More cameras
 
-Add a `ViewCamera` to an object for one more camera. It looks where the object looks, so a child of the
+Add a `ViewCamera` to an object for a camera. It looks where the object looks, so a child of the
 player follows the player. Cameras share the screen, or draw into a texture.
 
 | Field of `ViewCamera` | What it is |
 |---|---|
 | `projection`, `fov`, `size` | The same as for the main camera |
+| `main` | `ctx.scene.camera` is this one. When several are on, it is the first |
+| `fly`, `speed`, `sensitivity` | W A S D and the mouse move the main camera |
 | `target` | `ViewTarget::Screen` or `ViewTarget::Texture` |
 | `output` | A `CameraOutput`: its place on the screen, see below |
 | `texture`, `texture_width`, `texture_height` | The name and the size of its texture |

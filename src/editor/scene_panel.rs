@@ -20,7 +20,7 @@ use VOID::core::KeyCode;
 use VOID::ecs::{EngineObject, Scene};
 use VOID::imgui::{Color, symbols};
 use VOID::lamp::{Lamp, LampKind};
-use VOID::physics::Collider;
+use VOID::physics::{Collider, Collider2D};
 use VOID::sprite::SpriteRender;
 use VOID::ui::RectTransform;
 use VOID::view::{CameraView, Portal};
@@ -149,9 +149,11 @@ fn collider_lines(scene: &Scene, object: EngineObject, view: View) -> Vec<[Vec2;
     let mut objects = vec![object];
     while let Some(object) = objects.pop() {
         objects.extend(scene.children(object));
-        let Some(collider) = scene.get_component::<Collider>(object) else { continue };
         let world = scene.transform(object).world_matrix();
-        for [a, b] in collider.lines(scene.get_component::<Mesh>(object), world) {
+        let solid = scene.get_component::<Collider>(object);
+        let solid = solid.map(|solid| solid.lines(scene.get_component::<Mesh>(object), world));
+        let flat = scene.get_component::<Collider2D>(object).map(|flat| flat.lines(world));
+        for [a, b] in solid.into_iter().chain(flat).flatten() {
             if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
                 lines.push([a, b]);
             }
@@ -278,13 +280,6 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
     };
     let color = |selection| color_or(selection, style::get().scene.camera);
 
-    if let Some(place) = view.to_screen(ctx.scene.light.position()) {
-        let ring = color_or(Selection::Light, style::get().scene.lamp);
-        let badge = Badge { ring, active: ctx.scene.light.enabled };
-        draw_badge(&draw_list, ui, Icon::Light, place, badge);
-        icons.push((Selection::Light, place));
-    }
-
     for (object, lamp) in ctx.scene.components_of::<Lamp>() {
         // one with a mesh is easy to see and to click
         if !ctx.scene.is_active(object) || ctx.scene.get_component::<Mesh>(object).is_some() {
@@ -300,7 +295,8 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         } else {
             lamp.color.clamp(Vec3::ZERO, Vec3::ONE).extend(1.0).to_array()
         };
-        draw_badge(&draw_list, ui, Icon::Lamp, place, Badge { ring, active });
+        let icon = if lamp.kind == LampKind::Sun { Icon::Light } else { Icon::Lamp };
+        draw_badge(&draw_list, ui, icon, place, Badge { ring, active });
         icons.push((selection, place));
     }
 
@@ -317,6 +313,10 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         let Some(mut camera) = camera.camera(&world).filter(|_| ctx.scene.is_active(object)) else {
             continue;
         };
+        // from inside its lines would cover the picture
+        if camera.position().distance(ctx.camera.view.position()) < 0.5 {
+            continue;
+        }
         let Some(place) = view.to_screen(camera.position()) else { continue };
         let selection = Selection::Object(object);
         let color = color(selection);
@@ -329,18 +329,6 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         icons.push((selection, place));
     }
 
-    let camera = &ctx.scene.camera;
-    let position = camera.position();
-    // from inside its lines would cover the picture
-    if position.distance(ctx.camera.view.position()) < 0.5 {
-        return icons;
-    }
-    if let Some(place) = view.to_screen(position) {
-        let color = color(Selection::Camera);
-        draw_sight(&draw_list, camera, view, color);
-        draw_badge(&draw_list, ui, Icon::Camera, place, Badge { ring: color, active: true });
-        icons.push((Selection::Camera, place));
-    }
     icons
 }
 
@@ -358,9 +346,7 @@ fn selection_position(scene: &Scene, selection: Selection) -> Option<(Vec3, Mat4
             };
             Some((parent.transform_point3(transform.position), parent))
         }
-        Selection::Light => Some((scene.light.position(), Mat4::IDENTITY)),
-        Selection::Camera => Some((scene.camera.position(), Mat4::IDENTITY)),
-        Selection::None => None,
+        Selection::World | Selection::None => None,
     }
 }
 
@@ -371,26 +357,19 @@ impl ScenePanel {
         let Some((position, parent)) = selection_position(ctx.scene, selection) else {
             return false;
         };
-        // the camera has no scale
-        if selection == Selection::Camera && *ctx.tool == Tool::Scale {
+        let Some(object) = selection.object() else { return false };
+        // a camera has no scale
+        let is_camera = ctx.scene.get_component::<ViewCamera>(object).is_some();
+        if is_camera && *ctx.tool == Tool::Scale {
             return false;
         }
-        let transform = match selection {
-            Selection::Object(object) => ctx.scene.transform(object),
-            Selection::Camera => &ctx.scene.camera.transform,
-            _ => &ctx.scene.light.transform,
-        };
+        let transform = ctx.scene.transform(object);
         if !self.gizmo.is_dragging() {
             self.before = (transform.rotation, transform.scale);
         }
-        let axes = if selection == Selection::Camera {
-            // it looks up and down, and turns around the world, but it does not roll
-            [Some(ctx.scene.camera.right()), Some(Vec3::Y), None]
-        } else {
-            let rotation = transform.local_rotation();
-            [Vec3::X, Vec3::Y, Vec3::Z]
-                .map(|axis| parent.transform_vector3(rotation * axis).try_normalize())
-        };
+        let rotation = transform.local_rotation();
+        let axes = [Vec3::X, Vec3::Y, Vec3::Z]
+            .map(|axis| parent.transform_vector3(rotation * axis).try_normalize());
 
         let mut axes = axes;
         if ctx.camera.is_flat() {
@@ -417,21 +396,11 @@ impl ScenePanel {
 
     fn apply(&self, ctx: &mut EditorContext, change: Change, parent: Mat4) {
         let (rotation, scale) = self.before;
-        let selection = *ctx.selection;
-        let transform = match selection {
-            Selection::Object(object) => ctx.scene.transform_mut(object),
-            Selection::Camera => &mut ctx.scene.camera.transform,
-            _ => &mut ctx.scene.light.transform,
-        };
+        let Some(object) = ctx.selection.object() else { return };
+        let transform = ctx.scene.transform_mut(object);
         match change {
             Change::Move(position) => {
                 transform.position = parent.inverse().transform_point3(position);
-            }
-            Change::Rotate(axis, angle) if selection == Selection::Camera => {
-                // its angles grow to the right and down
-                transform.rotation = rotation;
-                transform.rotation[axis] -= angle.to_degrees();
-                transform.rotation.x = transform.rotation.x.clamp(-89.0, 89.0);
             }
             Change::Rotate(axis, angle) => {
                 // a mirrored parent turns the other way

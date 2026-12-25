@@ -54,7 +54,8 @@ pub fn screen_areas(scene: &Scene) -> Vec<ScreenArea> {
         areas.extend(ScreenArea::new(None, scene.camera.output));
     }
     for (object, camera) in scene.components_of::<ViewCamera>() {
-        let shows = camera.target == ViewTarget::Screen
+        let shows = scene.main_camera() != Some(object)
+            && camera.target == ViewTarget::Screen
             && scene.is_active(object)
             && scene.is_component_active(object, TypeId::of::<ViewCamera>());
         if shows {

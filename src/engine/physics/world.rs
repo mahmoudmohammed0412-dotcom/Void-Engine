@@ -12,10 +12,10 @@ use crate::ecs::manager::{ComponentManager, EngineObjectManager};
 use crate::geometry::Geometry;
 
 /// Physics always moves in steps of this time, so it behaves the same on every computer.
-const STEP: f32 = 1.0 / 60.0;
+pub(super) const STEP: f32 = 1.0 / 60.0;
 /// After a long pause the physics goes slower instead of catching up.
-const MAX_DELTA: f32 = 0.1;
-const MIN_SIZE: f32 = 1e-3;
+pub(super) const MAX_DELTA: f32 = 0.1;
+pub(super) const MIN_SIZE: f32 = 1e-3;
 /// A difference below this comes from rounding.
 const TOLERANCE: f32 = 1e-4;
 /// How far a 2D body can leave its z position in one step.
@@ -198,12 +198,20 @@ fn from_vector(value: rapier::Vector) -> Vec3 {
     Vec3::from_array(value.to_array())
 }
 
-fn world_matrix(components: &ComponentManager, light: &Mat4, object: EngineObject) -> Mat4 {
+pub(super) fn world_matrix(
+    components: &ComponentManager,
+    light: &Mat4,
+    object: EngineObject,
+) -> Mat4 {
     let Some(transform) = components.get::<Transform>(object) else { return Mat4::IDENTITY };
     parent_matrix(components, light, transform) * transform.local_matrix()
 }
 
-fn parent_matrix(components: &ComponentManager, light: &Mat4, transform: &Transform) -> Mat4 {
+pub(super) fn parent_matrix(
+    components: &ComponentManager,
+    light: &Mat4,
+    transform: &Transform,
+) -> Mat4 {
     match transform.parent() {
         Some(Parent::Object(parent)) => world_matrix(components, light, parent),
         Some(Parent::Light) => *light,
@@ -219,23 +227,21 @@ fn parent_object(components: &ComponentManager, object: EngineObject) -> Option<
 }
 
 /// The object and its parents.
-fn ancestors(
+pub(super) fn ancestors(
     components: &ComponentManager,
     object: EngineObject,
 ) -> impl Iterator<Item = EngineObject> {
     std::iter::successors(Some(object), |object| parent_object(components, *object))
 }
 
-fn active_with<T: Component>(
+pub(super) fn active_with<T: Component>(
     components: &ComponentManager,
     objects: &EngineObjectManager,
 ) -> BTreeSet<EngineObject> {
     components
-        .all_of_type::<T>()
-        .map(|(object, _)| object)
+        .active_of_type::<T>()
         .filter(|object| {
             objects.is_active(*object)
-                && components.is_active(*object, std::any::TypeId::of::<T>())
                 && components
                     .get::<Transform>(*object)
                     .is_some_and(|transform| transform.world_matrix().is_finite())

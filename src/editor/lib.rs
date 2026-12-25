@@ -28,6 +28,7 @@ mod icons;
 mod inspector_panel;
 mod lua_files;
 mod motion;
+mod physics_2d;
 mod profiler_panel;
 mod project;
 mod project_hub;
@@ -70,8 +71,8 @@ pub enum Selection {
     #[default]
     None,
     Object(EngineObject),
-    Light,
-    Camera,
+    /// The sky, the global light and the effects of the scene.
+    World,
 }
 
 impl Selection {

@@ -35,11 +35,13 @@
 - Materials, your own shader files, 3D models from `.fbx` and `.obj`
 - Shadows, point lamps and spotlights, HDR, glow, smooth edges
 - Several cameras: split screen, a small map, portals and screens in the world
+- Directional light and a global light for the whole scene
 - 2D: sprites with layers, a flat camera and a 2D view in the editor
 - Skips what the camera can't see, and draws equal objects together
 
 **Games**
-- Physics with [Rapier](https://rapier.rs): bodies, colliders, touching, raycasts
+- Physics with [Rapier](https://rapier.rs): bodies, colliders, touching, raycasts.
+  2D and 3D have a world of their own, and one scene can use both
 - UI for your game: texts, images, buttons and more. Arabic text works too
 - **Build Game** makes a folder you can send to others, with only the files the game needs
 

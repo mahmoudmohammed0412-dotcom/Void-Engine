@@ -276,6 +276,29 @@ end
 `raycast` returns `nil` or a table with `object`, `point`, `normal` and `distance`.
 `physics.set_gravity(vec3(0, -3, 0))` changes the gravity, and `physics.gravity()` reads it.
 
+### 2D physics
+
+`Rigidbody2D` and `Collider2D` have a faster world of their own, which only knows x and y. An object
+has either these or the 3D ones, and the two kinds never touch each other.
+
+| Name | What it is |
+|---|---|
+| `Rigidbody2D` | `mass`, `drag`, `angular_drag`, `gravity_scale` (0 floats), `is_kinematic`, `continuous`, `freeze_rotation`, `velocity` (a `vec2`) and `angular_velocity` (a number) |
+| Its functions | `add_force(vec2)`, `add_impulse(vec2)`, `add_torque(number)`, `add_torque_impulse(number)` |
+| `Collider2D` | `shape` (`"Box"`, `"Circle"`, `"Capsule"`, `"Polygon"`), `center`, `is_trigger`, `one_way`, `friction`, `bounciness` |
+| `physics2d` | `raycast(from, direction, distance, ignored)`, `gravity()` and `set_gravity(vec2)` |
+
+```lua
+function update(dt)
+    local body = object:get("Rigidbody2D")
+    local place = vec2(transform.position.x, transform.position.y)
+    local ground = physics2d.raycast(place, vec2(0, -1), 0.6, object)
+    if body and ground and input.is_key_pressed("Space") then
+        body:add_impulse(vec2(0, 6 * body.mass))
+    end
+end
+```
+
 ## Materials
 
 The values of a material are the uniforms of its shader:
@@ -332,12 +355,15 @@ end
 
 ## Camera, light and background
 
-- `camera` has `position`, `rotation`, `projection` (`"Perspective"` or `"Orthographic"`), `size`,
+- `camera` is the main camera, a normal object with a `ViewCamera` whose `main` is on. A change here moves
+  the object, and moving the object changes it. It has `position`, `rotation`, `projection` (`"Perspective"` or `"Orthographic"`), `size`,
   `fov`, `speed`, `sensitivity`, `enabled`, and to read `forward`, `right` and `up`.
-- `light` has `position`, `rotation`, `color`, `intensity`, `enabled` and `shadow_strength`: 1 is
-  dark shadows, 0 is none. The shadows come from the direction of `light.position`, seen from the
-  middle of the world.
-- `object:get("Lamp")` is a light at the place of an object, with `kind` (`"Point"` or `"Spot"`),
+- `light` is the sun, an object with a `Lamp` of the kind `"Directional"`. It has `position`,
+  `rotation`, `color`, `intensity`, `enabled` and `shadow_strength`: 1 is dark shadows, 0 is none. It
+  shines where it looks, or from its place when `from_position` of the lamp is true.
+- `global_light` has `color` and `intensity`, and lights everything the same, also in the shadows.
+- `object:get("Lamp")` is a light at the place of an object, with `kind` (`"Point"`,
+  `"Spot"` or `"Directional"`),
   `color`, `intensity`, `range`, and for a spot `angle`, `softness` and
   `shadow_strength` (0 is no shadows). `object:add("Lamp")` adds
   one. A spot shines forward.
@@ -373,7 +399,7 @@ end
 
 ### More cameras and portals
 
-`object:add("ViewCamera")` adds one more camera. It looks where the object looks. `target` is `"Screen"`
+`object:add("ViewCamera")` adds a camera. It looks where the object looks. `target` is `"Screen"`
 or `"Texture"`, and it has `projection`, `fov` and `size` as the main camera. The other names also work
 for `camera`, the main one. `camera.shown = false` takes that one off the screen.
 

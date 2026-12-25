@@ -1,5 +1,5 @@
 use glam::camera::rh::proj::opengl;
-use glam::{Mat4, Vec3, Vec4};
+use glam::{EulerRot, Mat4, Quat, Vec3, Vec4};
 
 use super::{Camera, CameraOutput, Projection};
 use crate::EngineContext;
@@ -68,6 +68,33 @@ impl ECamera {
     pub(crate) fn look_from(&mut self, world: Mat4) {
         self.view = Some(world.inverse());
         self.transform.position = world.w_axis.truncate();
+    }
+
+    /// Takes the place of an object. `world` has no scale.
+    pub(crate) fn place(&mut self, world: &Mat4) {
+        let (yaw, pitch, roll) = Quat::from_mat4(world).to_euler(EulerRot::YXZ);
+        let old = self.transform.rotation.y;
+        // the same direction as before keeps nearly the same number
+        let yaw = -yaw.to_degrees();
+        let yaw = yaw - ((yaw - old) / 360.0).round() * 360.0;
+        self.transform.rotation = Vec3::new(-pitch.to_degrees(), yaw, 0.0);
+        self.transform.position = world.w_axis.truncate();
+        self.view = (roll.abs() > 1e-4).then(|| world.inverse());
+    }
+
+    /// How an object is turned that looks where a camera with these angles looks.
+    pub(crate) fn turned(rotation: Vec3) -> Quat {
+        Quat::from_rotation_y(-rotation.y.to_radians())
+            * Quat::from_rotation_x(-rotation.x.to_radians())
+    }
+
+    /// True when it leans to the side, which the angles can not say.
+    pub(crate) fn is_rolled(&self) -> bool {
+        self.view.is_some()
+    }
+
+    pub(crate) fn stop_roll(&mut self) {
+        self.view = None;
     }
 
     pub fn fov(&self) -> f32 {

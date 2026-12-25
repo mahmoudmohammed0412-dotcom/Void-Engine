@@ -142,6 +142,33 @@ fn raycast(lua: &Lua, (origin, direction, distance, ignore): Ray) -> Result<Valu
     Ok(Value::Table(table))
 }
 
+fn raycast_2d(lua: &Lua, (origin, direction, distance, ignore): Ray) -> Result<Value> {
+    let (Some(origin), Some(direction)) = (origin.as_vec2(), direction.as_vec2()) else {
+        return Err(Error::runtime("physics2d.raycast needs two vec2"));
+    };
+    let ignore = object_of(&ignore);
+    let distance = distance.unwrap_or(1000.0);
+    let hit = with(lua, |ctx| ctx.scene.physics_2d.raycast(origin, direction, distance, ignore))?;
+    let Some(hit) = hit else { return Ok(Value::Nil) };
+    let table = lua.create_table()?;
+    table.raw_set("object", Handle(hit.object))?;
+    table.raw_set("point", Vector::from(hit.point))?;
+    table.raw_set("normal", Vector::from(hit.normal))?;
+    table.raw_set("distance", hit.distance)?;
+    Ok(Value::Table(table))
+}
+
+fn register_physics_2d(lua: &Lua) -> Result<()> {
+    let physics = Module::new(lua, "physics2d")?;
+    physics.add("raycast", raycast_2d)?;
+    physics.add("gravity", |lua, ()| {
+        with(lua, |ctx| Part::Physics2D.get(ctx, "gravity"))?.map_err(Error::runtime)
+    })?;
+    physics.add("set_gravity", |lua, gravity: Prop| {
+        with(lua, |ctx| Part::Physics2D.set(ctx, "gravity", gravity))?.map_err(Error::runtime)
+    })
+}
+
 fn register_physics(lua: &Lua) -> Result<()> {
     let physics = Module::new(lua, "physics")?;
     physics.add("raycast", raycast)?;
@@ -190,5 +217,6 @@ pub(super) fn register(lua: &Lua) -> Result<()> {
     register_input(lua)?;
     register_scene(lua)?;
     register_physics(lua)?;
+    register_physics_2d(lua)?;
     register_log(lua)
 }

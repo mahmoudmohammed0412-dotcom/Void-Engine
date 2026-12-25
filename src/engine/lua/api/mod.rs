@@ -36,6 +36,7 @@ pub(super) fn register(lua: &Lua) -> mlua::Result<()> {
     globals.raw_set("Ref", lua.create_function(reference)?)?;
     globals.raw_set("camera", Part::Camera)?;
     globals.raw_set("light", Part::Light)?;
+    globals.raw_set("global_light", Part::GlobalLight)?;
     globals.raw_set("effects", Part::Effects)?;
     globals.raw_set("graphics", Part::Graphics)
 }

@@ -106,6 +106,40 @@ function Rigidbody:add_torque_impulse(impulse) end
 ---@field friction number
 ---@field bounciness number
 
+---Moves an object in the 2D physics. It only touches objects with a Collider2D
+---@class Rigidbody2D: Component
+---@field mass number
+---@field drag number
+---@field angular_drag number
+---@field gravity_scale number 0 floats, 2 falls twice as fast
+---@field is_kinematic boolean
+---@field continuous boolean
+---@field freeze_rotation boolean
+---@field velocity vector a vec2
+---@field angular_velocity number radians per second
+local Rigidbody2D = {}
+---A steady push, call it in every update
+---@param force vector a vec2
+function Rigidbody2D:add_force(force) end
+---A single hit, such as a jump
+---@param impulse vector a vec2
+function Rigidbody2D:add_impulse(impulse) end
+---@param torque number
+function Rigidbody2D:add_torque(torque) end
+---@param impulse number
+function Rigidbody2D:add_torque_impulse(impulse) end
+
+---@class Collider2D: Component
+---@field shape "Box"|"Circle"|"Capsule"|"Polygon"
+---@field center vector a vec2
+---@field size vector a vec2, only of a Box
+---@field radius number only of a Circle or a Capsule
+---@field height number only of a Capsule
+---@field is_trigger boolean
+---@field one_way boolean others only land on its upper side
+---@field friction number
+---@field bounciness number
+
 ---@class SpriteRender: Component
 ---@field texture string?
 ---@field color vector vec4
@@ -119,13 +153,14 @@ function Rigidbody:add_torque_impulse(impulse) end
 ---@field frame integer
 
 ---@class Lamp: Component
----@field kind "Point"|"Spot"
+---@field kind "Point"|"Spot"|"Directional"
 ---@field color vector
 ---@field intensity number
 ---@field range number
 ---@field angle number only of a Spot, in degrees
 ---@field softness number only of a Spot, from 0 to 1
----@field shadow_strength number only of a Spot, 0 is no shadows
+---@field shadow_strength number not of a Point, 0 is no shadows
+---@field from_position boolean a Directional light shines from its place, not where it looks
 
 ---@class ViewCamera: Component
 ---@field projection "Perspective"|"Orthographic"
@@ -135,6 +170,10 @@ function Rigidbody:add_torque_impulse(impulse) end
 ---@field texture string the name in the key "camera:name"
 ---@field texture_width integer
 ---@field texture_height integer
+---@field main boolean `camera` is this one
+---@field fly boolean the keys and the mouse move the main camera
+---@field speed number
+---@field sensitivity number
 ---@field area_position vector vec2, the lower left corner. The screen goes from 0 to 1
 ---@field area_size vector vec2
 ---@field layout string "Full Screen", "Left Half", "Top Right", "Corner"...
@@ -176,6 +215,8 @@ local ObjectClass = {}
 ---@overload fun(self, name: "Transform"): Transform
 ---@overload fun(self, name: "Rigidbody"): Rigidbody?
 ---@overload fun(self, name: "Collider"): Collider?
+---@overload fun(self, name: "Rigidbody2D"): Rigidbody2D?
+---@overload fun(self, name: "Collider2D"): Collider2D?
 ---@overload fun(self, name: "SpriteRender"): SpriteRender?
 ---@overload fun(self, name: "Lamp"): Lamp?
 ---@overload fun(self, name: "ViewCamera"): ViewCamera?
@@ -252,6 +293,13 @@ camera = nil
 ---@field shadow_strength number 0 is none, 1 is dark
 ---@type Light
 light = nil
+
+---The light that is everywhere in the world, also in the shadows
+---@class GlobalLight: Component
+---@field color vector
+---@field intensity number 0 is none
+---@type GlobalLight
+global_light = nil
 
 ---@class Effects: Component
 ---@field exposure number 1 changes nothing
@@ -348,6 +396,19 @@ function physics.raycast(origin, direction, distance, ignore) end
 function physics.gravity() end
 ---@param gravity vector
 function physics.set_gravity(gravity) end
+
+---The world of Rigidbody2D and Collider2D. It never touches the 3D physics
+physics2d = {}
+---@param origin vector a vec2
+---@param direction vector a vec2
+---@param distance? number
+---@param ignore? Object
+---@return {object: Object, point: vector, normal: vector, distance: number}?
+function physics2d.raycast(origin, direction, distance, ignore) end
+---@return vector
+function physics2d.gravity() end
+---@param gravity vector a vec2
+function physics2d.set_gravity(gravity) end
 
 ---White in the Console
 function log(...) end

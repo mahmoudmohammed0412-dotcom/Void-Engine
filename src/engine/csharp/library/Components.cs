@@ -2,7 +2,8 @@ using System;
 
 namespace VOID;
 
-public enum LampKind { Point, Spot }
+public enum LampKind { Point, Spot, Directional }
+public enum Collider2DShape { Box, Circle, Capsule, Polygon }
 public enum ColliderShape { Box, Sphere, Capsule, Mesh }
 public enum Anchor
 {
@@ -135,9 +136,11 @@ public sealed class Lamp : Component
     public float angle { get => Get("angle"); set => Set("angle", value); }
     public float softness { get => Get("softness"); set => Set("softness", value); }
     public float shadowStrength { get => Get("shadow_strength"); set => Set("shadow_strength", value); }
+    /// <summary>A Directional light shines from its place to the middle of the world, not where it looks.</summary>
+    public bool fromPosition { get => Get("from_position"); set => Set("from_position", value); }
 }
 
-/// <summary>One more camera, for a part of the screen or for a texture.</summary>
+/// <summary>A camera for the screen, a part of it, or a texture.</summary>
 public sealed class ViewCamera : Component
 {
     public Projection projection { get => GetChoice<Projection>("projection"); set => Set("projection", value.ToString()); }
@@ -147,6 +150,12 @@ public sealed class ViewCamera : Component
     public string texture { get => Get("texture"); set => Set("texture", value); }
     public int textureWidth { get => Get("texture_width"); set => Set("texture_width", value); }
     public int textureHeight { get => Get("texture_height"); set => Set("texture_height", value); }
+    /// <summary>The class Camera is this one.</summary>
+    public bool main { get => Get("main"); set => Set("main", value); }
+    /// <summary>The keys and the mouse move the main camera.</summary>
+    public bool fly { get => Get("fly"); set => Set("fly", value); }
+    public float speed { get => Get("speed"); set => Set("speed", value); }
+    public float sensitivity { get => Get("sensitivity"); set => Set("sensitivity", value); }
     public Vector2 areaPosition { get => Get("area_position"); set => Set("area_position", value); }
     public Vector2 areaSize { get => Get("area_size"); set => Set("area_size", value); }
     public Layout layout { get => GetChoice<Layout>("layout"); set => Set("layout", value.ToString()); }
@@ -198,6 +207,47 @@ public sealed class Collider : Component
     /// <summary>Only a Box has it.</summary>
     public Vector3 size { get => Get("size"); set => Set("size", value); }
     /// <summary>Only a Sphere and a Capsule have it.</summary>
+    public float radius { get => Get("radius"); set => Set("radius", value); }
+    /// <summary>Only a Capsule has it.</summary>
+    public float height { get => Get("height"); set => Set("height", value); }
+}
+
+/// <summary>Moves an object in the 2D physics. It only touches objects with a Collider2D.</summary>
+public sealed class Rigidbody2D : Component
+{
+    public float mass { get => Get("mass"); set => Set("mass", value); }
+    public float drag { get => Get("drag"); set => Set("drag", value); }
+    public float angularDrag { get => Get("angular_drag"); set => Set("angular_drag", value); }
+    /// <summary>0 floats, 2 falls twice as fast.</summary>
+    public float gravityScale { get => Get("gravity_scale"); set => Set("gravity_scale", value); }
+    public bool isKinematic { get => Get("is_kinematic"); set => Set("is_kinematic", value); }
+    public bool continuous { get => Get("continuous"); set => Set("continuous", value); }
+    public bool freezeRotation { get => Get("freeze_rotation"); set => Set("freeze_rotation", value); }
+    public Vector2 velocity { get => Get("velocity"); set => Set("velocity", value); }
+    /// <summary>Radians per second, against the clock.</summary>
+    public float angularVelocity { get => Get("angular_velocity"); set => Set("angular_velocity", value); }
+
+    /// <summary>Pushes for the time of this frame, for example an engine.</summary>
+    public void AddForce(Vector2 force) => Engine.Call(Function.Push, engineObject, "force", force);
+    /// <summary>One push, for example a jump.</summary>
+    public void AddImpulse(Vector2 impulse) => Engine.Call(Function.Push, engineObject, "impulse", impulse);
+    public void AddTorque(float torque) => Engine.Call(Function.Push, engineObject, "torque", torque);
+    public void AddTorqueImpulse(float torque) => Engine.Call(Function.Push, engineObject, "torque_impulse", torque);
+}
+
+public sealed class Collider2D : Component
+{
+    public Collider2DShape shape { get => GetChoice<Collider2DShape>("shape"); set => Set("shape", value.ToString()); }
+    public Vector2 center { get => Get("center"); set => Set("center", value); }
+    public bool isTrigger { get => Get("is_trigger"); set => Set("is_trigger", value); }
+    /// <summary>Others only land on its upper side, and pass through from below.</summary>
+    public bool oneWay { get => Get("one_way"); set => Set("one_way", value); }
+    public float friction { get => Get("friction"); set => Set("friction", value); }
+    public float bounciness { get => Get("bounciness"); set => Set("bounciness", value); }
+
+    /// <summary>Only a Box has it.</summary>
+    public Vector2 size { get => Get("size"); set => Set("size", value); }
+    /// <summary>Only a Circle and a Capsule have it.</summary>
     public float radius { get => Get("radius"); set => Set("radius", value); }
     /// <summary>Only a Capsule has it.</summary>
     public float height { get => Get("height"); set => Set("height", value); }

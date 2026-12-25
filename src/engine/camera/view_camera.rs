@@ -24,7 +24,7 @@ impl ViewTarget {
     }
 }
 
-/// One more camera, at the place of its object. It looks where the object looks.
+/// A camera at the place of its object. It looks where the object looks.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ViewCamera {
@@ -39,6 +39,12 @@ pub struct ViewCamera {
     pub texture: String,
     pub texture_width: u32,
     pub texture_height: u32,
+    /// `scene.camera` is this one. When there are several, it is the first one that is on.
+    pub main: bool,
+    /// The keys and the mouse move the main camera while the game plays.
+    pub fly: bool,
+    pub speed: f32,
+    pub sensitivity: f32,
 }
 
 impl Component for ViewCamera {}
@@ -54,6 +60,10 @@ impl Default for ViewCamera {
             texture: "View".into(),
             texture_width: 1024,
             texture_height: 576,
+            main: false,
+            fly: false,
+            speed: 5.0,
+            sensitivity: 0.1,
         }
     }
 }
@@ -69,6 +79,11 @@ pub(crate) fn without_scale(world: &Mat4) -> Option<Mat4> {
 
 impl ViewCamera {
     pub const MAX_TEXTURE: u32 = 4096;
+
+    /// Fills the screen and shows the UI.
+    pub fn main() -> Self {
+        Self { main: true, output: CameraOutput::default(), ..Self::default() }
+    }
 
     pub fn texture_size(&self) -> (u32, u32) {
         let limit = |size: u32| size.clamp(1, Self::MAX_TEXTURE);

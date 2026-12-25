@@ -213,7 +213,7 @@ impl RenderSystem {
 }
 
 impl RenderSystem {
-    /// Draws the shapes as the Scene Light sees them. None when it has no shadows.
+    /// Draws the shapes as the sun sees them. None when it has no shadows.
     fn draw_sun_shadows(&mut self, frame: &Frame, counts: &mut DrawCounts) -> Option<SunView> {
         let graphics = &frame.ctx.graphics;
         let size = graphics.shadow_size();
@@ -224,7 +224,7 @@ impl RenderSystem {
         }
         let camera = (&frame.globals.view, &frame.globals.projection);
         let distance = graphics.shadow_distance();
-        let sun = SunView::new(light.position(), light.shadow_strength, camera, distance, size)?;
+        let sun = SunView::new(light.source(), light.shadow_strength, camera, distance, size)?;
         let map = self.sun_map.take(ShadowKind::Sun, size, CASCADES)?;
         map.render(CASCADES, |index| {
             let view = &sun.cascades[index];

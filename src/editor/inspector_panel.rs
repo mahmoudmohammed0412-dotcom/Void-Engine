@@ -12,6 +12,7 @@ use super::component_header::{self, ComponentHeader};
 use super::component_list::{Addable, Part, PartKind};
 use super::hierarchy_panel::{self, accept_object};
 use super::icons::{self, Icon};
+use super::physics_2d;
 use super::project_panel::accept_asset;
 use super::script_files::find_script;
 use super::style::{self, px};
@@ -23,7 +24,7 @@ use VOID::ecs::{Background, EngineObject, Scene};
 use VOID::geometry::Primitive;
 use VOID::imgui::{symbols, text_box, visual};
 use VOID::lamp::{Lamp, LampKind};
-use VOID::physics::{Collider, ColliderShape, Rigidbody};
+use VOID::physics::{Collider, Collider2D, ColliderShape, Rigidbody, Rigidbody2D};
 use VOID::reflect::FieldValue;
 use VOID::render::Effects;
 use VOID::scene_file::{Builder, ComponentCopy};
@@ -105,6 +106,10 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_collider(ui, ctx, object);
     } else if type_id == TypeId::of::<Rigidbody>() {
         draw_rigidbody(ui, ctx, object);
+    } else if type_id == TypeId::of::<Collider2D>() {
+        physics_2d::draw_collider(ui, ctx, object);
+    } else if type_id == TypeId::of::<Rigidbody2D>() {
+        physics_2d::draw_rigidbody(ui, ctx, object);
     } else if type_id == TypeId::of::<RectTransform>() {
         draw_rect(ui, ctx, object);
     } else if type_id == TypeId::of::<UiImage>() {
@@ -339,8 +344,14 @@ impl InspectorPanel {
             let start = ui.cursor_screen_pos()[0];
             let name = widgets::display_name(addable.part.name());
             let label = icons::label(ui, &name, &addable.part.key);
-            let picked = ui.menu_item_config(label).enabled(addable.is_new).build();
-            let alpha = if addable.is_new { 1.0 } else { 0.4 };
+            let enabled = addable.can_add();
+            let picked = ui.menu_item_config(label).enabled(enabled).build();
+            if let Some(reason) = addable.blocked
+                && ui.is_item_hovered_with_flags(imgui::ItemHoveredFlags::ALLOW_WHEN_DISABLED)
+            {
+                ui.tooltip_text(reason);
+            }
+            let alpha = if enabled { 1.0 } else { 0.4 };
             icons::draw_at(ui, addable.part.icon(), start, alpha);
             picked
         };
@@ -376,7 +387,7 @@ impl InspectorPanel {
             }
             // Enter takes the first one
             if enter && picked.is_none() {
-                picked = found.into_iter().find(|addable| addable.is_new);
+                picked = found.into_iter().find(|addable| addable.can_add());
             }
         }
         if let Some(picked) = picked {
@@ -695,6 +706,7 @@ fn draw_collider(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
     if ui.button_with_size(fit, [-1.0, 0.0]) {
         (collider.shape, collider.center) = (fitted.shape, fitted.center);
     }
+    physics_2d::draw_convert(ui, ctx, object);
 }
 
 fn draw_rigidbody(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
@@ -719,6 +731,10 @@ fn draw_rigidbody(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
             style::get().colors.warning.array(),
             "add a Collider, or it falls through all",
         );
+    }
+    // the collider has the same button
+    if ctx.scene.get_component::<Collider>(object).is_none() {
+        physics_2d::draw_convert(ui, ctx, object);
     }
 }
 
@@ -757,6 +773,20 @@ fn draw_lamp(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
     }
     widgets::color(ui, "Color", &mut lamp.color);
     widgets::float(ui, "Intensity", &mut lamp.intensity, 0.0, 100.0, 0.02);
+    if lamp.kind == LampKind::Sun {
+        widgets::float(ui, "Shadows", &mut lamp.shadow_strength, 0.0, 1.0, 0.01);
+        widgets::help(ui, "How dark the shadows are, 0 is none");
+        widgets::checkbox(ui, "From Position", &mut lamp.from_position);
+        widgets::help(
+            ui,
+            "On: it shines from its place to the middle of the world.\n\
+                 Off: it shines where it looks, so rotate it",
+        );
+        if ctx.scene.sun().is_some_and(|sun| sun != object) {
+            ui.text_disabled("another directional light is on,\nonly the first one works");
+        }
+        return;
+    }
     widgets::float(ui, "Range", &mut lamp.range, 0.0, 10_000.0, 0.05);
     widgets::help(ui, "Nothing farther away gets light");
     if lamp.kind == LampKind::Spot {
@@ -809,17 +839,47 @@ fn draw_area(ui: &Ui, output: &mut CameraOutput) {
 }
 
 fn draw_view_camera(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
+    let shown_main = ctx.scene.main_camera();
     let Some(camera) = ctx.scene.get_component_mut::<ViewCamera>(object) else { return };
+    let made_main = widgets::checkbox(ui, "Main Camera", &mut camera.main) && camera.main;
+    widgets::help(ui, "The one that scripts know as the camera of the scene");
+    if camera.main && !made_main && shown_main != Some(object) {
+        ui.text_disabled("another main camera is on, it comes first");
+    }
     draw_projection(ui, &mut camera.projection, &mut camera.fov, &mut camera.size);
     widgets::layers(ui, "Layers", &mut camera.output.layers);
     let names = ViewTarget::ALL.map(ViewTarget::name);
     if let Some(index) = widgets::combo(ui, "Show On", camera.target.name(), &names) {
         camera.target = ViewTarget::ALL[index];
     }
+    if camera.main {
+        widgets::checkbox(ui, "Free Fly", &mut camera.fly);
+        widgets::help(
+            ui,
+            "W A S D and the mouse move it while playing. Turn it off when a script moves it.",
+        );
+        if camera.fly {
+            widgets::float(ui, "Speed", &mut camera.speed, 0.1, 100.0, 0.05);
+            widgets::float(ui, "Sensitivity", &mut camera.sensitivity, 0.01, 1.0, 0.005);
+        }
+    }
     if camera.target == ViewTarget::Screen {
         draw_area(ui, &mut camera.output);
-        return;
+    } else {
+        draw_camera_texture(ui, camera);
     }
+    if made_main {
+        // there is one main camera
+        let others: Vec<_> = ctx.scene.components_of::<ViewCamera>().map(|(o, _)| o).collect();
+        for other in others.into_iter().filter(|other| *other != object) {
+            if let Some(camera) = ctx.scene.get_component_mut::<ViewCamera>(other) {
+                camera.main = false;
+            }
+        }
+    }
+}
+
+fn draw_camera_texture(ui: &Ui, camera: &mut ViewCamera) {
     widgets::label(ui, "Name");
     text_box(ui, &mut camera.texture, |ui, name| ui.input_text("##name", name).build());
     widgets::count(ui, "Width", &mut camera.texture_width, 1, ViewCamera::MAX_TEXTURE);
@@ -1123,25 +1183,6 @@ fn draw_title(ui: &Ui, icon: Icon, name: &str) {
     ui.dummy([0.0, px(2.0)]);
 }
 
-fn draw_light(ui: &Ui, ctx: &mut EditorContext) {
-    let light = &mut ctx.scene.light;
-    draw_title(ui, Icon::Light, "Scene Light");
-    if let Some(_body) = section(ui, Icon::Transform, "Transform") {
-        draw_transform(ui, &mut light.transform);
-    }
-    if let Some(_body) = section(ui, Icon::Light, "Light") {
-        widgets::checkbox(ui, "Enabled", &mut light.enabled);
-        widgets::color(ui, "Color", &mut light.color);
-        widgets::float(ui, "Intensity", &mut light.intensity, 0.0, 100.0, 0.05);
-        widgets::float(ui, "Shadows", &mut light.shadow_strength, 0.0, 1.0, 0.01);
-        widgets::help(
-            ui,
-            "How dark the shadows are, 0 is none.\n\
-                 They come from the direction of the light to the middle of the world",
-        );
-    }
-}
-
 fn draw_background(ui: &Ui, background: &mut Background) {
     let current = match background {
         Background::Sky => "Sky",
@@ -1175,33 +1216,17 @@ fn draw_effects(ui: &Ui, effects: &mut Effects, hdr: bool) {
     explain("Keeps the detail in very bright places. Turn it off for exact colors, as in 2D");
 }
 
-fn draw_camera(ui: &Ui, ctx: &mut EditorContext) {
-    let Scene { camera, background, effects, .. } = &mut *ctx.scene;
-    draw_title(ui, Icon::Camera, "Main Camera");
-    if let Some(_body) = section(ui, Icon::Transform, "Transform") {
-        widgets::vec3(ui, "Position", &mut camera.transform.position, 0.0, 0.05);
-        widgets::vec3(ui, "Rotation", &mut camera.transform.rotation, 0.0, 0.5);
-    }
-    if let Some(_body) = section(ui, Icon::Camera, "Camera") {
-        let mut fov = camera.fov();
-        draw_projection(ui, &mut camera.projection, &mut fov, &mut camera.size);
-        camera.set_fov(fov);
+/// What the scene has without any object.
+fn draw_world(ui: &Ui, ctx: &mut EditorContext) {
+    let Scene { background, global_light, effects, .. } = &mut *ctx.scene;
+    draw_title(ui, Icon::Light, "World");
+    if let Some(_body) = section(ui, Icon::Texture, "Background") {
         draw_background(ui, background);
-        widgets::layers(ui, "Layers", &mut camera.output.layers);
-        widgets::checkbox(ui, "Free Fly", &mut camera.enabled);
-        widgets::help(
-            ui,
-            "W A S D and the mouse move it while playing. Turn it off when a script moves it.",
-        );
-        widgets::float(ui, "Speed", &mut camera.speed, 0.1, 100.0, 0.05);
-        widgets::float(ui, "Sensitivity", &mut camera.sensitivity, 0.01, 1.0, 0.005);
     }
-    if let Some(_body) = section(ui, Icon::Rect, "Screen") {
-        widgets::checkbox(ui, "Shown", &mut camera.shown);
-        widgets::help(ui, "Turn it off when only other cameras show on the screen");
-        if camera.shown {
-            draw_area(ui, &mut camera.output);
-        }
+    if let Some(_body) = section(ui, Icon::Light, "Global Light") {
+        widgets::color(ui, "Color", &mut global_light.color);
+        widgets::float(ui, "Intensity", &mut global_light.intensity, 0.0, 100.0, 0.01);
+        widgets::help(ui, "This light is everywhere, also in the shadows. 0 is none");
     }
     if let Some(_body) = section(ui, Icon::Render, "Effects") {
         draw_effects(ui, effects, ctx.engine.graphics.hdr);
@@ -1219,8 +1244,7 @@ impl EditorPanel for InspectorPanel {
                 let _id = ui.push_id_int(object.id() as i32);
                 self.draw_object(ui, ctx, object);
             }
-            Selection::Light => draw_light(ui, ctx),
-            Selection::Camera => draw_camera(ui, ctx),
+            Selection::World => draw_world(ui, ctx),
         }
     }
 }

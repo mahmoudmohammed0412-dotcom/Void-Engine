@@ -56,6 +56,11 @@ impl HierarchyPanel {
             ui.open_popup("create");
         }
         widgets::help(ui, "Create an object");
+        ui.same_line();
+        if ui.button(symbols::WORLD) {
+            *ctx.selection = Selection::World;
+        }
+        widgets::help(ui, "The world of this scene: sky, global light and effects");
         {
             let _fade = motion::popup(ui, "create");
             if let Some(_popup) = ui.begin_popup("create") {
@@ -352,9 +357,10 @@ pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
     if ctx.scene.get_component::<ViewCamera>(object).is_some() {
         return Icon::Camera;
     }
-    let is_lamp = ctx.scene.get_component::<Lamp>(object).is_some();
+    let lamp = ctx.scene.get_component::<Lamp>(object).map(|lamp| lamp.kind);
     match ctx.scene.get_component::<Mesh>(object).map(Mesh::source) {
-        None if is_lamp => Icon::Lamp,
+        None if lamp == Some(LampKind::Sun) => Icon::Light,
+        None if lamp.is_some() => Icon::Lamp,
         Some(MeshSource::Model { .. }) => Icon::Model,
         Some(_) => Icon::Cube,
         None => Icon::Empty,
@@ -376,31 +382,6 @@ impl EditorPanel for HierarchyPanel {
         if let Some(_window) = ui.window(icons::title(symbols::HIERARCHY, "Hierarchy")).begin() {
             self.draw_toolbar(ui, ctx);
             let _rows = row_style(ui);
-            let padding = unsafe { ui.style() }.frame_padding[1];
-            for (name, icon, selection) in [
-                ("Main Camera", Icon::Camera, Selection::Camera),
-                ("Scene Light", Icon::Light, Selection::Light),
-            ] {
-                let start = ui.cursor_screen_pos();
-                let size = [ui.content_region_avail()[0], ui.frame_height()];
-                let hover = motion::id(name);
-                widgets::row_back(ui, hover, *ctx.selection == selection, size[1]);
-                if ui.invisible_button(name, size) {
-                    *ctx.selection = selection;
-                }
-                motion::track(ui, hover, ui.is_item_hovered());
-                // in line with the objects below
-                let x = start[0] + ui.current_font_size() + px(8.0);
-                icons::draw_at(ui, icon, x, 1.0);
-                let space = ui.calc_text_size(icons::label_space(ui))[0];
-                let place = [x + space, start[1] + padding];
-                let color = ui.style_color(StyleColor::Text);
-                ui.get_window_draw_list().add_text(place, color, name);
-            }
-            ui.dummy([0.0, px(3.0)]);
-            ui.separator();
-            ui.dummy([0.0, px(3.0)]);
-
             if self.search.is_empty() {
                 let roots: Vec<_> = ctx
                     .scene

@@ -8,7 +8,7 @@ use crate::ecs::{EngineObject, Scene};
 use crate::geometry::Primitive;
 use crate::lamp::Lamp;
 use crate::lua::api::Kind;
-use crate::physics::{Collider, Rigidbody};
+use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::scripting::FileScripts;
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
@@ -71,6 +71,14 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
             };
             scene.add_component(object, collider);
         }
+        Kind::Rigidbody2D => scene.add_component(object, Rigidbody2D::default()),
+        Kind::Collider2D => {
+            let collider = match scene.get_component::<SpriteRender>(object) {
+                Some(sprite) => Collider2D::fit_bounds(sprite.bounds()),
+                None => Collider2D::default(),
+            };
+            scene.add_component(object, collider);
+        }
         Kind::RectTransform => scene.add_component(object, RectTransform::default()),
         Kind::UiText => scene.add_component(object, UiText::default()),
         Kind::UiImage => scene.add_component(object, UiImage::default()),
@@ -97,6 +105,8 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         Portal,
         Rigidbody,
         Collider,
+        Rigidbody2D,
+        Collider2D,
         RectTransform,
         UiText,
         UiImage,

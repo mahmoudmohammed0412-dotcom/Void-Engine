@@ -11,7 +11,7 @@ use crate::core::{KeyCode, MouseCode};
 use crate::ecs::{Background, EngineObject};
 use crate::log::{self, Level, Place};
 use crate::lua::api::{Kind, Part, Prop, look};
-use crate::physics::Rigidbody;
+use crate::physics::{Rigidbody, Rigidbody2D};
 use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer};
 
 /// The same as in `library/Engine.cs`.
@@ -85,6 +85,7 @@ functions!(
     Quit,
     SetBackground,
     Raycast,
+    Raycast2D,
     Key,
     AnyKey,
     MouseButton,
@@ -251,6 +252,13 @@ impl Arguments<'_> {
         }
     }
 
+    fn vec2(&self, index: usize) -> Result<Vec2> {
+        match self.get(index) {
+            Prop::Vector(vector) => vector.as_vec2().ok_or("a Vector2 is needed".into()),
+            _ => Err("a Vector2 is needed".into()),
+        }
+    }
+
     fn number(&self, index: usize) -> f64 {
         self.0.get(index).map_or(0.0, |value| value.number)
     }
@@ -286,14 +294,31 @@ fn part_of(ctx: &mut ScriptContext, name: &str, object: &Prop) -> Result<Part> {
         _ => match name {
             "camera" => Ok(Part::Camera),
             "light" => Ok(Part::Light),
+            "global_light" => Ok(Part::GlobalLight),
             "effects" => Ok(Part::Effects),
             "graphics" => Ok(Part::Graphics),
+            "physics2d" => Ok(Part::Physics2D),
             _ => Ok(Part::Physics),
         },
     }
 }
 
-fn push(ctx: &mut ScriptContext, object: EngineObject, how: &str, force: Vec3) -> Result<()> {
+/// A force with three numbers is for a Rigidbody, the others are for a Rigidbody2D.
+fn push(ctx: &mut ScriptContext, object: EngineObject, how: &str, force: Prop) -> Result<()> {
+    let vector = if let Prop::Vector(vector) = &force { Some(vector) } else { None };
+    let Some(force) = vector.and_then(|vector| vector.as_vec3()) else {
+        let body = ctx.scene.get_component_mut::<Rigidbody2D>(object);
+        let body = body.ok_or("the object has no Rigidbody2D any more")?;
+        let turn = force.number().unwrap_or_default() as f32;
+        let force = vector.and_then(|vector| vector.as_vec2()).unwrap_or_default();
+        match how {
+            "force" => body.add_force(force),
+            "impulse" => body.add_impulse(force),
+            "torque" => body.add_torque(turn),
+            _ => body.add_torque_impulse(turn),
+        }
+        return Ok(());
+    };
     let body = ctx.scene.get_component_mut::<Rigidbody>(object);
     let body = body.ok_or("the object has no Rigidbody any more")?;
     match how {
@@ -348,6 +373,22 @@ fn raycast(arguments: &Arguments) -> Result<Answer> {
     let distance = arguments.number(2) as f32;
     let ignore = arguments.object(3).ok();
     let hit = with(|ctx| ctx.scene.physics.raycast(origin, direction, distance, ignore))?;
+    Ok(match hit {
+        Some(hit) => Answer::Many([
+            Prop::Object(hit.object),
+            Prop::Vector(hit.point.into()),
+            Prop::Vector(hit.normal.into()),
+            Prop::Number(hit.distance.into()),
+        ]),
+        None => Prop::Nil.into(),
+    })
+}
+
+fn raycast_2d(arguments: &Arguments) -> Result<Answer> {
+    let (origin, direction) = (arguments.vec2(0)?, arguments.vec2(1)?);
+    let distance = arguments.number(2) as f32;
+    let ignore = arguments.object(3).ok();
+    let hit = with(|ctx| ctx.scene.physics_2d.raycast(origin, direction, distance, ignore))?;
     Ok(match hit {
         Some(hit) => Answer::Many([
             Prop::Object(hit.object),
@@ -418,7 +459,7 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
         Function::IsEnabled => is_enabled(object()?, &text(1)?).map(yes),
         Function::SetEnabled => set_enabled(object()?, &text(1)?, is_true(2)).map(done),
         Function::Push => {
-            let (object, how, force) = (object()?, text(1)?, arguments.vec3(2)?);
+            let (object, how, force) = (object()?, text(1)?, arguments.get(2));
             with_object(object, |ctx| push(ctx, object, &how, force)).map(done)
         }
         Function::LookAt => {
@@ -521,6 +562,7 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
             with(|ctx| ctx.scene.background = background).map(done)
         }
         Function::Raycast => raycast(arguments),
+        Function::Raycast2D => raycast_2d(arguments),
 
         Function::Key => {
             let code = number(1) as i32;

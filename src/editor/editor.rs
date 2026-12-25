@@ -19,6 +19,7 @@ use super::hierarchy_panel::HierarchyPanel;
 use super::history::History;
 use super::inspector_panel::InspectorPanel;
 use super::lua_files::create_lua;
+use super::physics_2d::convert_sprites;
 use super::profiler_panel::ProfilerPanel;
 use super::project::{project_folder, source_folder};
 use super::project_panel::{Files, ProjectPanel};
@@ -116,6 +117,7 @@ pub struct Editor {
 impl Editor {
     pub fn new(mut scene: Scene) -> Self {
         scene.set_playing(false);
+        scene.make_main_objects();
         enable_depth_test();
         let assets = AssetLibrary::new();
         let csharp_compiler = CSharpCompiler::start(&assets.path_of(""));
@@ -929,15 +931,8 @@ impl Editor {
                     return;
                 }
             },
-            Next::NewScene2d => (self.capture().without_objects().into_2d(), None, None),
-            _ => {
-                let old = self.capture().without_objects();
-                if old.is_2d() {
-                    (old.into_3d(), None, None)
-                } else {
-                    (old, Some(self.camera.scene_view()), None)
-                }
-            }
+            Next::NewScene2d => (SceneData::new_2d(), None, None),
+            _ => (SceneData::new_3d(), None, None),
         };
         self.before_play = None;
         self.scene.set_playing(false);
@@ -1058,6 +1053,15 @@ impl Editor {
             ui.separator();
             if ui.menu_item_config("Align Camera With View").shortcut("Ctrl+Shift+F").build() {
                 self.context(ctx, requests).align_camera_with_view();
+            }
+            if ui.menu_item("Convert Sprites To 2D Physics") {
+                let text = match convert_sprites(&mut self.scene) {
+                    0 => "No sprite has 3D physics".to_string(),
+                    count => format!(
+                        "{count} sprites have 2D physics now. They do not touch 3D objects any more"
+                    ),
+                };
+                requests.push(Request::Message(text));
             }
         }
         // the name of the scene is in the middle, as in the title of a window

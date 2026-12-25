@@ -7,7 +7,7 @@
 | **Inspector** | The components of the selected object, with all their values |
 | **Scene** | Your world, with its own camera. Click objects to select them |
 | **Game** | What the player sees |
-| **Hierarchy** | All objects. Drag one on another to make it a child |
+| **Hierarchy** | All objects, also the cameras and lights. Drag one on another to make it a child. The globe button shows the **World** |
 | **Project** | The files in `Assits`. Right click to create, rename and delete |
 | **Console** | Messages of scripts and errors. A click opens the line |
 | **Profiler** | Where the time of a frame goes |
@@ -27,7 +27,7 @@ Drag the tab of a panel to move it. The editor remembers the places.
 | 2 | 2D view in the Scene |
 | F | Look at the selected object |
 | Ctrl+D, F2, Del | Duplicate, rename, delete |
-| Ctrl+Shift+F | Put the camera of the game where you look from |
+| Ctrl+Shift+F | Put the selected camera, or the main one, where you look from |
 
 ## Moving in the Scene
 
@@ -51,6 +51,16 @@ In the 2D view the right button slides too.
   on them.
 
 ![Lamps with their range in the Scene](images/lamps.png)
+
+## Cameras, lights and the world
+
+- **GameObject > Camera** adds a camera. The first one is the main camera and fills the screen. A scene
+  can have many, or none.
+- **GameObject > Light > Directional Light** is the sun. It shines where it looks. Only one works at a
+  time.
+- The globe button in the Hierarchy shows the **World**: the background, the **Global Light** that is
+  everywhere, and the effects.
+- Scenes of older versions open with their camera and light as objects, and look the same.
 
 ## Shaders
 

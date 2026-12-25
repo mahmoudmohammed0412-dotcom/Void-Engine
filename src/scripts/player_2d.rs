@@ -1,8 +1,8 @@
-use glam::Vec3;
+use glam::Vec2;
 
 use VOID::component::{Behaviour, ScriptContext};
 use VOID::core::KeyCode;
-use VOID::physics::Rigidbody;
+use VOID::physics::Rigidbody2D;
 use VOID::sprite::SpriteRender;
 
 /// From the middle of the player to its feet, and a little more.
@@ -36,7 +36,7 @@ impl Behaviour for Player2d {
         {
             sprite.flip_x = left;
         }
-        if let Some(body) = ctx.get_component_mut::<Rigidbody>() {
+        if let Some(body) = ctx.get_component_mut::<Rigidbody2D>() {
             body.velocity.x = (f32::from(right) - f32::from(left)) * self.speed;
             if jumps {
                 body.velocity.y = self.jump;
@@ -53,11 +53,11 @@ impl Behaviour for Player2d {
 
 impl Player2d {
     fn is_on_ground(&self, ctx: &ScriptContext) -> bool {
-        let position = ctx.scene.transform(ctx.object).world_matrix().w_axis.truncate();
+        let position = ctx.scene.transform(ctx.object).world_matrix().w_axis.truncate().truncate();
         FEET.into_iter().any(|x| {
-            let from = position + Vec3::X * x;
-            let down = Vec3::NEG_Y;
-            ctx.scene.physics.raycast(from, down, GROUND_DISTANCE, Some(ctx.object)).is_some()
+            let from = position + Vec2::X * x;
+            let down = Vec2::NEG_Y;
+            ctx.scene.physics_2d.raycast(from, down, GROUND_DISTANCE, Some(ctx.object)).is_some()
         })
     }
 }

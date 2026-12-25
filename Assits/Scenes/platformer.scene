@@ -1,48 +1,27 @@
 {
-  "version": 7,
-  "view": null,
+  "version": 13,
+  "view": {
+    "position": [
+      0.0,
+      1.0,
+      500.0
+    ],
+    "rotation": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "distance": 9.282962,
+    "flat": true
+  },
   "scene": {
-    "camera": {
-      "position": [
-        0.0,
-        1.0,
-        10.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "projection": "Orthographic",
-      "size": 5.0,
-      "fov": 70.0,
-      "speed": 5.0,
-      "sensitivity": 0.1,
-      "enabled": false
-    },
-    "light": {
-      "position": [
-        0.0,
-        5.0,
-        3.0
-      ],
-      "rotation": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "scale": [
-        1.0,
-        1.0,
-        1.0
-      ],
+    "global_light": {
       "color": [
         1.0,
         1.0,
         1.0
       ],
-      "intensity": 5.0,
-      "enabled": true
+      "intensity": 0.0
     },
     "background": {
       "Color": [
@@ -51,10 +30,140 @@
         0.47
       ]
     },
+    "effects": {
+      "exposure": 1.0,
+      "glow": 0.5,
+      "glow_threshold": 1.0,
+      "soft_highlights": false
+    },
     "objects": [
+      {
+        "name": "Main Camera",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          1.0,
+          10.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "camera": {
+          "active": true,
+          "value": {
+            "projection": "Orthographic",
+            "fov": 70.0,
+            "size": 5.0,
+            "output": {
+              "area_position": [
+                0.0,
+                0.0
+              ],
+              "area_size": [
+                1.0,
+                1.0
+              ],
+              "order": 0,
+              "layers": 65535,
+              "show_ui": true,
+              "ui_scale": 1.0
+            },
+            "target": "Screen",
+            "texture": "View",
+            "texture_width": 1024,
+            "texture_height": 576,
+            "main": true,
+            "fly": false,
+            "speed": 5.0,
+            "sensitivity": 0.1
+          }
+        },
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Scene Light",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          5.0,
+          3.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": {
+          "active": true,
+          "value": {
+            "kind": "Sun",
+            "color": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "intensity": 5.0,
+            "range": 10.0,
+            "angle": 50.0,
+            "softness": 0.3,
+            "shadow_strength": 0.8,
+            "from_position": true
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
       {
         "name": "Ground",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           4.0,
@@ -73,6 +182,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -97,34 +207,45 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
+        "lua": [],
         "rigidbody": null,
-        "collider": {
+        "collider": null,
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   30.0,
-                  2.0,
-                  1.0
+                  2.0
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Platform",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           4.0,
@@ -143,6 +264,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -167,34 +289,45 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
+        "lua": [],
         "rigidbody": null,
-        "collider": {
+        "collider": null,
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   3.0,
-                  0.4,
-                  1.0
+                  0.4
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Platform (1)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           8.0,
@@ -213,6 +346,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -237,34 +371,45 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
+        "lua": [],
         "rigidbody": null,
-        "collider": {
+        "collider": null,
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   3.0,
-                  0.4,
-                  1.0
+                  0.4
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Platform (2)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           12.5,
@@ -283,6 +428,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -307,34 +453,45 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
+        "lua": [],
         "rigidbody": null,
-        "collider": {
+        "collider": null,
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   4.0,
-                  0.4,
-                  1.0
+                  0.4
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Ramp",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           -5.0,
@@ -353,6 +510,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -377,34 +535,45 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
+        "lua": [],
         "rigidbody": null,
-        "collider": {
+        "collider": null,
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   5.0,
-                  0.4,
-                  1.0
+                  0.4
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           11.0,
@@ -423,6 +592,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -447,64 +617,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (1)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           11.95,
@@ -523,6 +695,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -547,67 +720,69 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (2)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
-          12.899999999999999,
+          12.9,
           0.45,
           0.0
         ],
@@ -623,6 +798,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -647,67 +823,69 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (3)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
-          13.850000000000001,
+          13.85,
           0.45,
           0.0
         ],
@@ -723,6 +901,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -747,64 +926,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (4)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           11.475,
@@ -823,6 +1004,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -847,64 +1029,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (5)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           12.425,
@@ -923,6 +1107,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -947,64 +1132,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (6)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           13.375,
@@ -1023,6 +1210,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -1047,64 +1235,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (7)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           11.95,
@@ -1123,6 +1313,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -1147,67 +1338,69 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (8)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
-          12.899999999999999,
+          12.9,
           2.25,
           0.0
         ],
@@ -1223,6 +1416,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -1247,68 +1441,70 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Crate (9)",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           12.425,
-          3.1500000000000004,
+          3.15,
           0.0
         ],
         "rotation": [
@@ -1323,6 +1519,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -1347,64 +1544,66 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 0.5,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
-            ],
-            "freeze_rotation": [
-              true,
-              true,
               false
             ],
+            "freeze_rotation": false,
             "velocity": [
-              0.0,
               0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
                   0.88,
-                  0.88,
-                  1.0
+                  0.88
                 ]
               }
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.5,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       },
       {
         "name": "Player",
         "active": true,
+        "layer": 0,
         "parent": "None",
         "position": [
           0.0,
@@ -1423,6 +1622,7 @@
         ],
         "mesh": null,
         "render": null,
+        "cast_shadows": true,
         "material": null,
         "sprite": {
           "active": true,
@@ -1447,58 +1647,53 @@
             "frame": 0
           }
         },
+        "lamp": null,
+        "camera": null,
+        "portal": null,
         "scripts": [
           {
             "name": "Player2d",
             "active": true,
             "fields": {
-              "speed": {
-                "Float": 6.0
-              },
               "jump": {
                 "Float": 7.0
+              },
+              "speed": {
+                "Float": 6.0
               }
             }
           }
         ],
-        "rigidbody": {
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "rigidbody_2d": {
           "active": true,
           "value": {
             "mass": 1.0,
             "drag": 0.0,
             "angular_drag": 0.05,
-            "use_gravity": true,
+            "gravity_scale": 1.0,
             "is_kinematic": false,
             "continuous": false,
             "freeze_position": [
               false,
-              false,
-              true
+              false
             ],
-            "freeze_rotation": [
-              true,
-              true,
-              true
-            ],
+            "freeze_rotation": true,
             "velocity": [
               0.0,
-              0.0,
               0.0
             ],
-            "angular_velocity": [
-              0.0,
-              0.0,
-              0.0
-            ]
+            "angular_velocity": 0.0
           }
         },
-        "collider": {
+        "collider_2d": {
           "active": true,
           "value": {
             "shape": {
               "Box": {
                 "size": [
-                  1.0,
                   1.0,
                   1.0
                 ]
@@ -1506,13 +1701,19 @@
             },
             "center": [
               0.0,
-              0.0,
               0.0
             ],
             "is_trigger": false,
+            "one_way": false,
             "friction": 0.0,
             "bounciness": 0.0
           }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
         }
       }
     ]

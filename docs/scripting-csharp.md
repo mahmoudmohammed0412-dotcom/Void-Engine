@@ -140,11 +140,13 @@ if (body.enabled)
 | `Material` | `color`, and all values of the shader with `Get("name")` and `Set("name", value)` |
 | `MeshRender` | `castShadows` |
 | `SpriteRender` | `texture`, `color`, `size`, `layer`, `flipX`, `flipY`, `pixelArt`, `columns`, `rows`, `frame` |
-| `ViewCamera` | `projection`, `fov`, `size`, `target`, `texture`, `textureWidth`, `textureHeight`, and what is in **More cameras** |
+| `ViewCamera` | `projection`, `fov`, `size`, `target`, `texture`, `textureWidth`, `textureHeight`, `main`, `fly`, `speed`, `sensitivity`, and what is in **More cameras** |
 | `Portal` | `exit`, the name of the other object |
-| `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength` |
+| `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength`, `fromPosition` |
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `continuous`, `flat`, `velocity`, `angularVelocity` |
 | `Collider` | `shape`, `center`, `isTrigger`, `friction`, `bounciness`, and `size`, `radius` or `height` |
+| `Rigidbody2D` | `mass`, `drag`, `angularDrag`, `gravityScale`, `isKinematic`, `continuous`, `freezeRotation`, `velocity`, `angularVelocity` |
+| `Collider2D` | `shape`, `center`, `isTrigger`, `oneWay`, `friction`, `bounciness`, and `size`, `radius` or `height` |
 | `RectTransform` | `anchor`, `position`, `size` |
 | `UiText` | `text`, `size`, `color`, `align`, `shadow` |
 | `UiImage` | `texture`, `color`, `fill`, `rounding` |
@@ -253,6 +255,20 @@ Physics.gravity = new Vector3(0, -3, 0);
 The last value of `Raycast` is an object that it ignores. `AddTorque` and `AddTorqueImpulse` turn
 the object.
 
+### 2D physics
+
+`Rigidbody2D` and `Collider2D` have a faster world of their own, which only knows x and y. An object
+has either these or the 3D ones, and the two kinds never touch each other. `OnCollisionEnter2D` and the
+others with `2D` work as in Unity, and so do the names without it.
+
+```csharp
+Rigidbody2D body2D = GetComponent<Rigidbody2D>();
+Vector2 place = new Vector2(transform.position.x, transform.position.y);
+bool isOnGround = Physics2D.Raycast(place, new Vector2(0, -1), out RaycastHit2D ground, 0.6f, engineObject);
+if (body2D && isOnGround && Input.IsKeyPressed(KeyCode.Space))
+    body2D.AddImpulse(new Vector2(0, 6));
+```
+
 ## The scene, the camera and the light
 
 ```csharp
@@ -262,6 +278,7 @@ Camera.fov = 70;
 Camera.projection = Projection.Perspective;
 SceneLight.intensity = 0.5f;
 SceneLight.color = new Vector3(1, 0.9f, 0.7f);
+GlobalLight.intensity = 0.1f;                    // everywhere, also in the shadows
 Effects.glow = 0.8f;
 Scene.SetBackground(new Vector3(0.1f, 0.1f, 0.2f));
 Scene.SetSky();
@@ -271,12 +288,14 @@ if (Input.IsKeyPressed(KeyCode.Escape))
     Scene.Quit();
 ```
 
-`Camera` is the **Main Camera**. It also has `size`, `speed`, `sensitivity`, `enabled`, `forward`,
+`Camera` is the main camera, a normal object with a `ViewCamera` whose `main` is on. `SceneLight` is the
+sun, an object with a `Lamp` of the kind `Directional`. A change here also changes the object, and the
+other way around. `Camera` also has `size`, `speed`, `sensitivity`, `enabled`, `forward`,
 `right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold` and `softHighlights`.
 
 ### More cameras
 
-A `ViewCamera` is one more camera. It looks where its object looks. The names here also work for
+A `ViewCamera` is a camera. It looks where its object looks. The names here also work for
 `Camera`, the main one, and `Camera.shown = false` takes that one off the screen.
 
 | Name | What it is |
