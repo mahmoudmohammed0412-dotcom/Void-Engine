@@ -2,6 +2,7 @@ use imgui::{DragDropFlags, MouseButton, StyleColor, StyleStackToken, StyleVar, T
 
 use super::actions::{CameraKind, UiKind, draw_camera_menu, draw_lamp_menu};
 use super::icons::{self, Icon};
+use super::particles::draw_effects_menu;
 use super::project_panel::accept_asset;
 use super::style::{self, px};
 use super::{EditorContext, EditorPanel, Selection, motion, widgets};
@@ -13,6 +14,7 @@ use VOID::ecs::EngineObject;
 use VOID::geometry::Primitive;
 use VOID::imgui::{symbols, text_box, visual};
 use VOID::lamp::{Lamp, LampKind};
+use VOID::particle::{ParticlePreset, ParticleSystem};
 use VOID::sprite::SpriteRender;
 use VOID::ui::{RectTransform, UiButton, UiImage, UiText};
 
@@ -31,6 +33,7 @@ enum Action {
     CreateSprite(Option<String>, Option<EngineObject>),
     CreateUi(UiKind, EngineObject),
     CreateLamp(LampKind, EngineObject),
+    CreateEffect(ParticlePreset, EngineObject),
     CreateCamera(CameraKind, EngineObject),
     Rename(EngineObject),
     Duplicate(EngineObject),
@@ -267,6 +270,7 @@ impl HierarchyPanel {
             Action::Create(primitive, parent) => ctx.create_object(primitive, Some(parent)),
             Action::CreateSprite(picture, parent) => ctx.create_sprite(picture.as_deref(), parent),
             Action::CreateLamp(kind, parent) => ctx.create_lamp(kind, Some(parent)),
+            Action::CreateEffect(preset, parent) => ctx.create_effect(preset, Some(parent)),
             Action::CreateCamera(kind, parent) => ctx.create_camera(kind, Some(parent)),
             Action::CreateUi(kind, parent) => ctx.create_ui(kind, Some(parent)),
             Action::Rename(object) => {
@@ -330,6 +334,9 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, actions: &mut Vec<Action>) {
     if let Some(kind) = draw_lamp_menu(ui) {
         actions.push(Action::CreateLamp(kind, object));
     }
+    if let Some(preset) = draw_effects_menu(ui) {
+        actions.push(Action::CreateEffect(preset, object));
+    }
     if let Some(kind) = draw_camera_menu(ui) {
         actions.push(Action::CreateCamera(kind, object));
     }
@@ -361,6 +368,7 @@ pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
     match ctx.scene.get_component::<Mesh>(object).map(Mesh::source) {
         None if lamp == Some(LampKind::Sun) => Icon::Light,
         None if lamp.is_some() => Icon::Lamp,
+        None if ctx.scene.get_component::<ParticleSystem>(object).is_some() => Icon::Particles,
         Some(MeshSource::Model { .. }) => Icon::Model,
         Some(_) => Icon::Cube,
         None => Icon::Empty,

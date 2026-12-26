@@ -8,12 +8,14 @@ use super::Background;
 use super::main_objects::MainObjects;
 use super::manager::{Change, ComponentManager, EngineObject, EngineObjectManager};
 use super::systems::{
-    BehaviourSystem, PhysicsSystem, RenderSystem, SpriteSystem, SystemBase, TransformSystem,
+    BehaviourSystem, ParticleUpdates, PhysicsSystem, RenderSystem, SpriteSystem, SystemBase,
+    TransformSystem,
 };
 use crate::EngineContext;
 use crate::camera::{Camera, CameraOutput, ECamera};
 use crate::component::{Component, MeshRender, Parent, Transform};
 use crate::light::{GlobalLight, Light};
+use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, PhysicsWorld, PhysicsWorld2D, Rigidbody, Rigidbody2D};
 use crate::render::Effects;
 use crate::render::clear_color;
@@ -43,6 +45,8 @@ pub struct Scene {
     /// 0 always draws the full models.
     pub detail_error: f32,
     playing: bool,
+    /// The effect of this object starts again and again while the scene does not play.
+    pub preview: Option<EngineObject>,
     /// The buttons that were clicked in the last frame.
     clicks: Vec<EngineObject>,
     /// What the camera sees in the portals. Only while it draws.
@@ -83,12 +87,14 @@ impl Scene {
             skybox: None,
             detail_error: 1.0,
             playing: true,
+            preview: None,
             clicks: Vec::new(),
             portal_pictures: HashMap::new(),
         };
         scene.add_system(BehaviourSystem::default());
         scene.add_system(PhysicsSystem);
         scene.add_system(TransformSystem);
+        scene.add_system(ParticleUpdates);
         scene.add_system(RenderSystem::default());
         scene.add_system(SpriteSystem::default());
         scene
@@ -404,6 +410,14 @@ impl Scene {
 
     /// Scripts run only while the scene plays. They start again the next time it plays.
     pub fn set_playing(&mut self, playing: bool) {
+        if playing != self.playing {
+            let effects: Vec<_> = self.components_of::<ParticleSystem>().map(|(o, _)| o).collect();
+            for object in effects {
+                if let Some(effect) = self.get_component_mut::<ParticleSystem>(object) {
+                    effect.live = Default::default();
+                }
+            }
+        }
         self.playing = playing;
     }
 
@@ -526,7 +540,7 @@ mod tests {
 
         scene.remove_system::<Counter>();
         assert_eq!(counter(&scene), None);
-        assert_eq!(scene.systems.len(), 5);
+        assert_eq!(scene.systems.len(), 6);
     }
 
     #[test]

@@ -4,6 +4,7 @@ use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use imgui::Ui;
 
 use super::game_panel::Tab;
+use super::particles::draw_effects_menu;
 use super::script_files::structs_of;
 use super::{EditorContext, Request, Selection};
 use VOID::EngineContext;
@@ -506,6 +507,9 @@ impl EditorContext<'_> {
         }
         if let Some(kind) = draw_lamp_menu(ui) {
             self.create_lamp(kind, parent);
+        }
+        if let Some(preset) = draw_effects_menu(ui) {
+            self.create_effect(preset, parent);
         }
         if let Some(kind) = draw_camera_menu(ui) {
             self.create_camera(kind, parent);

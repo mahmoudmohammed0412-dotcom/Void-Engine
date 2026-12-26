@@ -28,6 +28,7 @@ mod icons;
 mod inspector_panel;
 mod lua_files;
 mod motion;
+mod particles;
 mod physics_2d;
 mod profiler_panel;
 mod project;

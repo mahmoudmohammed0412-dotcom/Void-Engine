@@ -397,6 +397,32 @@ function update(dt)
 end
 ```
 
+### Particles
+
+`object:get("ParticleSystem")` is an effect such as fire, smoke or rain. Add a ready one in the editor
+with **GameObject > Effects**, or in a script:
+
+```lua
+function on_collision_enter(other)
+    local boom = scene.create("Boom")
+    boom.transform.position = object.transform.position
+    local effect = boom:add("ParticleSystem")
+    effect:use_preset("Explosion")
+    effect.looping = false
+    effect.destroy_on_end = true
+end
+```
+
+- `effect:play()`, `effect:stop()`, `effect:clear()`, and `effect:emit(20)` makes 20 now.
+- `effect:use_preset(name)` changes all values: `"Simple"`, `"Fire"`, `"Smoke"`, `"Sparks"`,
+  `"Explosion"` or `"Rain"`.
+- `effect.count` and `effect.is_playing` can only be read.
+- `start_color`, `end_color` (`vec4`), `start_size` and `end_size` are the first and the last value in the
+  life of a particle. The Inspector can have more between them.
+- The other names are the ones of the [Rust guide](scripting.md#particles): `rate`, `burst`, `lifetime`,
+  `speed`, `size`, `gravity`, `shape` (`"Cone"`, `"Sphere"`, `"Circle"`, `"Box"`), `blend` (`"Normal"`,
+  `"Add"`) and so on. Only `local` has another name, `follow`, because Lua uses that word itself.
+
 ### More cameras and portals
 
 `object:add("ViewCamera")` adds a camera. It looks where the object looks. `target` is `"Screen"`
@@ -455,6 +481,7 @@ through, your script changes the position.
 | `shadow_distance` | How far from the camera there are shadows. Less makes them sharper |
 | `vsync` | True waits for the screen |
 | `fps_limit` | 0 is no limit |
+| `card` | `"Automatic"`, `"Power Saving"` or `"Fast"`, for computers with two graphics cards. Works from the next start of the game on |
 
 A button of an options menu:
 

@@ -3,6 +3,9 @@ using System;
 namespace VOID;
 
 public enum LampKind { Point, Spot, Directional }
+public enum EmitShape { Cone, Sphere, Circle, Box }
+public enum ParticleBlend { Normal, Add }
+public enum ParticlePreset { Simple, Fire, Smoke, Sparks, Explosion, Rain }
 public enum Collider2DShape { Box, Circle, Capsule, Polygon }
 public enum ColliderShape { Box, Sphere, Capsule, Mesh }
 public enum Anchor
@@ -16,6 +19,8 @@ public enum ViewTarget { Screen, Texture }
 /// <summary>Where a camera shows on the screen. Custom is any other area, and can not be set.</summary>
 public enum Layout { FullScreen, LeftHalf, RightHalf, TopHalf, BottomHalf, TopLeft, TopRight, BottomLeft, BottomRight, Corner, Custom }
 public enum Quality { Low, Medium, High }
+/// <summary>For computers with two graphics cards.</summary>
+public enum GraphicsCard { Automatic, PowerSaving, Fast }
 
 /// <summary>Something with values that have a name.</summary>
 public abstract class Part
@@ -138,6 +143,71 @@ public sealed class Lamp : Component
     public float shadowStrength { get => Get("shadow_strength"); set => Set("shadow_strength", value); }
     /// <summary>A Directional light shines from its place to the middle of the world, not where it looks.</summary>
     public bool fromPosition { get => Get("from_position"); set => Set("from_position", value); }
+}
+
+/// <summary>Throws particles, such as fire and smoke. The values with Random go from 0 to 1.</summary>
+public sealed class ParticleSystem : Component
+{
+    public bool playOnStart { get => Get("play_on_start"); set => Set("play_on_start", value); }
+    public bool looping { get => Get("looping"); set => Set("looping", value); }
+    public float duration { get => Get("duration"); set => Set("duration", value); }
+    /// <summary>New particles in a second.</summary>
+    public float rate { get => Get("rate"); set => Set("rate", value); }
+    /// <summary>How many appear at once, when it starts and in every round.</summary>
+    public int burst { get => Get("burst"); set => Set("burst", value); }
+    public int maxParticles { get => Get("max_particles"); set => Set("max_particles", value); }
+    /// <summary>Destroys the object after the last particle, for an explosion.</summary>
+    public bool destroyOnEnd { get => Get("destroy_on_end"); set => Set("destroy_on_end", value); }
+    public EmitShape shape { get => GetChoice<EmitShape>("shape"); set => Set("shape", value.ToString()); }
+    public float radius { get => Get("radius"); set => Set("radius", value); }
+    /// <summary>How wide a Cone is, in degrees.</summary>
+    public float angle { get => Get("angle"); set => Set("angle", value); }
+    public Vector3 boxSize { get => Get("box_size"); set => Set("box_size", value); }
+    /// <summary>Everything stays in a plane, for 2D.</summary>
+    public bool flat { get => Get("flat"); set => Set("flat", value); }
+    /// <summary>The particles follow the object.</summary>
+    public bool local { get => Get("follow"); set => Set("follow", value); }
+    public float lifetime { get => Get("lifetime"); set => Set("lifetime", value); }
+    public float lifetimeRandom { get => Get("lifetime_random"); set => Set("lifetime_random", value); }
+    public float speed { get => Get("speed"); set => Set("speed", value); }
+    public float speedRandom { get => Get("speed_random"); set => Set("speed_random", value); }
+    public float size { get => Get("size"); set => Set("size", value); }
+    public float sizeRandom { get => Get("size_random"); set => Set("size_random", value); }
+    /// <summary>How strong they fall. A negative one rises.</summary>
+    public float gravity { get => Get("gravity"); set => Set("gravity", value); }
+    public float drag { get => Get("drag"); set => Set("drag", value); }
+    public float spin { get => Get("spin"); set => Set("spin", value); }
+    public bool randomRotation { get => Get("random_rotation"); set => Set("random_rotation", value); }
+    public string texture { get => Get("texture"); set => Set("texture", value); }
+    public bool pixelArt { get => Get("pixel_art"); set => Set("pixel_art", value); }
+    public int columns { get => Get("columns"); set => Set("columns", value); }
+    public int rows { get => Get("rows"); set => Set("rows", value); }
+    public bool randomFrame { get => Get("random_frame"); set => Set("random_frame", value); }
+    public ParticleBlend blend { get => GetChoice<ParticleBlend>("blend"); set => Set("blend", value.ToString()); }
+    public Vector4 color { get => Get("color"); set => Set("color", value); }
+    public Vector4 startColor { get => Get("start_color"); set => Set("start_color", value); }
+    public Vector4 endColor { get => Get("end_color"); set => Set("end_color", value); }
+    public float startSize { get => Get("start_size"); set => Set("start_size", value); }
+    public float endSize { get => Get("end_size"); set => Set("end_size", value); }
+    /// <summary>More than 1 glows.</summary>
+    public float brightness { get => Get("brightness"); set => Set("brightness", value); }
+    public float stretch { get => Get("stretch"); set => Set("stretch", value); }
+    public int layer { get => Get("layer"); set => Set("layer", value); }
+    /// <summary>How many particles there are.</summary>
+    public int count => Get("count");
+    public bool isPlaying => Get("is_playing");
+
+    public void Play() => Ask("play");
+    /// <summary>No new particles. The ones that fly live to their end.</summary>
+    public void Stop() => Ask("stop");
+    public void Clear() => Ask("clear");
+    /// <summary>Throws this many at once, also while the system is stopped.</summary>
+    public void Emit(int count) => Ask("emit", count);
+    /// <summary>Changes all values to the ones of a ready effect.</summary>
+    public void UsePreset(ParticlePreset preset) => Ask("use_preset", preset.ToString());
+
+    private void Ask(string what, Value value = default) =>
+        Engine.Call(Function.Particles, engineObject, what, value);
 }
 
 /// <summary>A camera for the screen, a part of it, or a texture.</summary>

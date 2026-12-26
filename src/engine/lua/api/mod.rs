@@ -12,7 +12,7 @@ use mlua::{Lua, UserData, Value};
 use crate::ecs::EngineObject;
 
 pub(crate) use handle::Handle;
-pub(crate) use part::{Kind, Part, look};
+pub(crate) use part::{Kind, Part, ask_particles, look};
 pub(crate) use properties::Prop;
 pub(crate) use vector::Vector;
 

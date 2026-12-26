@@ -346,6 +346,15 @@ fn scripts_use_the_whole_engine() {
                     lamp.kind = LampKind.Spot; lamp.shadowStrength = 0.5f; lamp.color = new Vector3(1, 0, 0);
                     Is(lamp.kind == LampKind.Spot && lamp.shadowStrength == 0.5f);
 
+                    ParticleSystem effect = Scene.Create("effect").AddComponent<ParticleSystem>();
+                    effect.UsePreset(ParticlePreset.Explosion);
+                    Is(!effect.looping && effect.shape == EmitShape.Sphere && effect.blend == ParticleBlend.Add);
+                    effect.startColor = new Vector4(1, 0, 0, 1); effect.endSize = 3; effect.maxParticles = 9;
+                    Is(effect.startColor.x == 1 && effect.endSize == 3 && effect.maxParticles == 9);
+                    Is(effect.isPlaying && effect.count == 0);
+                    effect.Stop(); Is(!effect.isPlaying); effect.Play(); effect.Emit(5); effect.Clear();
+                    Destroy(effect.engineObject);
+
                     RustScript rust = box.GetRustScript("RustPart");
                     rust.Set("number", 7);
                     Is((int)rust.Get("number") == 7 && box.GetRustScript("No") == null);
@@ -365,6 +374,7 @@ fn scripts_use_the_whole_engine() {
                     SceneLight.intensity = 2; Effects.glow = 1; GlobalLight.intensity = 0.5f; Is(GlobalLight.intensity == 0.5f); Physics.gravity = Vector3.zero;
                     Is(SceneLight.intensity == 2 && Effects.glow == 1 && Physics.gravity == Vector3.zero);
                     Graphics.quality = Quality.Low; Graphics.fpsLimit = 60;
+                    Graphics.card = GraphicsCard.PowerSaving; Is(Graphics.card == GraphicsCard.PowerSaving);
                     Is(Graphics.fpsLimit == 60 && !Graphics.vsync | true);
                     Scene.SetBackground(new Vector3(1, 0, 0)); Scene.SetSky();
                     Is(!Input.IsKeyDown(KeyCode.W) && !Input.IsAnyKeyPressed() && !Mouse.IsButtonDown(MouseCode.Left));

@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::graphics_card::GraphicsCard;
+
 /// The options for `Graphics::anti_aliasing`. 0 is off.
 pub const SAMPLES: [u32; 4] = [0, 2, 4, 8];
 /// The options for `Graphics::texture_sharpness`. 1 is off.
@@ -66,6 +68,8 @@ pub struct Graphics {
     pub vsync: bool,
     /// 0 is no limit.
     pub fps_limit: u32,
+    /// The game uses it from its next start on. In the editor it changes only the game.
+    pub card: GraphicsCard,
 }
 
 impl Default for Graphics {
@@ -80,6 +84,7 @@ impl Default for Graphics {
             render_scale,
             vsync: true,
             fps_limit: 0,
+            card: GraphicsCard::Automatic,
         }
     }
 }
@@ -92,7 +97,7 @@ impl Graphics {
         Quality::ALL.into_iter().find(|quality| quality.values() == values)
     }
 
-    /// Leaves the shadow distance, VSync and the FPS limit as they are.
+    /// Leaves the shadow distance, VSync, the FPS limit and the card as they are.
     pub fn set_quality(&mut self, quality: Quality) {
         (self.anti_aliasing, self.texture_sharpness, self.shadows, self.hdr, self.render_scale) =
             quality.values();

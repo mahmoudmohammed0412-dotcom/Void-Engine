@@ -10,6 +10,7 @@ use VOID::component::{Material, Mesh, MeshRender, Transform};
 use VOID::ecs::EngineObject;
 use VOID::geometry::Primitive;
 use VOID::lamp::Lamp;
+use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use VOID::scene_file::{ComponentOrder, MissingScripts};
 use VOID::scripting::{FileScript, FileScripts, script_name};
@@ -36,13 +37,14 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 15] {
+fn known_types() -> [TypeId; 16] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
         TypeId::of::<Material>(),
         TypeId::of::<SpriteRender>(),
         TypeId::of::<Lamp>(),
+        TypeId::of::<ParticleSystem>(),
         TypeId::of::<ViewCamera>(),
         TypeId::of::<Portal>(),
         TypeId::of::<Collider>(),
@@ -143,6 +145,7 @@ impl Part {
             Icon::Material,
             Icon::Texture,
             Icon::Lamp,
+            Icon::Particles,
             Icon::Camera,
             Icon::Camera,
             Icon::Collider,
@@ -241,6 +244,8 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         ctx.scene.add_component(object, SpriteRender::default());
     } else if is(TypeId::of::<Lamp>()) {
         ctx.scene.add_component(object, Lamp::default());
+    } else if is(TypeId::of::<ParticleSystem>()) {
+        ctx.scene.add_component(object, ParticleSystem::default());
     } else if is(TypeId::of::<ViewCamera>()) {
         let mut camera = ViewCamera::default();
         camera.output.set_layout(Layout::Corner);
@@ -298,6 +303,7 @@ impl Addable {
             of_type("", TypeId::of::<Material>(), "Material"),
             of_type("", TypeId::of::<SpriteRender>(), "SpriteRender"),
             of_type("", TypeId::of::<Lamp>(), "Lamp"),
+            of_type("", TypeId::of::<ParticleSystem>(), "ParticleSystem"),
             of_type("", TypeId::of::<ViewCamera>(), "ViewCamera"),
             of_type("", TypeId::of::<Portal>(), "Portal"),
             of_type("", TypeId::of::<Collider>(), "Collider"),
@@ -311,7 +317,7 @@ impl Addable {
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         if is_sprite {
             // a sprite mostly wants the 2D ones
-            all[7..11].rotate_left(2);
+            all[8..12].rotate_left(2);
         }
         let (has_3d, has_2d) = (has_3d(ctx.scene, object), has_2d(ctx.scene, object));
         for addable in &mut all {

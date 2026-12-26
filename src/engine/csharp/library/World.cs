@@ -245,5 +245,7 @@ public static class Graphics
     public static float shadowDistance { get => part.Get("shadow_distance"); set => part.Set("shadow_distance", value); }
     public static float renderScale { get => part.Get("render_scale"); set => part.Set("render_scale", value); }
     public static bool hdr { get => part.Get("hdr"); set => part.Set("hdr", value); }
+    /// <summary>The game uses it from its next start on.</summary>
+    public static GraphicsCard card { get => part.GetChoice<GraphicsCard>("card"); set => part.Set("card", value.ToString()); }
     public static bool vsync { get => part.Get("vsync"); set => part.Set("vsync", value); }
 }

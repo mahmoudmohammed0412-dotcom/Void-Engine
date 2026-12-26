@@ -1,15 +1,12 @@
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use glam::{Mat4, Vec2, Vec3};
 
 use super::SpriteRender;
 use crate::EngineError;
-use crate::assets::asset_file;
-use crate::camera::CameraPictures;
 use crate::render::{VertexArray, VertexBuffer, VertexLayout};
 use crate::shader::Shader;
-use crate::texture::{FilterMode, Texture, TextureSettings, WrapMode};
+use crate::texture::{FilterMode, Texture};
 
 const VERTEX: &str = "#version 330 core
 layout(location = 0) in vec3 aPos;
@@ -52,8 +49,6 @@ pub(crate) struct SpriteBatch {
     vao: VertexArray,
     vbo: VertexBuffer,
     white: Rc<Texture>,
-    /// By file, and if its pixels are sharp. None could not be loaded.
-    textures: HashMap<(String, bool), Option<Rc<Texture>>>,
     vertices: Vec<Vertex>,
     runs: Vec<Run>,
 }
@@ -81,35 +76,14 @@ impl SpriteBatch {
             vao,
             vbo,
             white: Rc::new(Texture::from_gray(&[255], 1, 1, FilterMode::Nearest)),
-            textures: HashMap::new(),
             vertices: Vec::new(),
             runs: Vec::new(),
         })
     }
 
-    fn texture(&mut self, sprite: &SpriteRender, cameras: &CameraPictures) -> Rc<Texture> {
-        let Some(file) = &sprite.texture else { return self.white.clone() };
-        if let Some(name) = file.strip_prefix(CameraPictures::PREFIX) {
-            return cameras.picture(name);
-        }
-        let load = || {
-            let settings = if sprite.pixel_art {
-                TextureSettings::pixel_art()
-            } else {
-                // the other side of the picture must not show at the edge
-                TextureSettings { wrap: WrapMode::Clamp, ..Default::default() }
-            };
-            let settings = TextureSettings { premultiply: true, ..settings };
-            let texture = Texture::load(asset_file(file), settings, true);
-            texture.inspect_err(|e| report!(Error, "{e}")).ok().map(Rc::new)
-        };
-        let texture =
-            self.textures.entry((file.clone(), sprite.pixel_art)).or_insert_with(load).clone();
-        texture.unwrap_or_else(|| self.white.clone())
-    }
-
-    pub fn add(&mut self, sprite: &SpriteRender, matrix: &Mat4, cameras: &CameraPictures) {
-        let texture = self.texture(sprite, cameras);
+    /// `texture` is None for a plain rectangle.
+    pub fn add(&mut self, sprite: &SpriteRender, matrix: &Mat4, texture: Option<Rc<Texture>>) {
+        let texture = texture.unwrap_or_else(|| self.white.clone());
         // half a pixel, because smooth pixels are mixed with their neighbors
         let inset = if sprite.pixel_art { 0.01 } else { 0.5 };
         let inset = inset / Vec2::new(texture.width() as f32, texture.height() as f32);
@@ -118,6 +92,10 @@ impl SpriteBatch {
             Some(run) => run.sprites += 1,
             None => self.runs.push(Run { texture, sprites: 1 }),
         }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.runs.is_empty()
     }
 
     /// Draws what was added and forgets it. Returns the number of draw calls.

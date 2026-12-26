@@ -143,6 +143,7 @@ if (body.enabled)
 | `ViewCamera` | `projection`, `fov`, `size`, `target`, `texture`, `textureWidth`, `textureHeight`, `main`, `fly`, `speed`, `sensitivity`, and what is in **More cameras** |
 | `Portal` | `exit`, the name of the other object |
 | `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength`, `fromPosition` |
+| `ParticleSystem` | `Play()`, `Stop()`, `Clear()`, `Emit(20)`, `UsePreset(ParticlePreset.Fire)`, and what is in **Particles** |
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `continuous`, `flat`, `velocity`, `angularVelocity` |
 | `Collider` | `shape`, `center`, `isTrigger`, `friction`, `bounciness`, and `size`, `radius` or `height` |
 | `Rigidbody2D` | `mass`, `drag`, `angularDrag`, `gravityScale`, `isKinematic`, `continuous`, `freezeRotation`, `velocity`, `angularVelocity` |
@@ -293,6 +294,32 @@ sun, an object with a `Lamp` of the kind `Directional`. A change here also chang
 other way around. `Camera` also has `size`, `speed`, `sensitivity`, `enabled`, `forward`,
 `right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold` and `softHighlights`.
 
+### Particles
+
+A `ParticleSystem` is an effect such as fire, smoke or rain. Add a ready one in the editor with
+**GameObject > Effects**, or in a script:
+
+```csharp
+public class Bomb : Behaviour
+{
+    void OnCollisionEnter(EngineObject other)
+    {
+        EngineObject boom = Scene.Create("Boom");
+        boom.transform.position = transform.position;
+        ParticleSystem effect = boom.AddComponent<ParticleSystem>();
+        effect.UsePreset(ParticlePreset.Explosion);
+        effect.looping = false;
+        effect.destroyOnEnd = true;
+    }
+}
+```
+
+`Emit(20)` makes 20 now, also when it is stopped. `isPlaying` and `count` can only be read.
+`startColor`, `endColor`, `startSize` and `endSize` are the first and the last value in the life of a
+particle, and the Inspector can have more between them. The others are the ones of the
+[Rust guide](scripting.md#particles), written like `maxParticles`: `rate`, `burst`, `lifetime`, `speed`,
+`size`, `gravity`, `shape`, `blend`, `texture`, `brightness` and so on.
+
 ### More cameras
 
 A `ViewCamera` is a camera. It looks where its object looks. The names here also work for
@@ -353,7 +380,8 @@ public class QualityButton : Behaviour
 ```
 
 `Graphics` also has `antiAliasing`, `textureSharpness`, `shadows`, `shadowDistance`, `hdr`,
-`renderScale`, `vsync` and `fpsLimit`. A finished game remembers them.
+`renderScale`, `vsync` and `fpsLimit`. A finished game remembers them. On a computer with two graphics
+cards, `Graphics.card = GraphicsCard.Fast` works from the next start of the game on.
 
 ## The Console and errors
 

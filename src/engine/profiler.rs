@@ -11,6 +11,7 @@ pub const HISTORY: usize = 240;
 pub enum Section {
     Scripts,
     Physics,
+    Particles,
     Transforms,
     Drawing,
     /// Until the screen or the graphics card is ready for the next picture.
@@ -18,8 +19,14 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Self; 5] =
-        [Self::Scripts, Self::Physics, Self::Transforms, Self::Drawing, Self::Waiting];
+    pub const ALL: [Self; 6] = [
+        Self::Scripts,
+        Self::Physics,
+        Self::Particles,
+        Self::Transforms,
+        Self::Drawing,
+        Self::Waiting,
+    ];
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

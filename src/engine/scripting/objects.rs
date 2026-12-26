@@ -8,6 +8,7 @@ use crate::ecs::{EngineObject, Scene};
 use crate::geometry::Primitive;
 use crate::lamp::Lamp;
 use crate::lua::api::Kind;
+use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::scripting::FileScripts;
 use crate::sprite::SpriteRender;
@@ -54,6 +55,7 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
         Kind::MeshRender => scene.add_component(object, MeshRender::default()),
         Kind::SpriteRender => scene.add_component(object, SpriteRender::default()),
         Kind::Lamp => scene.add_component(object, Lamp::default()),
+        Kind::ParticleSystem => scene.add_component(object, ParticleSystem::default()),
         Kind::ViewCamera => scene.add_component(object, ViewCamera::default()),
         Kind::Portal => scene.add_component(object, Portal::default()),
         Kind::Rigidbody => {
@@ -101,6 +103,7 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         Material,
         SpriteRender,
         Lamp,
+        ParticleSystem,
         ViewCamera,
         Portal,
         Rigidbody,

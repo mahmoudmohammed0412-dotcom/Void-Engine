@@ -67,6 +67,7 @@
   "profiler": {
     "scripts": "#73D173",
     "physics": "#F59E42",
+    "particles": "#F2738C",
     "transforms": "#CC8CF2",
     "drawing": "#5C9EF2",
     "other": "#9EA3AD",

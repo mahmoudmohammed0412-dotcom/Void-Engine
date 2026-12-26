@@ -35,10 +35,13 @@ impl App for GameApp {
 }
 
 fn run() -> Result<(), EngineError> {
-    let window = GameConfig::of_this_program()?.window();
+    let config = GameConfig::of_this_program()?;
     // the folder of the program is the current one now
     log::write_to_file(Path::new(log::FILE));
-    Render::new(window, SyncMode::VsyncOn)?.run::<GameApp>()
+    if let Err(e) = config.graphics.card.suggest() {
+        log::write(Level::Warning, format!("The graphics card can not be chosen: {e}"), None);
+    }
+    Render::new(config.window(), SyncMode::VsyncOn)?.run::<GameApp>()
 }
 
 fn stop(reason: &str) {

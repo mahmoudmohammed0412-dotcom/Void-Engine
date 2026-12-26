@@ -34,6 +34,7 @@
 **Graphics** (OpenGL)
 - Materials, your own shader files, 3D models from `.fbx` and `.obj`
 - Shadows, point lamps and spotlights, HDR, glow, smooth edges
+- Particles: fire, smoke, sparks, explosions, rain and your own, with a live preview
 - Several cameras: split screen, a small map, portals and screens in the world
 - Directional light and a global light for the whole scene
 - 2D: sprites with layers, a flat camera and a 2D view in the editor
@@ -52,6 +53,7 @@
 | ![](docs/images/lamps.png)<br>Lamps and spotlights with shadows | ![](docs/images/glow.png)<br>HDR and glow |
 | ![](docs/images/water.png)<br>Water, toon and lightning shaders | ![](docs/images/portals.png)<br>Portals and a screen with its own camera |
 | ![](docs/images/split-screen.png)<br>Split screen for two players, with a map | ![](docs/images/platformer.png)<br>A 2D game |
+| ![](docs/images/particles.png)<br>Particles | |
 
 ## Start
 

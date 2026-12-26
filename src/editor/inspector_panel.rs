@@ -12,6 +12,7 @@ use super::component_header::{self, ComponentHeader};
 use super::component_list::{Addable, Part, PartKind};
 use super::hierarchy_panel::{self, accept_object};
 use super::icons::{self, Icon};
+use super::particles;
 use super::physics_2d;
 use super::project_panel::accept_asset;
 use super::script_files::find_script;
@@ -24,6 +25,7 @@ use VOID::ecs::{Background, EngineObject, Scene};
 use VOID::geometry::Primitive;
 use VOID::imgui::{symbols, text_box, visual};
 use VOID::lamp::{Lamp, LampKind};
+use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, ColliderShape, Rigidbody, Rigidbody2D};
 use VOID::reflect::FieldValue;
 use VOID::render::Effects;
@@ -98,6 +100,8 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_sprite(ui, ctx, object);
     } else if type_id == TypeId::of::<Lamp>() {
         draw_lamp(ui, ctx, object);
+    } else if type_id == TypeId::of::<ParticleSystem>() {
+        particles::draw_particle_system(ui, ctx, object);
     } else if type_id == TypeId::of::<ViewCamera>() {
         draw_view_camera(ui, ctx, object);
     } else if type_id == TypeId::of::<Portal>() {
@@ -754,7 +758,11 @@ fn draw_rect(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
 }
 
 /// A box for a picture file. Returns the new one, when it changed.
-fn draw_picture(ui: &Ui, ctx: &mut EditorContext, current: Option<&str>) -> Option<Option<String>> {
+pub(super) fn draw_picture(
+    ui: &Ui,
+    ctx: &mut EditorContext,
+    current: Option<&str>,
+) -> Option<Option<String>> {
     let mut files = ctx.assets.files_of(AssetKind::Texture);
     files.extend(camera_textures(ctx.scene));
     let options: Vec<_> = std::iter::once("None").chain(files.iter().map(String::as_str)).collect();

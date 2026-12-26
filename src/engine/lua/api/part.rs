@@ -10,6 +10,7 @@ use crate::component::{Material, Mesh, MeshRender, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
 use crate::lamp::Lamp;
 use crate::lua::lua_host::shared;
+use crate::particle::{ParticlePreset, ParticleSystem};
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
@@ -58,6 +59,7 @@ kinds!(
     Material,
     SpriteRender,
     Lamp,
+    ParticleSystem,
     ViewCamera,
     Portal,
     Rigidbody,
@@ -285,6 +287,45 @@ fn add_push<M: UserDataMethods<Part>>(methods: &mut M, name: &'static str, push:
     });
 }
 
+/// What scripts of every language ask a ParticleSystem.
+pub(crate) fn ask_particles(
+    system: &mut ParticleSystem,
+    what: &str,
+    value: Prop,
+) -> std::result::Result<(), String> {
+    match what {
+        "play" => system.play(),
+        "stop" => system.stop(),
+        "clear" => system.clear(),
+        "emit" => {
+            let count = value.number().ok_or("emit needs how many particles")?;
+            system.emit(count.max(0.0) as u32);
+        }
+        _ => {
+            let Prop::Text(name) = value else {
+                return Err("the name of a preset is needed".into());
+            };
+            let preset = ParticlePreset::find(&name).ok_or_else(|| {
+                let names = ParticlePreset::ALL.map(ParticlePreset::name).join(", ");
+                format!("there is no preset \"{name}\". There are: {names}")
+            })?;
+            *system = preset.system();
+        }
+    }
+    Ok(())
+}
+
+fn ask(lua: &Lua, part: Part, what: &str, value: Prop) -> Result<()> {
+    let Part::Component(object, Kind::ParticleSystem) = part else {
+        return Err(Error::runtime(format!("{what} needs a ParticleSystem, not {}", part.name())));
+    };
+    shared(lua).access.with(|ctx| {
+        let system = ctx.scene.get_component_mut::<ParticleSystem>(object);
+        let system = system.ok_or_else(|| Error::runtime(part.gone()))?;
+        ask_particles(system, what, value).map_err(Error::runtime)
+    })?
+}
+
 impl UserData for Part {
     fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
         // for the names that Lua can not write after a point
@@ -311,6 +352,14 @@ impl UserData for Part {
         ] {
             add_push(methods, name, push);
         }
+
+        for name in ["play", "stop", "clear"] {
+            methods.add_method(name, move |lua, this, ()| ask(lua, *this, name, Prop::Nil));
+        }
+        methods.add_method("emit", |lua, this, count: Prop| ask(lua, *this, "emit", count));
+        methods.add_method("use_preset", |lua, this, preset: Prop| {
+            ask(lua, *this, "use_preset", preset)
+        });
 
         methods.add_method("look_at", |lua, this, target: Vector| {
             let target = target.as_vec3().ok_or_else(|| Error::runtime("a vec3 is needed"))?;

@@ -10,7 +10,8 @@ use crate::component::{ScriptContext, Transform, guard};
 use crate::core::{KeyCode, MouseCode};
 use crate::ecs::{Background, EngineObject};
 use crate::log::{self, Level, Place};
-use crate::lua::api::{Kind, Part, Prop, look};
+use crate::lua::api::{Kind, Part, Prop, ask_particles, look};
+use crate::particle::ParticleSystem;
 use crate::physics::{Rigidbody, Rigidbody2D};
 use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer};
 
@@ -62,6 +63,7 @@ functions!(
     IsEnabled,
     SetEnabled,
     Push,
+    Particles,
     LookAt,
     Exists,
     GetName,
@@ -461,6 +463,15 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
         Function::Push => {
             let (object, how, force) = (object()?, text(1)?, arguments.get(2));
             with_object(object, |ctx| push(ctx, object, &how, force)).map(done)
+        }
+        Function::Particles => {
+            let (object, what, value) = (object()?, text(1)?, arguments.get(2));
+            with_object(object, |ctx| {
+                let system = ctx.scene.get_component_mut::<ParticleSystem>(object);
+                let system = system.ok_or("the object has no ParticleSystem any more")?;
+                ask_particles(system, &what, value)
+            })
+            .map(done)
         }
         Function::LookAt => {
             let (object, target) = (object()?, arguments.vec3(1)?);

@@ -7,8 +7,10 @@ use crate::camera::{CameraOutput, ECamera, Layout, Projection, ViewCamera, ViewT
 use crate::component::{Material, Mesh, MeshRender, Transform};
 use crate::ecs::EngineObject;
 use crate::graphics::{Graphics, Quality};
+use crate::graphics_card::GraphicsCard;
 use crate::lamp::{Lamp, LampKind};
 use crate::light::{GlobalLight, Light};
+use crate::particle::{EmitShape, OverLife, ParticleBlend, ParticleSystem};
 use crate::physics::{
     Collider, Collider2D, Collider2DShape, ColliderShape, PhysicsWorld, PhysicsWorld2D, Rigidbody,
     Rigidbody2D,
@@ -268,7 +270,10 @@ choice! {
     Anchor, "a place such as \"Top Left\", \"Center\" or \"Stretch\"";
     Align, "\"Left\", \"Center\" or \"Right\"";
     Quality, "\"Low\", \"Medium\" or \"High\"";
+    GraphicsCard, "\"Automatic\", \"Power Saving\" or \"Fast\"";
     LampKind, "\"Point\", \"Spot\" or \"Directional\"";
+    EmitShape, "\"Cone\", \"Sphere\", \"Circle\" or \"Box\"";
+    ParticleBlend, "\"Normal\" or \"Add\"";
     Projection, "\"Perspective\" or \"Orthographic\"";
     ViewTarget, "\"Screen\" or \"Texture\"";
     Layout, "a place such as \"Full Screen\", \"Left Half\", \"Top Right\" or \"Corner\"";
@@ -393,7 +398,92 @@ macro_rules! extra {
     };
 }
 
-properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, vsync, fps_limit } [
+/// The first or the last key of a value over the life of a particle.
+fn end_key<T: Copy>(keys: &OverLife<T>, last: bool) -> Option<T> {
+    let key = if last { keys.keys.last() } else { keys.keys.first() };
+    key.map(|key| key.value)
+}
+
+fn set_end_key<T>(keys: &mut OverLife<T>, last: bool, name: &str, value: Prop) -> Result<(), String>
+where
+    T: PropType + Copy + std::ops::Add<Output = T> + std::ops::Mul<f32, Output = T>,
+{
+    let value = T::from_prop(value).ok_or_else(|| format!("{name} must be {}", T::NEEDS))?;
+    if keys.keys.len() < 2 {
+        let old = end_key(keys, false).unwrap_or(value);
+        *keys = OverLife::line(old, old);
+    }
+    let key = if last { keys.keys.last_mut() } else { keys.keys.first_mut() };
+    if let Some(key) = key {
+        key.value = value;
+    }
+    Ok(())
+}
+
+fn particle_count(_: &mut ParticleSystem, _: Prop) -> Result<(), String> {
+    Err("it can not be changed, use emit, play, stop or clear".into())
+}
+
+properties!(ParticleSystem {
+    play_on_start,
+    looping,
+    duration,
+    rate,
+    burst,
+    max_particles,
+    destroy_on_end,
+    shape,
+    radius,
+    angle,
+    box_size,
+    flat,
+    follow: local,
+    lifetime,
+    lifetime_random,
+    speed,
+    speed_random,
+    size,
+    size_random,
+    gravity,
+    drag,
+    spin,
+    random_rotation,
+    texture,
+    pixel_art,
+    columns,
+    rows,
+    random_frame,
+    blend,
+    color,
+    brightness,
+    stretch,
+    layer,
+} [
+    extra!(
+        "start_color",
+        |this: &Self| Some(end_key(&this.colors, false).unwrap_or(Vec4::ONE)),
+        |this, value| set_end_key(&mut this.colors, false, "start_color", value)
+    ),
+    extra!(
+        "end_color",
+        |this: &Self| Some(end_key(&this.colors, true).unwrap_or(Vec4::ONE)),
+        |this, value| set_end_key(&mut this.colors, true, "end_color", value)
+    ),
+    extra!(
+        "start_size",
+        |this: &Self| Some(end_key(&this.sizes, false).unwrap_or(1.0)),
+        |this, value| set_end_key(&mut this.sizes, false, "start_size", value)
+    ),
+    extra!(
+        "end_size",
+        |this: &Self| Some(end_key(&this.sizes, true).unwrap_or(1.0)),
+        |this, value| set_end_key(&mut this.sizes, true, "end_size", value)
+    ),
+    extra!("count", |this: &Self| Some(this.count() as u32), particle_count),
+    extra!("is_playing", |this: &Self| Some(this.is_playing()), particle_count),
+]);
+
+properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, vsync, fps_limit, card } [
     extra!(
         "quality",
         |this: &Self| Some(this.quality().map_or("Custom", Quality::name).to_string()),

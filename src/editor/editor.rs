@@ -705,6 +705,7 @@ impl Editor {
 
     /// The scripts get the mouse and the keys only while the user is in the Game tab.
     fn update_scene(&mut self, ctx: &mut EngineContext) {
+        self.scene.preview = self.selection.object();
         if self.is_playing() && self.game.focused && !self.camera.is_active() {
             self.scene.update(ctx);
             return;

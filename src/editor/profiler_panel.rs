@@ -24,6 +24,7 @@ fn name_and_color(section: Section) -> (&'static str, [f32; 4]) {
     let (name, color) = match section {
         Section::Scripts => ("Scripts", colors.scripts),
         Section::Physics => ("Physics", colors.physics),
+        Section::Particles => ("Particles", colors.particles),
         Section::Transforms => ("Transforms", colors.transforms),
         Section::Drawing => ("Drawing", colors.drawing),
         Section::Waiting => ("Waiting", colors.waiting),

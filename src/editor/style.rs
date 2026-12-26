@@ -71,6 +71,7 @@ pub(super) struct SceneColors {
 pub(super) struct ProfilerColors {
     pub scripts: Color,
     pub physics: Color,
+    pub particles: Color,
     pub transforms: Color,
     pub drawing: Color,
     pub other: Color,
@@ -140,6 +141,7 @@ impl ProfilerColors {
     const DEFAULT: Self = Self {
         scripts: Color::rgb(0x73D173),
         physics: Color::rgb(0xF59E42),
+        particles: Color::rgb(0xF2738C),
         transforms: Color::rgb(0xCC8CF2),
         drawing: Color::rgb(0x5C9EF2),
         other: Color::rgb(0x9EA3AD),

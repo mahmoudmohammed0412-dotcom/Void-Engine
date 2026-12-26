@@ -9,6 +9,7 @@ use crate::component::ComponentRegistry;
 use crate::context::GameRequest;
 use crate::csharp;
 use crate::ecs::Scene;
+use crate::graphics_card::GraphicsCard;
 use crate::render::enable_depth_test;
 use crate::scene_file::SceneData;
 use crate::ui::{Layer, PlayerView, View};
@@ -29,10 +30,12 @@ pub struct Game {
 impl Game {
     pub fn new(
         ctx: &mut EngineContext,
-        config: GameConfig,
+        mut config: GameConfig,
         registry: ComponentRegistry,
     ) -> Result<Self, EngineError> {
         enable_depth_test();
+        // the player can also choose it in Windows
+        config.graphics.card = GraphicsCard::chosen();
         ctx.graphics = config.graphics.clone();
         let mut assets = AssetLibrary::new();
         assets.share_camera_pictures(&ctx.camera_pictures);
@@ -73,6 +76,11 @@ impl Game {
     pub fn save_settings(&mut self, ctx: &EngineContext) {
         if self.config.graphics == ctx.graphics {
             return;
+        }
+        if self.config.graphics.card != ctx.graphics.card
+            && let Err(e) = ctx.graphics.card.choose()
+        {
+            report!(Error, "the graphics card can not be chosen: {e}");
         }
         self.config.graphics = ctx.graphics.clone();
         if let Err(e) = self.config.save(Path::new(GameConfig::FILE)) {

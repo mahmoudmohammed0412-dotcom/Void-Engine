@@ -1,8 +1,11 @@
+use std::sync::OnceLock;
+
 use imgui::{Condition, Ui};
 
 use super::widgets;
 use VOID::EngineContext;
 use VOID::graphics::{MAX_DISTANCE, MIN_DISTANCE, Quality, SAMPLES, SHADOWS, SHARPNESS};
+use VOID::graphics_card::{GraphicsCard, current_device};
 
 const TITLE: &str = "Graphics Settings";
 const FPS_LIMITS: [u32; 7] = [0, 30, 60, 75, 120, 144, 240];
@@ -36,6 +39,39 @@ fn explain(ui: &Ui, help: &str) {
     }
 }
 
+/// The three choices, with the names of the cards on this computer.
+fn draw_card(ui: &Ui, name: &str, card: GraphicsCard) -> Option<GraphicsCard> {
+    static NAMES: OnceLock<[String; 3]> = OnceLock::new();
+    let names = NAMES.get_or_init(|| {
+        GraphicsCard::ALL.map(|card| match card.device_name() {
+            Some(device) if card != GraphicsCard::Automatic => {
+                format!("{} ({device})", card.name())
+            }
+            _ => card.name().to_string(),
+        })
+    });
+    let texts = names.each_ref().map(String::as_str);
+    let current = GraphicsCard::ALL.iter().position(|other| *other == card).unwrap_or_default();
+    widgets::combo(ui, name, texts[current], &texts).map(|index| GraphicsCard::ALL[index])
+}
+
+/// On a computer with two cards the fast one needs more power.
+fn draw_cards(ui: &Ui, engine: &mut EngineContext) {
+    if let Some(card) = draw_card(ui, "Game Card", engine.graphics.card) {
+        engine.graphics.card = card;
+    }
+    explain(ui, "The graphics card of the finished game. A player can change it in Windows");
+    if let Some(card) = draw_card(ui, "Editor Card", GraphicsCard::chosen())
+        && let Err(e) = card.choose()
+    {
+        report!(Error, "the graphics card can not be chosen: {e}");
+    }
+    explain(
+        ui,
+        "The graphics card of the editor on this computer, for all projects.\nIt changes when you open the editor again",
+    );
+}
+
 /// The settings of the game. The Scene and the Game tab show a change at once.
 pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing: bool) {
     let [width, height] = ui.io().display_size;
@@ -44,7 +80,7 @@ pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing
         .opened(open)
         .position([width / 2.0, height / 2.0], Condition::FirstUseEver)
         .position_pivot([0.5, 0.5])
-        .size([360.0, 365.0], Condition::FirstUseEver)
+        .size([430.0, 455.0], Condition::FirstUseEver)
         .collapsible(false)
         .begin();
     let Some(_window) = window else { return };
@@ -85,8 +121,11 @@ pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing
     numbers(ui, "FPS Limit", &mut graphics.fps_limit, &FPS_LIMITS, 0, "", help);
     ui.separator();
 
+    draw_cards(ui, engine);
+    ui.separator();
+
     let gpu = engine.profiler.average(FRAMES).gpu.as_secs_f32() * 1000.0;
-    ui.text_disabled(format!("The graphics card needs {gpu:.1} ms for a frame"));
+    ui.text_disabled(format!("{} needs {gpu:.1} ms for a frame", current_device()));
     ui.text_disabled(if playing {
         "Changes are lost when you stop the game"
     } else {

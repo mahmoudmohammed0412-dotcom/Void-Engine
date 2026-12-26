@@ -7,6 +7,7 @@ use crate::EngineContext;
 use crate::component::{Behaviour, Component, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
 use crate::log::{self, Level, Message};
+use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
 use crate::scripting::*;
@@ -344,6 +345,35 @@ fn scripts_change_the_scene_while_they_run() {
 }
 
 #[test]
+fn scripts_control_particles() {
+    let mut rig = Rig::new("particles");
+    rig.write(
+        "Boom",
+        "function start()\n\
+           local effect = object:add('ParticleSystem')\n\
+           effect:use_preset('explosion')\n\
+           assert(not effect.looping and effect.shape == 'Sphere' and effect.is_playing)\n\
+           effect.start_color = vec4(0, 1, 0, 1)\n\
+           effect.end_color = vec4(0, 0, 1, 0)\n\
+           assert(effect.start_color.y == 1 and effect.end_color.z == 1)\n\
+           assert(not pcall(function() effect.count = 5 end))\n\
+           assert(not pcall(function() effect:use_preset('nothing') end))\n\
+           assert(not pcall(function() object.transform:play() end))\n\
+           effect.burst = 0\n\
+           effect.follow = true\n\
+           effect:emit(12)\n\
+           effect:stop()\n\
+         end",
+    );
+    let object = rig.object("bomb", &["Boom"]);
+    rig.update();
+    rig.update();
+    assert!(rig.is_active(object, 0), "{:?}", rig.messages("Boom of bomb stopped"));
+    let effect = rig.scene.get_component::<ParticleSystem>(object).unwrap();
+    assert_eq!((effect.count(), effect.is_playing()), (12, false));
+}
+
+#[test]
 fn a_script_can_destroy_itself() {
     let mut rig = Rig::new("destroy");
     rig.write("Gone", "function start() object:destroy() end\nfunction update(dt) error('no') end");
@@ -442,7 +472,7 @@ fn scripts_change_the_graphics_settings() {
     let mut rig = Rig::new("graphics");
     let code = "text = \"\"\nfunction start()\n  graphics.quality = \"low\"\n  \
         text = graphics.quality\n  graphics.anti_aliasing = 8\n  graphics.fps_limit = 60\n  \
-        graphics.shadows = 4096\n  light.shadow_strength = 0.5\n  \
+        graphics.shadows = 4096\n  graphics.card = \"fast\"\n  light.shadow_strength = 0.5\n  \
         effects.glow = 2\n  effects.soft_highlights = false\n  \
         text = text .. graphics.quality\nend";
     rig.write("Options", code);
@@ -451,6 +481,7 @@ fn scripts_change_the_graphics_settings() {
     assert_eq!(rig.field(object, "text"), FieldValue::Text("LowCustom".into()));
     let graphics = &rig.ctx.graphics;
     assert_eq!((graphics.anti_aliasing, graphics.fps_limit), (8, 60));
+    assert_eq!(graphics.card, crate::graphics_card::GraphicsCard::Fast);
     assert_eq!((graphics.render_scale, graphics.shadows), (0.75, 4096));
     assert_eq!(rig.scene.light.shadow_strength, 0.5);
     assert_eq!((rig.scene.effects.glow, rig.scene.effects.soft_highlights), (2.0, false));

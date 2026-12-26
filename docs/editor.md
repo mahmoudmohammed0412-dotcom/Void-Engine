@@ -62,6 +62,21 @@ In the 2D view the right button slides too.
   everywhere, and the effects.
 - Scenes of older versions open with their camera and light as objects, and look the same.
 
+## Particles
+
+**GameObject > Effects** has fire, smoke, sparks, an explosion and rain, and an empty **Particle
+System** to start your own. They play in the Scene without Play, and one that ends starts again while
+it is selected.
+
+- **Restart** and **Stop** only try it out. **Preset** changes all values to the ones of a ready effect.
+- The field with **±** next to a number is how much it differs from particle to particle.
+- **Color over the life** and **Size over the life** have a line for each step. Drag the percent to move
+  it in time, and **Add** makes one in the largest gap.
+- **Blend**: Add for light such as fire, Normal for smoke. **Brightness** above 1 glows.
+- Turn on **Flat** for 2D. In the 2D view, new effects already have it.
+
+![Fire, smoke, sparks, an explosion and rain](images/particles.png)
+
 ## Shaders
 
 **Create > Shader** in the Project panel makes a `.shader` file. Its uniforms show as fields in the
@@ -74,5 +89,9 @@ Console shows the line.
 
 - **Edit > Graphics Settings** has smooth edges, sharp textures, shadows, HDR, render scale and the frame
   limit. Finished games use the same settings, and scripts can change them.
+- On a computer with two graphics cards, such as many laptops, choose one there. **Game Card** is for the
+  finished game, and **Editor Card** for the editor, from the next time you open it. Below them is the
+  card that draws now. It is the same choice as in the graphics settings of Windows, and what a player
+  chose there for your game stays.
 - **Edit > Edit Style** opens `style.json`: the colors and sizes of the editor. They change when you save
   the file.

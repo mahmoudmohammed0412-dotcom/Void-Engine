@@ -84,7 +84,7 @@ fn number_format(value: f32) -> &'static str {
 }
 
 /// A number that changes when it is dragged. Ctrl+click to type.
-fn drag(ui: &Ui, id: &str, value: &mut f32, min: f32, max: f32, speed: f32) -> bool {
+pub(super) fn drag(ui: &Ui, id: &str, value: &mut f32, min: f32, max: f32, speed: f32) -> bool {
     let before = *value;
     let changed = Drag::new(id)
         .range(min, max)
@@ -202,11 +202,17 @@ pub(super) fn axes(ui: &Ui, name: &str, value: &mut [bool; 3]) {
     }
 }
 
+const SOLID: ColorEditFlags = ColorEditFlags::ALPHA_PREVIEW_HALF.union(ColorEditFlags::ALPHA_BAR);
+
 /// The whole field has the color. A click opens the picker.
 fn color_field(ui: &Ui, name: &str, value: &mut [f32; 4], flags: ColorEditFlags) -> bool {
     let _id = ui.push_id(name);
     label(ui, name);
-    let size = [ui.content_region_avail()[0], ui.frame_height()];
+    color_button(ui, value, flags, ui.content_region_avail()[0])
+}
+
+fn color_button(ui: &Ui, value: &mut [f32; 4], flags: ColorEditFlags, width: f32) -> bool {
+    let size = [width, ui.frame_height()];
     let button =
         ui.color_button_config("##color", *value).flags(flags | ColorEditFlags::NO_TOOLTIP);
     if button.size(size).build() {
@@ -229,11 +235,18 @@ pub(super) fn color(ui: &Ui, name: &str, value: &mut Vec3) -> bool {
     changed
 }
 
+/// Without a name, as wide as the next item is. Also has how solid the color is.
+pub(super) fn color_box(ui: &Ui, value: &mut Vec4) {
+    let mut color = value.to_array();
+    if color_button(ui, &mut color, SOLID, ui.calc_item_width()) {
+        *value = color.into();
+    }
+}
+
 /// Also has how solid the color is.
 pub(super) fn color4(ui: &Ui, name: &str, value: &mut Vec4) -> bool {
     let mut color = value.to_array();
-    let flags = ColorEditFlags::ALPHA_PREVIEW_HALF | ColorEditFlags::ALPHA_BAR;
-    let changed = color_field(ui, name, &mut color, flags);
+    let changed = color_field(ui, name, &mut color, SOLID);
     if changed {
         *value = color.into();
     }

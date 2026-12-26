@@ -1,0 +1,1035 @@
+{
+  "version": 14,
+  "view": {
+    "position": [
+      2.0,
+      5.1676874,
+      7.8811827
+    ],
+    "rotation": [
+      14.0,
+      0.0,
+      0.0
+    ],
+    "distance": 6.0,
+    "flat": false
+  },
+  "scene": {
+    "global_light": {
+      "color": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "intensity": 0.0
+    },
+    "background": {
+      "Color": [
+        0.02,
+        0.02,
+        0.05
+      ]
+    },
+    "effects": {
+      "exposure": 1.0,
+      "glow": 0.5,
+      "glow_threshold": 1.0,
+      "soft_highlights": true
+    },
+    "objects": [
+      {
+        "name": "Main Camera",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          3.2,
+          4.0
+        ],
+        "rotation": [
+          -14.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "camera": {
+          "active": true,
+          "value": {
+            "projection": "Perspective",
+            "fov": 70.0,
+            "size": 5.0,
+            "output": {
+              "area_position": [
+                0.0,
+                0.0
+              ],
+              "area_size": [
+                1.0,
+                1.0
+              ],
+              "order": 0,
+              "layers": 65535,
+              "show_ui": true,
+              "ui_scale": 1.0
+            },
+            "target": "Screen",
+            "texture": "View",
+            "texture_width": 1024,
+            "texture_height": 576,
+            "main": true,
+            "fly": true,
+            "speed": 5.0,
+            "sensitivity": 0.1
+          }
+        },
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Scene Light",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          6.0,
+          14.0,
+          12.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": {
+          "active": true,
+          "value": {
+            "kind": "Sun",
+            "color": [
+              0.2,
+              0.2,
+              0.3
+            ],
+            "intensity": 0.3,
+            "range": 10.0,
+            "angle": 50.0,
+            "softness": 0.3,
+            "shadow_strength": 0.8,
+            "from_position": true
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Ground",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 60.0,
+              "segments": 1
+            }
+          }
+        },
+        "render": true,
+        "cast_shadows": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "ambientColor": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.1
+              ]
+            },
+            "color": {
+              "Vec3": [
+                0.4,
+                0.4,
+                0.4
+              ]
+            },
+            "hasColor": {
+              "Bool": false
+            },
+            "hasLight": {
+              "Bool": true
+            },
+            "hasTexture": {
+              "Bool": false
+            },
+            "isDirectional": {
+              "Bool": true
+            }
+          }
+        },
+        "sprite": null,
+        "lamp": null,
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": {
+          "active": true,
+          "value": {
+            "shape": {
+              "Box": {
+                "size": [
+                  60.0,
+                  0.2,
+                  60.0
+                ]
+              }
+            },
+            "center": [
+              0.0,
+              -0.1,
+              0.0
+            ],
+            "is_trigger": false,
+            "friction": 0.5,
+            "bounciness": 0.0
+          }
+        },
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Wall",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          2.0,
+          -9.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          16.0,
+          4.0,
+          0.4
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "cast_shadows": true,
+        "material": {
+          "shader": "Lit",
+          "uniforms": {
+            "alphaCutoff": {
+              "Float": 0.0
+            },
+            "ambientColor": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.1
+              ]
+            },
+            "baseColor": {
+              "Vec3": [
+                0.7,
+                0.7,
+                0.72
+              ]
+            },
+            "emission": {
+              "Vec3": [
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "emissionStrength": {
+              "Float": 1.0
+            },
+            "hasBaseMap": {
+              "Bool": false
+            },
+            "hasColor": {
+              "Bool": false
+            },
+            "hasEmissionMap": {
+              "Bool": false
+            },
+            "hasMetallicMap": {
+              "Bool": false
+            },
+            "hasNormalMap": {
+              "Bool": false
+            },
+            "hasRoughnessMap": {
+              "Bool": false
+            },
+            "isDirectional": {
+              "Bool": true
+            },
+            "metallic": {
+              "Float": 0.0
+            },
+            "normalStrength": {
+              "Float": 1.0
+            },
+            "roughness": {
+              "Float": 0.7
+            }
+          }
+        },
+        "sprite": null,
+        "lamp": null,
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Fire",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          -4.0,
+          0.1,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "particles": {
+          "active": true,
+          "value": {
+            "play_on_start": true,
+            "looping": true,
+            "duration": 5.0,
+            "rate": 60.0,
+            "burst": 0,
+            "max_particles": 1000,
+            "destroy_on_end": false,
+            "shape": "Cone",
+            "radius": 0.25,
+            "angle": 20.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "flat": false,
+            "local": false,
+            "lifetime": 1.0,
+            "lifetime_random": 0.3,
+            "speed": 1.6,
+            "speed_random": 0.3,
+            "size": 0.6,
+            "size_random": 0.3,
+            "gravity": 0.0,
+            "drag": 0.0,
+            "spin": 0.0,
+            "random_rotation": false,
+            "texture": null,
+            "pixel_art": false,
+            "columns": 1,
+            "rows": 1,
+            "random_frame": false,
+            "blend": "Add",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "colors": [
+              {
+                "time": 0.0,
+                "value": [
+                  1.0,
+                  0.75,
+                  0.3,
+                  0.0
+                ]
+              },
+              {
+                "time": 0.15,
+                "value": [
+                  1.0,
+                  0.6,
+                  0.14,
+                  0.5
+                ]
+              },
+              {
+                "time": 0.6,
+                "value": [
+                  1.0,
+                  0.28,
+                  0.04,
+                  0.35
+                ]
+              },
+              {
+                "time": 1.0,
+                "value": [
+                  0.3,
+                  0.04,
+                  0.02,
+                  0.0
+                ]
+              }
+            ],
+            "sizes": [
+              {
+                "time": 0.0,
+                "value": 0.6
+              },
+              {
+                "time": 0.3,
+                "value": 1.0
+              },
+              {
+                "time": 1.0,
+                "value": 0.15
+              }
+            ],
+            "brightness": 1.5,
+            "stretch": 0.0,
+            "layer": 0
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Smoke",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          -4.0,
+          1.3,
+          -4.1
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "particles": {
+          "active": true,
+          "value": {
+            "play_on_start": true,
+            "looping": true,
+            "duration": 5.0,
+            "rate": 15.0,
+            "burst": 0,
+            "max_particles": 1000,
+            "destroy_on_end": false,
+            "shape": "Cone",
+            "radius": 0.2,
+            "angle": 25.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "flat": false,
+            "local": false,
+            "lifetime": 4.0,
+            "lifetime_random": 0.2,
+            "speed": 1.0,
+            "speed_random": 0.2,
+            "size": 1.0,
+            "size_random": 0.3,
+            "gravity": 0.0,
+            "drag": 0.2,
+            "spin": 0.0,
+            "random_rotation": false,
+            "texture": null,
+            "pixel_art": false,
+            "columns": 1,
+            "rows": 1,
+            "random_frame": false,
+            "blend": "Normal",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "colors": [
+              {
+                "time": 0.0,
+                "value": [
+                  0.12,
+                  0.12,
+                  0.13,
+                  0.0
+                ]
+              },
+              {
+                "time": 0.2,
+                "value": [
+                  0.14,
+                  0.14,
+                  0.15,
+                  0.4
+                ]
+              },
+              {
+                "time": 1.0,
+                "value": [
+                  0.2,
+                  0.2,
+                  0.21,
+                  0.0
+                ]
+              }
+            ],
+            "sizes": [
+              {
+                "time": 0.0,
+                "value": 0.4
+              },
+              {
+                "time": 1.0,
+                "value": 2.0
+              }
+            ],
+            "brightness": 1.0,
+            "stretch": 0.0,
+            "layer": 0
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Fire Light",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          -4.0,
+          1.0,
+          -3.6
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": {
+          "active": true,
+          "value": {
+            "kind": "Point",
+            "color": [
+              1.0,
+              0.5,
+              0.2
+            ],
+            "intensity": 1.4,
+            "range": 8.0,
+            "angle": 50.0,
+            "softness": 0.3,
+            "shadow_strength": 1.0,
+            "from_position": false
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Sparks",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.6,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "particles": {
+          "active": true,
+          "value": {
+            "play_on_start": true,
+            "looping": true,
+            "duration": 5.0,
+            "rate": 60.0,
+            "burst": 0,
+            "max_particles": 1000,
+            "destroy_on_end": false,
+            "shape": "Cone",
+            "radius": 0.05,
+            "angle": 60.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "flat": false,
+            "local": false,
+            "lifetime": 0.9,
+            "lifetime_random": 0.5,
+            "speed": 6.0,
+            "speed_random": 0.5,
+            "size": 0.06,
+            "size_random": 0.2,
+            "gravity": 1.0,
+            "drag": 0.0,
+            "spin": 0.0,
+            "random_rotation": false,
+            "texture": null,
+            "pixel_art": false,
+            "columns": 1,
+            "rows": 1,
+            "random_frame": false,
+            "blend": "Add",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "colors": [
+              {
+                "time": 0.0,
+                "value": [
+                  1.0,
+                  0.9,
+                  0.6,
+                  1.0
+                ]
+              },
+              {
+                "time": 0.5,
+                "value": [
+                  1.0,
+                  0.55,
+                  0.15,
+                  1.0
+                ]
+              },
+              {
+                "time": 1.0,
+                "value": [
+                  0.8,
+                  0.15,
+                  0.02,
+                  0.0
+                ]
+              }
+            ],
+            "sizes": [
+              {
+                "time": 0.0,
+                "value": 1.0
+              }
+            ],
+            "brightness": 4.0,
+            "stretch": 0.04,
+            "layer": 0
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Explosion",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          4.0,
+          1.6,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "particles": {
+          "active": true,
+          "value": {
+            "play_on_start": true,
+            "looping": true,
+            "duration": 2.0,
+            "rate": 0.0,
+            "burst": 150,
+            "max_particles": 1000,
+            "destroy_on_end": false,
+            "shape": "Sphere",
+            "radius": 0.2,
+            "angle": 40.0,
+            "box_size": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "flat": false,
+            "local": false,
+            "lifetime": 0.9,
+            "lifetime_random": 0.4,
+            "speed": 7.0,
+            "speed_random": 0.8,
+            "size": 0.8,
+            "size_random": 0.4,
+            "gravity": 0.0,
+            "drag": 3.5,
+            "spin": 0.0,
+            "random_rotation": false,
+            "texture": null,
+            "pixel_art": false,
+            "columns": 1,
+            "rows": 1,
+            "random_frame": false,
+            "blend": "Add",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "colors": [
+              {
+                "time": 0.0,
+                "value": [
+                  1.0,
+                  0.85,
+                  0.55,
+                  0.7
+                ]
+              },
+              {
+                "time": 0.3,
+                "value": [
+                  1.0,
+                  0.45,
+                  0.1,
+                  0.5
+                ]
+              },
+              {
+                "time": 1.0,
+                "value": [
+                  0.35,
+                  0.06,
+                  0.02,
+                  0.0
+                ]
+              }
+            ],
+            "sizes": [
+              {
+                "time": 0.0,
+                "value": 0.5
+              },
+              {
+                "time": 0.2,
+                "value": 1.0
+              },
+              {
+                "time": 1.0,
+                "value": 0.4
+              }
+            ],
+            "brightness": 2.0,
+            "stretch": 0.0,
+            "layer": 0
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      },
+      {
+        "name": "Rain",
+        "active": true,
+        "layer": 0,
+        "parent": "None",
+        "position": [
+          0.0,
+          9.0,
+          -4.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": null,
+        "render": null,
+        "cast_shadows": true,
+        "material": null,
+        "sprite": null,
+        "lamp": null,
+        "particles": {
+          "active": true,
+          "value": {
+            "play_on_start": true,
+            "looping": true,
+            "duration": 5.0,
+            "rate": 900.0,
+            "burst": 0,
+            "max_particles": 5000,
+            "destroy_on_end": false,
+            "shape": "Box",
+            "radius": 0.3,
+            "angle": 40.0,
+            "box_size": [
+              20.0,
+              0.0,
+              20.0
+            ],
+            "flat": false,
+            "local": false,
+            "lifetime": 0.8,
+            "lifetime_random": 0.1,
+            "speed": -14.0,
+            "speed_random": 0.15,
+            "size": 0.03,
+            "size_random": 0.2,
+            "gravity": 0.0,
+            "drag": 0.0,
+            "spin": 0.0,
+            "random_rotation": false,
+            "texture": null,
+            "pixel_art": false,
+            "columns": 1,
+            "rows": 1,
+            "random_frame": false,
+            "blend": "Normal",
+            "color": [
+              1.0,
+              1.0,
+              1.0,
+              1.0
+            ],
+            "colors": [
+              {
+                "time": 0.0,
+                "value": [
+                  0.7,
+                  0.8,
+                  1.0,
+                  0.45
+                ]
+              }
+            ],
+            "sizes": [
+              {
+                "time": 0.0,
+                "value": 1.0
+              }
+            ],
+            "brightness": 1.0,
+            "stretch": 0.03,
+            "layer": 0
+          }
+        },
+        "camera": null,
+        "portal": null,
+        "scripts": [],
+        "lua": [],
+        "rigidbody": null,
+        "collider": null,
+        "ui": {
+          "rect": null,
+          "image": null,
+          "text": null,
+          "button": null
+        }
+      }
+    ]
+  }
+}

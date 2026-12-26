@@ -18,6 +18,7 @@ like Unity.
 - [Meshes and materials](#meshes-and-materials)
 - [Sprites and 2D](#sprites-and-2d)
 - [Camera and light](#camera-and-light)
+- [Particles](#particles)
 - [Game UI](#game-ui)
 - [Graphics settings](#graphics-settings)
 - [Scenes and quitting](#scenes-and-quitting)
@@ -899,6 +900,71 @@ ctx.scene.add_component(ctx.object, Portal { exit: "Other Door".into() });
   draws the scene again, so a few portals cost as much as a few cameras.
 - A portal only shows the other side. To send the player through, a script changes the position.
 
+## Particles
+
+A `ParticleSystem` is an effect of many small pictures: fire, smoke, sparks, rain. In the editor, add
+a ready one with **GameObject > Effects** and change it in the Inspector. It also shows without Play.
+A script can start and stop it, or make a new one.
+
+An explosion where this object is, which destroys itself after its last particle:
+
+```rust
+use VOID::component::{Behaviour, ScriptContext};
+use VOID::core::KeyCode;
+use VOID::particle::{ParticlePreset, ParticleSystem};
+
+#[derive(Default, Behaviour)]
+pub struct Exploder;
+
+impl Behaviour for Exploder {
+    fn update(&mut self, ctx: &mut ScriptContext) {
+        if !ctx.engine.input.is_key_pressed(KeyCode::E) {
+            return;
+        }
+        let place = ctx.transform().position;
+        let boom = ctx.scene.create_engine_object("Boom");
+        ctx.scene.transform_mut(boom).position = place;
+        let explosion = ParticleSystem {
+            looping: false,
+            destroy_on_end: true,
+            ..ParticlePreset::Explosion.system()
+        };
+        ctx.scene.add_component(boom, explosion);
+    }
+}
+```
+
+| Call | What it does |
+|---|---|
+| `play()` | Starts from the beginning. The particles in the air stay |
+| `stop()` | Makes no new ones. The ones in the air finish their life |
+| `clear()` | Removes all particles |
+| `emit(20)` | Makes 20 now, also when it is stopped |
+| `is_playing()`, `count()` | If it makes new ones, and how many there are |
+
+| Field | What it is |
+|---|---|
+| `play_on_start`, `looping`, `duration` | When it plays. `duration` is one round in seconds |
+| `rate`, `burst` | New ones in a second, and how many at once in every round |
+| `max_particles` | Never more than this, and never more than 200,000 |
+| `destroy_on_end` | Destroys the object at the end, while the game plays |
+| `shape` | `EmitShape::Cone`, `Sphere`, `Circle` or `Box`, with `radius`, `angle` and `box_size` |
+| `flat` | Everything stays in a plane, for 2D |
+| `local` | The particles follow the object. If not, they stay behind when it moves |
+| `lifetime`, `speed`, `size` | Of each particle. `lifetime_random` and so on is how much it differs, from 0 to 1 |
+| `gravity`, `drag`, `spin` | 1 falls like everything else, how fast the air stops them, degrees in a second |
+| `texture`, `columns`, `rows` | A picture, or one with many frames that play once in a life |
+| `random_frame`, `pixel_art` | Each particle keeps one frame, and sharp pixels |
+| `blend` | `ParticleBlend::Normal` for smoke, `Add` for fire: it makes what is behind it brighter |
+| `color`, `brightness` | More than 1 glows |
+| `colors`, `sizes` | How both change in a life: `OverLife::line(1.0, 0.0)` or `OverLife::new(&[(0.0, a), (0.3, b)])` |
+| `stretch` | Makes fast ones longer, for sparks and rain |
+| `layer` | Which is in front, together with the sprites |
+
+Many are fast: 10,000 take about 2 ms of a frame, and 100,000 about 9 ms, on the computer that the
+engine is made on. Big ones that cover the whole screen cost more. They get no light from lamps, throw
+no shadows and do not touch other things.
+
 ## Game UI
 
 Make UI in the editor with **GameObject > UI**, and change it from scripts.
@@ -981,6 +1047,10 @@ ctx.engine.graphics.fps_limit = 60; // 0 is no limit
 frame on. A finished game keeps it for the next time. In the editor, **Stop** brings back the values of
 **Edit > Graphics Settings**.
 
+A computer with two graphics cards can run the game on either one. `graphics.card` is
+`GraphicsCard::Automatic`, `PowerSaving` or `Fast`, from `VOID::graphics_card`. This one works from the
+next start of the game on, so tell the player.
+
 ## Scenes and quitting
 
 ```rust
@@ -1050,6 +1120,7 @@ frame.
 | `use VOID::geometry::{...};` | `Primitive`, `Geometry`, `CubeGeo`, `SphereGeo`, `CapsuleGeo`, `PlaneGeo` |
 | `use VOID::physics::{...};` | `Rigidbody`, `Collider`, `ColliderShape`, `RaycastHit` |
 | `use VOID::lamp::{...};` | `Lamp`, `LampKind` |
+| `use VOID::particle::{...};` | `ParticleSystem`, `ParticlePreset`, `EmitShape`, `ParticleBlend`, `OverLife` |
 | `use VOID::sprite::SpriteRender;` | A picture in the world, for 2D |
 | `use VOID::ui::{...};` | `RectTransform`, `Anchor`, `UiText`, `Align`, `UiImage`, `UiButton`, `ButtonAction` |
 | `use VOID::texture::{...};` | `Texture`, `TextureSettings` |

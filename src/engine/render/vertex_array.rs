@@ -48,6 +48,26 @@ impl VertexArray {
         }
     }
 
+    /// The values are for a whole picture of `draw_repeated`, not for one corner.
+    pub(crate) fn add_repeated_buffer(
+        &self,
+        vbo: &VertexBuffer,
+        layout: &VertexLayout,
+        start_index: u32,
+    ) {
+        self.add_buffer(vbo, layout, start_index);
+        for index in (start_index..).take(layout.elements().len()) {
+            unsafe { gl::VertexAttribDivisor(index, 1) };
+        }
+    }
+
+    /// Draws the same `corners` many times, as triangles.
+    pub(crate) fn draw_repeated(&self, corners: usize, times: usize) {
+        self.bind();
+        unsafe { gl::DrawArraysInstanced(gl::TRIANGLES, 0, corners as i32, times as i32) };
+        self.unbind();
+    }
+
     /// Draws triangles from the element buffer that was bound with this array.
     pub fn draw_elements(&self, count: usize) {
         self.bind();

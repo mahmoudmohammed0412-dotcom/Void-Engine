@@ -23,6 +23,7 @@ pub(super) enum Icon {
     Camera,
     Light,
     Lamp,
+    Particles,
     Transform,
     Mesh,
     Render,
@@ -226,6 +227,20 @@ impl Pen {
                 self.shape(&bulb, yellow);
                 self.line(&[(-0.12, 0.36), (0.12, 0.36)], gray);
                 self.line(&[(-0.05, 0.46), (0.05, 0.46)], gray);
+            }
+            Icon::Particles => {
+                // sparks that fly up from one place
+                for (x, y, radius) in [
+                    (0.0, 0.34, 0.11),
+                    (-0.16, 0.08, 0.085),
+                    (0.19, 0.02, 0.085),
+                    (-0.02, -0.16, 0.07),
+                    (-0.33, -0.2, 0.055),
+                    (0.36, -0.24, 0.055),
+                    (0.1, -0.4, 0.045),
+                ] {
+                    self.dot((x, y), radius, if y > 0.0 { yellow } else { orange });
+                }
             }
             Icon::Transform => {
                 self.arrow((0.0, -0.44), green);

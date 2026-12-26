@@ -18,6 +18,7 @@ use crate::ecs::{Background, EngineObject, Scene};
 use crate::geometry::{Geometry, Primitive};
 use crate::lamp::Lamp;
 use crate::light::{GlobalLight, Light, looking_along};
+use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
 use crate::render::Effects;
@@ -32,8 +33,9 @@ use crate::{EngineContext, EngineError};
 /// 5 has scripts that point to objects, 6 chooses the projection, the background and the light,
 /// 7 added sprites, 8 added scripts in Lua, 9 added shadows,
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
-/// 13 has the camera and the light as objects, a global light and 2D physics.
-const VERSION: u32 = 13;
+/// 13 has the camera and the light as objects, a global light and 2D physics,
+/// 14 added particles.
+const VERSION: u32 = 14;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -128,6 +130,8 @@ pub struct ObjectData {
     pub sprite: Option<Saved<SpriteRender>>,
     #[serde(default)]
     pub lamp: Option<Saved<Lamp>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub particles: Option<Saved<ParticleSystem>>,
     #[serde(default)]
     pub camera: Option<Saved<ViewCamera>>,
     #[serde(default)]
@@ -168,6 +172,7 @@ impl ObjectData {
             material: None,
             sprite: None,
             lamp: None,
+            particles: None,
             camera: None,
             portal: None,
             scripts: Vec::new(),
@@ -205,6 +210,9 @@ impl ObjectData {
         }
         if !is("Lamp") {
             self.lamp = None;
+        }
+        if !is("ParticleSystem") {
+            self.particles = None;
         }
         if !is("ViewCamera") {
             self.camera = None;
@@ -245,6 +253,7 @@ impl ObjectData {
             || self.material.is_some()
             || self.sprite.is_some()
             || self.lamp.is_some()
+            || self.particles.is_some()
             || self.camera.is_some()
             || self.portal.is_some()
             || self.rigidbody.is_some()
@@ -590,6 +599,7 @@ pub(super) fn capture_alone(
             .map(|material| capture_material(material, assets)),
         sprite: capture_component(scene, object),
         lamp: capture_component(scene, object),
+        particles: capture_component(scene, object),
         camera: capture_component(scene, object),
         portal: capture_component(scene, object),
         scripts,
@@ -815,6 +825,7 @@ impl Builder<'_> {
         }
         add_saved(scene, object, &data.sprite);
         add_saved(scene, object, &data.lamp);
+        add_saved(scene, object, &data.particles);
         add_saved(scene, object, &data.camera);
         add_saved(scene, object, &data.portal);
         add_saved(scene, object, &data.rigidbody);
@@ -1156,6 +1167,10 @@ impl SceneData {
                 value: SpriteRender::new("Textures/a.png", Vec2::new(2.0, 0.1)),
             }),
             lamp: Some(Saved { active: false, value: Lamp::spot() }),
+            particles: Some(Saved {
+                active: true,
+                value: crate::particle::ParticlePreset::Fire.system(),
+            }),
             camera: Some(Saved { active: true, value: ViewCamera::default() }),
             portal: Some(Saved { active: true, value: Portal { exit: "b".into() } }),
             scripts: vec![ScriptData {

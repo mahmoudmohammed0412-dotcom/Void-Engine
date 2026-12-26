@@ -162,6 +162,55 @@ function Rigidbody2D:add_torque_impulse(impulse) end
 ---@field shadow_strength number not of a Point, 0 is no shadows
 ---@field from_position boolean a Directional light shines from its place, not where it looks
 
+---@class ParticleSystem: Component
+---@field play_on_start boolean
+---@field looping boolean
+---@field duration number
+---@field rate number new ones in a second
+---@field burst integer how many at once in every round
+---@field max_particles integer
+---@field destroy_on_end boolean
+---@field shape "Cone"|"Sphere"|"Circle"|"Box"
+---@field radius number
+---@field angle number only of a Cone, in degrees
+---@field box_size vector
+---@field flat boolean
+---@field follow boolean the particles follow the object
+---@field lifetime number
+---@field lifetime_random number from 0 to 1
+---@field speed number
+---@field speed_random number
+---@field size number
+---@field size_random number
+---@field gravity number
+---@field drag number
+---@field spin number
+---@field random_rotation boolean
+---@field texture string?
+---@field pixel_art boolean
+---@field columns integer
+---@field rows integer
+---@field random_frame boolean
+---@field blend "Normal"|"Add"
+---@field color vector vec4
+---@field start_color vector vec4
+---@field end_color vector vec4
+---@field start_size number
+---@field end_size number
+---@field brightness number
+---@field stretch number
+---@field layer integer
+---@field count integer read only
+---@field is_playing boolean read only
+local ParticleSystemClass = {}
+function ParticleSystemClass:play() end
+function ParticleSystemClass:stop() end
+function ParticleSystemClass:clear() end
+---@param count integer
+function ParticleSystemClass:emit(count) end
+---@param name "Simple"|"Fire"|"Smoke"|"Sparks"|"Explosion"|"Rain"
+function ParticleSystemClass:use_preset(name) end
+
 ---@class ViewCamera: Component
 ---@field projection "Perspective"|"Orthographic"
 ---@field fov number
@@ -219,6 +268,7 @@ local ObjectClass = {}
 ---@overload fun(self, name: "Collider2D"): Collider2D?
 ---@overload fun(self, name: "SpriteRender"): SpriteRender?
 ---@overload fun(self, name: "Lamp"): Lamp?
+---@overload fun(self, name: "ParticleSystem"): ParticleSystem?
 ---@overload fun(self, name: "ViewCamera"): ViewCamera?
 ---@overload fun(self, name: "Portal"): Portal?
 ---@overload fun(self, name: "RectTransform"): RectTransform?
@@ -319,6 +369,7 @@ effects = nil
 ---@field render_scale number 1 is full size
 ---@field vsync boolean
 ---@field fps_limit integer 0 is no limit
+---@field card "Automatic"|"Power Saving"|"Fast" from the next start of the game on
 ---@type Graphics
 graphics = nil
 

@@ -8,6 +8,7 @@ use super::actions::object_bounds;
 use super::game_panel::Tab;
 use super::gizmo::{Change, Gizmo, Target, Tool, View};
 use super::icons::{self, Icon};
+use super::particles::{self, emitter_lines};
 use super::project_panel::accept_asset;
 use super::scene_camera::is_alt_down;
 use super::style::{self, px};
@@ -20,6 +21,7 @@ use VOID::core::KeyCode;
 use VOID::ecs::{EngineObject, Scene};
 use VOID::imgui::{Color, symbols};
 use VOID::lamp::{Lamp, LampKind};
+use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D};
 use VOID::sprite::SpriteRender;
 use VOID::ui::RectTransform;
@@ -201,6 +203,14 @@ fn draw_selection(ui: &Ui, ctx: &EditorContext, view: View) {
     if let Some(exit) = Portal::exit_of(ctx.scene, object) {
         draw_link(&draw_list, ctx.scene, [object, exit], view);
     }
+    if let Some(system) = ctx.scene.get_component::<ParticleSystem>(object) {
+        let color = style::get().scene.lamp.array();
+        for [a, b] in emitter_lines(system, &ctx.scene.transform(object).world_matrix()) {
+            if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
+                draw_list.add_line(a.to_array(), b.to_array(), color).build();
+            }
+        }
+    }
     let Some(lamp) = ctx.scene.get_component::<Lamp>(object) else { return };
     for [a, b] in lamp_shape(lamp, &ctx.scene.transform(object).world_matrix()) {
         if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
@@ -297,6 +307,22 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         };
         let icon = if lamp.kind == LampKind::Sun { Icon::Light } else { Icon::Lamp };
         draw_badge(&draw_list, ui, icon, place, Badge { ring, active });
+        icons.push((selection, place));
+    }
+
+    for (object, _) in ctx.scene.components_of::<ParticleSystem>() {
+        // the others already have an icon, or something to click
+        let is_seen = ctx.scene.get_component::<Mesh>(object).is_some()
+            || ctx.scene.get_component::<SpriteRender>(object).is_some()
+            || ctx.scene.get_component::<Lamp>(object).is_some();
+        if !ctx.scene.is_active(object) || is_seen {
+            continue;
+        }
+        let position = ctx.scene.transform(object).world_matrix().w_axis.truncate();
+        let Some(place) = view.to_screen(position) else { continue };
+        let selection = Selection::Object(object);
+        let badge = Badge { ring: color(selection), active: particles::is_on(ctx, object) };
+        draw_badge(&draw_list, ui, Icon::Particles, place, badge);
         icons.push((selection, place));
     }
 
