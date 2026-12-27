@@ -25,7 +25,7 @@ use crate::render::Effects;
 use crate::scripting::{FileScript, FileScripts};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
-use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 use crate::{EngineContext, EngineError};
@@ -36,7 +36,7 @@ use crate::{EngineContext, EngineError};
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
 /// 13 has the camera and the light as objects, a global light and 2D physics,
 /// 14 added particles, 15 added effects with parts.
-const VERSION: u32 = 15;
+const VERSION: u32 = 16;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -257,6 +257,9 @@ impl ObjectData {
         if !is("UiButton") {
             self.ui.button = None;
         }
+        if !is("UiLayout") {
+            self.ui.layout = None;
+        }
         self.scripts.retain(|script| is(&script.name));
         self.lua.retain(|script| is(&script.name));
         self.order.clear();
@@ -289,6 +292,7 @@ pub struct UiData {
     pub image: Option<Saved<UiImage>>,
     pub text: Option<Saved<UiText>>,
     pub button: Option<Saved<UiButton>>,
+    pub layout: Option<Saved<UiLayout>>,
 }
 
 /// A component that is saved as it is.
@@ -630,6 +634,7 @@ pub(super) fn capture_alone(
             image: capture_component(scene, object),
             text: capture_component(scene, object),
             button: capture_component(scene, object),
+            layout: capture_component(scene, object),
         },
         order,
     }
@@ -855,6 +860,7 @@ impl Builder<'_> {
         add_saved(scene, object, &data.ui.image);
         add_saved(scene, object, &data.ui.text);
         add_saved(scene, object, &data.ui.button);
+        add_saved(scene, object, &data.ui.layout);
         for script in &data.scripts {
             self.build_script(scene, object, script);
         }
@@ -1152,7 +1158,7 @@ impl SceneData {
 impl SceneData {
     /// A scene with a light of this brightness, for the tests.
     pub fn example(intensity: f32) -> Self {
-        use crate::ui::ButtonAction;
+        use crate::ui::{ButtonAction, UiLayoutKind};
 
         let light = LightData {
             position: Vec3::new(0.1, 5.0, 3.0),
@@ -1227,6 +1233,10 @@ impl SceneData {
                     active: false,
                     value: UiButton { action: ButtonAction::LoadScene("Scenes/b.scene".into()) },
                 }),
+                layout: Some(Saved {
+                    active: false,
+                    value: UiLayout::new(UiLayoutKind::Grid, 4.0, 5.0),
+                }),
                 ..Default::default()
             },
             order: vec!["Lamp".into(), "Scripts/Door.lua".into()],
@@ -1282,6 +1292,7 @@ mod tests {
         assert_eq!(keep("Scripts/Door.lua").unwrap().lua, object.lua);
         assert_eq!(keep("Script").unwrap().scripts, object.scripts);
         assert_eq!(keep("UiButton").unwrap().ui.button, object.ui.button);
+        assert_eq!(keep("UiLayout").unwrap().ui.layout, object.ui.layout);
         assert_eq!(keep("Transform").unwrap().position, object.position);
         assert!(keep("UiText").is_none() && keep("Door").is_none());
     }

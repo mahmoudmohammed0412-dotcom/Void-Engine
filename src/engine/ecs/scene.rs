@@ -321,6 +321,14 @@ impl Scene {
         TransformSystem::set_parent(&mut self.components, &light, child, parent);
     }
 
+    /// Puts the object at another place among the children of its parent. 0 is the first one.
+    pub fn set_child_index(&mut self, child: EngineObject, index: usize) {
+        let Some(Parent::Object(parent)) = self.transform(child).parent() else { return };
+        let Some(parent) = self.get_component_mut::<Transform>(parent) else { return };
+        parent.children.retain(|other| *other != child);
+        parent.children.insert(index.min(parent.children.len()), child);
+    }
+
     /// The object follows the scene light. Its position becomes relative to the light.
     pub fn attach_to_light(&mut self, child: EngineObject) {
         if let Some(sun) = self.sun() {

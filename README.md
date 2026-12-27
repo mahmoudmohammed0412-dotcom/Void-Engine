@@ -44,7 +44,8 @@
 **Games**
 - Physics with [Rapier](https://rapier.rs): bodies, colliders, touching, raycasts.
   2D and 3D have a world of their own, and one scene can use both
-- UI for your game: texts, images, buttons and more. Arabic text works too
+- UI for your game: texts, images, buttons and more, arranged in rows, columns and grids. Arabic text
+  works too
 - **Build Game** makes a folder you can send to others, with only the files the game needs
 
 ## Screenshots
@@ -147,7 +148,7 @@ engine in Java and was written again in Rust.
 [Rapier](https://rapier.rs) (physics), [Dear ImGui](https://github.com/ocornut/imgui) (editor),
 [GLFW](https://www.glfw.org) (windows), [ufbx](https://github.com/ufbx/ufbx) (models),
 [mlua](https://github.com/mlua-rs/mlua) and [Lua](https://www.lua.org), [FreeType](https://freetype.org),
-[glam](https://github.com/bitshifter/glam-rs) and more. They are in `thirdparty`, each with its own
+[glam](https://github.com/bitshifter/glam-rs), [Taffy](https://github.com/DioxusLabs/taffy) (UI layout) and more. They are in `thirdparty`, each with its own
 license.
 
 The engine itself has no license yet: you can read the code here, but please ask before you use it in

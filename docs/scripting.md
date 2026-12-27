@@ -1024,10 +1024,11 @@ Make UI in the editor with **GameObject > UI**, and change it from scripts.
 
 | Component | Fields |
 |---|---|
-| `RectTransform` | `anchor`, `position`, `size` (`Vec2`). For a screen of 1280 x 720; it grows and shrinks with the window |
+| `RectTransform` | `anchor`, `position`, `size` (`Vec2`), `grow`, `fit`. For a screen of 1280 x 720; it grows and shrinks with the window |
 | `UiText` | `text`, `size`, `color` (`Vec4`), `align`, `shadow` |
 | `UiImage` | `color`, `texture` (`Option<String>`, a file in `Assits`), `fill` (0 to 1), `rounding` |
 | `UiButton` | `action`: `ButtonAction::None`, `LoadScene(name)` or `Quit` |
+| `UiLayout` | Arranges the elements below it, see **Automatic layout** |
 
 - **Anchors:** `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`,
   `BottomRight` and `Stretch`, which fills the parent.
@@ -1046,6 +1047,62 @@ if let Some(label) = ctx.get_component_mut::<UiText>() {
     label.align = Align::Right;
 }
 ```
+
+### Automatic layout
+
+Add a **UiLayout** to an object, and it arranges the elements below it. They need no positions, and
+when you add, hide or remove one, the others move by themselves.
+
+| Field of `UiLayout` | What it does |
+|---|---|
+| `kind` | `Row` next to each other, `Column` under each other, or `Grid` |
+| `columns` | How many are in one row of a Grid |
+| `spacing`, `padding` | The space between the elements, and between them and the sides |
+| `align` | Along the layout: `Start`, `Center`, `End` or `SpaceBetween` |
+| `cross_align` | Across it: `Start`, `Center`, `End` or `Stretch`, which makes them as big as the layout |
+
+Two fields of `RectTransform` are for this:
+
+- `grow`: the element takes the space that is left in a row or a column. With 2 it gets twice as much
+  as one with 1. A health bar beside a name uses it.
+- `fit`: a text is as big as its words, and a layout as big as what is in it.
+
+An element with the anchor `Stretch` stays out of the layout and fills it, such as a background.
+
+A menu with a button for each level:
+
+```rust
+use VOID::component::{Behaviour, ScriptContext};
+use glam::{Vec2, Vec4};
+use VOID::ui::{Anchor, CrossAlign, RectTransform, UiButton, UiImage, UiLayout, UiLayoutKind, UiText};
+
+#[derive(Default, Behaviour)]
+pub struct LevelMenu {
+    pub levels: i32,
+}
+
+impl Behaviour for LevelMenu {
+    fn start(&mut self, ctx: &mut ScriptContext) {
+        let menu = ctx.object;
+        let layout = UiLayout::new(UiLayoutKind::Column, 10.0, 20.0);
+        let layout = UiLayout { cross_align: CrossAlign::Stretch, ..layout };
+        ctx.scene.add_component(menu, layout);
+        for level in 1..=self.levels {
+            let button = ctx.scene.create_engine_object(&format!("Level {level}"));
+            ctx.scene.set_parent(button, Some(menu));
+            let rect = RectTransform::new(Anchor::Center, Vec2::ZERO, Vec2::new(200.0, 50.0));
+            ctx.scene.add_component(button, rect);
+            let blue = Vec4::new(0.2, 0.5, 0.9, 1.0);
+            ctx.scene.add_component(button, UiImage { color: blue, ..Default::default() });
+            let text = format!("Level {level}");
+            ctx.scene.add_component(button, UiText { text, ..Default::default() });
+            ctx.scene.add_component(button, UiButton::default());
+        }
+    }
+}
+```
+
+The order is the one of the Hierarchy. `ctx.scene.set_child_index(object, 0)` makes an element the first.
 
 A health bar uses `fill`:
 
@@ -1176,7 +1233,7 @@ frame.
 | `use VOID::particle::{...};` | `ParticleSystem`, `ParticlePreset`, `EmitShape`, `ParticleBlend`, `OverLife` |
 | `use VOID::vfx::{...};` | `EffectPlayer`, `EffectPart`, `EffectPreset` |
 | `use VOID::sprite::SpriteRender;` | A picture in the world, for 2D |
-| `use VOID::ui::{...};` | `RectTransform`, `Anchor`, `UiText`, `Align`, `UiImage`, `UiButton`, `ButtonAction` |
+| `use VOID::ui::{...};` | `RectTransform`, `Anchor`, `UiText`, `Align`, `UiImage`, `UiButton`, `ButtonAction`, `UiLayout`, `UiLayoutKind`, `LayoutAlign`, `CrossAlign` |
 | `use VOID::texture::{...};` | `Texture`, `TextureSettings` |
 | `use VOID::shader::{...};` | `Shader`, `UniformValue` |
 | `use VOID::camera::{...};` | `ViewCamera`, `ViewTarget`, `CameraOutput`, `Layout`, `Projection` |

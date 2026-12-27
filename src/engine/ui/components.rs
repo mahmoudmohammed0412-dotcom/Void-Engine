@@ -88,27 +88,44 @@ impl Rect {
 #[serde(default)]
 pub struct RectTransform {
     pub anchor: Anchor,
-    /// From the anchor, to the right and up.
+    /// From the anchor, to the right and up. Not used when a UiLayout above it arranges the element.
     pub position: Vec2,
     pub size: Vec2,
+    /// Its part of the free space in a row or a column. 0 keeps the size.
+    pub grow: f32,
+    /// As big as its text, or as what its UiLayout arranges.
+    pub fit: bool,
 }
 
 impl Default for RectTransform {
     fn default() -> Self {
-        Self { anchor: Anchor::Center, position: Vec2::ZERO, size: Vec2::splat(100.0) }
+        Self {
+            anchor: Anchor::Center,
+            position: Vec2::ZERO,
+            size: Vec2::splat(100.0),
+            grow: 0.0,
+            fit: false,
+        }
     }
 }
 
 impl RectTransform {
     pub fn new(anchor: Anchor, position: Vec2, size: Vec2) -> Self {
-        Self { anchor, position, size }
+        Self { anchor, position, size, ..Default::default() }
     }
 
     pub fn place(&self, parent: Rect, scale: f32) -> Rect {
         if self.anchor == Anchor::Stretch {
             return parent;
         }
-        let size = self.size.max(Vec2::ZERO) * scale;
+        self.place_size(parent, self.size.max(Vec2::ZERO) * scale, scale)
+    }
+
+    /// `size` is in pixels.
+    pub(super) fn place_size(&self, parent: Rect, size: Vec2, scale: f32) -> Rect {
+        if self.anchor == Anchor::Stretch {
+            return parent;
+        }
         let position = Vec2::new(self.position.x, -self.position.y) * scale;
         let min = parent.min + (parent.size() - size) * self.anchor.part() + position;
         Rect { min, max: min + size }

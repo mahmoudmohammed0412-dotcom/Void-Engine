@@ -19,7 +19,10 @@ use crate::reflect::FieldValue;
 use crate::render::Effects;
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
-use crate::ui::{Align, Anchor, RectTransform, UiButton, UiImage, UiText};
+use crate::ui::{
+    Align, Anchor, CrossAlign, LayoutAlign, RectTransform, UiButton, UiImage, UiLayout,
+    UiLayoutKind, UiText,
+};
 use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
@@ -270,6 +273,9 @@ macro_rules! choice {
 choice! {
     Anchor, "a place such as \"Top Left\", \"Center\" or \"Stretch\"";
     Align, "\"Left\", \"Center\" or \"Right\"";
+    UiLayoutKind, "\"Row\", \"Column\" or \"Grid\"";
+    LayoutAlign, "\"Start\", \"Center\", \"End\" or \"Space Between\"";
+    CrossAlign, "\"Start\", \"Center\", \"End\" or \"Stretch\"";
     Quality, "\"Low\", \"Medium\" or \"High\"";
     GraphicsCard, "\"Automatic\", \"Power Saving\" or \"Fast\"";
     LampKind, "\"Point\", \"Spot\" or \"Directional\"";
@@ -377,7 +383,8 @@ properties!(Lamp {
     from_position,
 });
 properties!(GlobalLight { color, intensity });
-properties!(RectTransform { anchor, position, size });
+properties!(RectTransform { anchor, position, size, grow, fit });
+properties!(UiLayout { kind, columns, spacing, padding, align, cross_align });
 properties!(UiText { text, size, color, align, shadow });
 properties!(UiImage { texture, color, fill, rounding });
 properties!(PhysicsWorld { gravity });

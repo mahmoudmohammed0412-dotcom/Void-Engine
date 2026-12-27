@@ -5,9 +5,10 @@ use super::icons;
 use super::style::{self, px};
 use super::viewport::show_picture;
 use super::{EditorContext, EditorPanel, Selection};
+use VOID::component::Parent;
 use VOID::ecs::EngineObject;
 use VOID::imgui::symbols;
-use VOID::ui::{Layer, PlayerView, Rect, RectTransform, UiFrame, View, rect_of};
+use VOID::ui::{Layer, PlayerView, Rect, RectTransform, UiFrame, View, is_arranged, rect_of};
 use VOID::view::{GameView, screen_areas};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,6 +60,31 @@ struct Drag {
     /// Where the mouse was.
     start: Vec2,
     scale: f32,
+    /// The neighbor in a layout that it changed places with.
+    passed: Option<EngineObject>,
+}
+
+impl Drag {
+    /// The place of an arranged element is its place among the children.
+    fn swap(&mut self, ctx: &mut EditorContext, view: View, mouse: Vec2) {
+        let Some(Parent::Object(parent)) = ctx.scene.transform(self.object).parent() else {
+            return;
+        };
+        let children = ctx.scene.children(parent);
+        let under = children.iter().position(|child| {
+            is_arranged(ctx.scene, *child)
+                && rect_of(ctx.scene, view, *child).is_some_and(|rect| rect.contains(mouse))
+        });
+        let neighbor = under.map(|index| children[index]).filter(|child| *child != self.object);
+        // a bigger one can still be under the mouse after the change
+        if neighbor != self.passed
+            && neighbor.is_some()
+            && let Some(index) = under
+        {
+            ctx.scene.set_child_index(self.object, index);
+        }
+        self.passed = neighbor;
+    }
 }
 
 impl GamePanel {
@@ -77,12 +103,17 @@ impl GamePanel {
                     position: rect.position,
                     start: mouse,
                     scale: frame.scale.max(0.01),
+                    passed: None,
                 });
             } else if selected_rect(ctx, view).is_some() {
                 *ctx.selection = Selection::None;
             }
         }
-        if let Some(drag) = &self.drag
+        if let Some(drag) = &mut self.drag
+            && is_arranged(ctx.scene, drag.object)
+        {
+            drag.swap(ctx, view, mouse);
+        } else if let Some(drag) = &self.drag
             && mouse != drag.start
             && let Some(rect) = ctx.scene.get_component_mut::<RectTransform>(drag.object)
         {

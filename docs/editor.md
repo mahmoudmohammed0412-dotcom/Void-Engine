@@ -93,6 +93,24 @@ time. **Effect with Parts** is an empty one. Select it to see its **timeline** i
 
 ![The timeline of an explosion](images/effect.png)
 
+## Game UI
+
+**GameObject > UI** adds texts, images, buttons, panels and layouts. You see them in the **Game** tab,
+where you can also click and drag them.
+
+![A menu, a health bar and an inventory made with layouts](images/ui-layout.png)
+
+A **Layout** puts everything below it in a row, a column or a grid. Create a button below it, and it gets
+its place by itself.
+
+- **Change the order:** drag an element over another one in the Game tab, or right-click it in the
+  Hierarchy and choose **Move Up** or **Move Down**.
+- **Fit** makes a text as big as its words, and a layout as big as what is in it.
+- **Grow** lets an element take the space that is left in a row or a column.
+- **Background:** give it the anchor **Stretch**. It fills the layout and is not arranged.
+
+The scene `ui_layout.scene` shows all of it.
+
 ## Shaders
 
 **Create > Shader** in the Project panel makes a `.shader` file. Its uniforms show as fields in the

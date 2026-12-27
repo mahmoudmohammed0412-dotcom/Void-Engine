@@ -8,7 +8,7 @@ use super::style::{self, px};
 use super::{EditorContext, EditorPanel, Selection, motion, widgets};
 use VOID::assets::AssetKind;
 use VOID::camera::ViewCamera;
-use VOID::component::{Mesh, MeshSource};
+use VOID::component::{Mesh, MeshSource, Parent};
 use VOID::core::KeyCode;
 use VOID::ecs::EngineObject;
 use VOID::geometry::Primitive;
@@ -16,7 +16,7 @@ use VOID::imgui::{symbols, text_box, visual};
 use VOID::lamp::{Lamp, LampKind};
 use VOID::particle::ParticleSystem;
 use VOID::sprite::SpriteRender;
-use VOID::ui::{RectTransform, UiButton, UiImage, UiText};
+use VOID::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use VOID::vfx::EffectPlayer;
 
 const PAYLOAD: &str = "EDITOR_OBJECT";
@@ -39,6 +39,8 @@ enum Action {
     Rename(EngineObject),
     Duplicate(EngineObject),
     Delete(EngineObject),
+    /// Up or down among the children of its parent.
+    Move(EngineObject, i32),
     SetParent(EngineObject, Option<EngineObject>),
     AddModel(String, Option<EngineObject>),
     Focus,
@@ -191,7 +193,9 @@ impl HierarchyPanel {
         }
         let menu = menu_style(ui);
         if let Some(_popup) = ui.begin_popup_context_item() {
-            draw_context_menu(ui, object, actions);
+            let parent = ctx.scene.transform(object).parent();
+            let has_parent = matches!(parent, Some(Parent::Object(_)));
+            draw_context_menu(ui, object, has_parent, actions);
         }
         drop(menu);
 
@@ -280,6 +284,7 @@ impl HierarchyPanel {
             }
             Action::Duplicate(object) => ctx.duplicate(object),
             Action::Delete(object) => ctx.delete(object),
+            Action::Move(object, step) => ctx.move_child(object, step),
             Action::SetParent(object, parent) => ctx.scene.set_parent(object, parent),
             Action::AddModel(key, parent) => ctx.add_model(&key, parent),
             Action::Focus => ctx.focus_selection(),
@@ -306,7 +311,7 @@ fn row_spacing(ui: &Ui) -> f32 {
     unsafe { ui.style() }.item_spacing[1]
 }
 
-fn draw_context_menu(ui: &Ui, object: EngineObject, actions: &mut Vec<Action>) {
+fn draw_context_menu(ui: &Ui, object: EngineObject, has_parent: bool, actions: &mut Vec<Action>) {
     if ui.menu_item_config("Rename").shortcut("F2").build() {
         actions.push(Action::Rename(object));
     }
@@ -315,6 +320,14 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, actions: &mut Vec<Action>) {
     }
     if ui.menu_item_config("Delete").shortcut("Del").build() {
         actions.push(Action::Delete(object));
+    }
+    if has_parent {
+        ui.separator();
+        for (label, step) in [("Move Up", -1), ("Move Down", 1)] {
+            if ui.menu_item(label) {
+                actions.push(Action::Move(object, step));
+            }
+        }
     }
     ui.separator();
     if ui.menu_item("Create Empty Child") {
@@ -351,6 +364,8 @@ pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
     if ctx.scene.get_component::<RectTransform>(object).is_some() {
         return if ctx.scene.get_component::<UiButton>(object).is_some() {
             Icon::UiButton
+        } else if ctx.scene.get_component::<UiLayout>(object).is_some() {
+            Icon::UiLayout
         } else if ctx.scene.get_component::<UiText>(object).is_some() {
             Icon::UiText
         } else if ctx.scene.get_component::<UiImage>(object).is_some() {

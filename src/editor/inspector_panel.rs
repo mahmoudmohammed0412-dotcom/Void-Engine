@@ -21,7 +21,7 @@ use super::style::{self, px};
 use super::{EditorContext, EditorPanel, Request, Selection, motion, widgets};
 use VOID::assets::AssetKind;
 use VOID::camera::{CameraOutput, CameraPictures, Layout, Projection, ViewCamera, ViewTarget};
-use VOID::component::{Material, Mesh, MeshRender, MeshSource, ScriptContext, Transform};
+use VOID::component::{Material, Mesh, MeshRender, MeshSource, Parent, ScriptContext, Transform};
 use VOID::ecs::{Background, EngineObject, Scene};
 use VOID::geometry::Primitive;
 use VOID::imgui::{symbols, text_box, visual};
@@ -34,7 +34,10 @@ use VOID::scene_file::{Builder, ComponentCopy};
 use VOID::scripting::{FileScript, FileScripts, FileState, has_component, script_name};
 use VOID::shader::UniformValue;
 use VOID::sprite::SpriteRender;
-use VOID::ui::{Align, Anchor, ButtonAction, RectTransform, UiButton, UiImage, UiText};
+use VOID::ui::{
+    Align, Anchor, ButtonAction, CrossAlign, LayoutAlign, RectTransform, UiButton, UiImage,
+    UiLayout, UiLayoutKind, UiText, is_arranged,
+};
 use VOID::vfx::{EffectPart, EffectPlayer};
 use VOID::view::Portal;
 
@@ -122,6 +125,8 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         physics_2d::draw_rigidbody(ui, ctx, object);
     } else if type_id == TypeId::of::<RectTransform>() {
         draw_rect(ui, ctx, object);
+    } else if type_id == TypeId::of::<UiLayout>() {
+        draw_layout(ui, ctx, object);
     } else if type_id == TypeId::of::<UiImage>() {
         draw_image(ui, ctx, object);
     } else if type_id == TypeId::of::<UiText>() {
@@ -749,6 +754,16 @@ fn draw_rigidbody(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
 }
 
 fn draw_rect(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
+    let arranged = is_arranged(ctx.scene, object);
+    let in_grid = match ctx.scene.transform(object).parent() {
+        Some(Parent::Object(parent)) => {
+            let layout = ctx.scene.get_component::<UiLayout>(parent);
+            layout.is_some_and(|layout| layout.kind == UiLayoutKind::Grid)
+        }
+        _ => false,
+    };
+    let has_layout = ctx.scene.get_component::<UiLayout>(object).is_some();
+    let can_fit = has_layout || ctx.scene.get_component::<UiText>(object).is_some();
     let Some(rect) = ctx.scene.get_component_mut::<RectTransform>(object) else { return };
     let names = Anchor::ALL.map(Anchor::name);
     if let Some(index) = widgets::combo(ui, "Anchor", rect.anchor.name(), &names) {
@@ -759,8 +774,46 @@ fn draw_rect(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
         ui.text_disabled("fills its parent");
         return;
     }
-    widgets::vec2(ui, "Position", &mut rect.position, 1.0);
-    widgets::vec2(ui, "Size", &mut rect.size, 1.0);
+    if arranged {
+        ui.text_disabled("the layout above it gives the position");
+        if !in_grid {
+            widgets::float(ui, "Grow", &mut rect.grow, 0.0, 100.0, 0.02);
+            widgets::help(ui, "Its part of the free space. 0 keeps the size");
+        }
+    } else {
+        widgets::vec2(ui, "Position", &mut rect.position, 1.0);
+    }
+    if can_fit {
+        widgets::checkbox(ui, "Fit", &mut rect.fit);
+        let content = if has_layout { "what is in it" } else { "its text" };
+        widgets::help(ui, &format!("As big as {content}"));
+    }
+    if !(can_fit && rect.fit) {
+        widgets::vec2(ui, "Size", &mut rect.size, 1.0);
+    }
+}
+
+fn draw_layout(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
+    let Some(layout) = ctx.scene.get_component_mut::<UiLayout>(object) else { return };
+    let kinds = UiLayoutKind::ALL.map(UiLayoutKind::name);
+    if let Some(index) = widgets::combo(ui, "Kind", layout.kind.name(), &kinds) {
+        layout.kind = UiLayoutKind::ALL[index];
+    }
+    if layout.kind == UiLayoutKind::Grid {
+        widgets::count(ui, "Columns", &mut layout.columns, 1, UiLayout::MAX_COLUMNS);
+    }
+    widgets::float(ui, "Spacing", &mut layout.spacing, 0.0, 1000.0, 0.5);
+    widgets::float(ui, "Padding", &mut layout.padding, 0.0, 1000.0, 0.5);
+    let aligns = LayoutAlign::ALL.map(LayoutAlign::name);
+    if let Some(index) = widgets::combo(ui, "Align", layout.align.name(), &aligns) {
+        layout.align = LayoutAlign::ALL[index];
+    }
+    widgets::help(ui, "Along the layout: a row goes to the right, a column goes down");
+    let aligns = CrossAlign::ALL.map(CrossAlign::name);
+    if let Some(index) = widgets::combo(ui, "Cross Align", layout.cross_align.name(), &aligns) {
+        layout.cross_align = CrossAlign::ALL[index];
+    }
+    widgets::help(ui, "Across the layout. Stretch makes the elements as big as the layout");
 }
 
 /// A box for a picture file. Returns the new one, when it changed.

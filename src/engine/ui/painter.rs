@@ -29,6 +29,19 @@ fn pack(color: Vec4) -> u32 {
     unsafe { sys::igColorConvertFloat4ToU32(sys::ImVec4::new(x, y, z, w)) }
 }
 
+/// How much space the text takes when a line is not longer than `width`.
+pub(super) fn text_size(text: &str, size: f32, width: f32) -> Vec2 {
+    let has_ui = unsafe { !sys::igGetCurrentContext().is_null() };
+    let font = if has_ui { font_for(size) } else { std::ptr::null_mut() };
+    if font.is_null() || size < 1.0 {
+        return Vec2::ZERO;
+    }
+    let lines = split_lines(font, text, size, width);
+    let longest = lines.iter().map(|line| measure(font, line, size)).fold(0.0, f32::max);
+    // one more pixel, so that rounding never breaks a line
+    Vec2::new(longest.ceil() + 1.0, lines.len() as f32 * size)
+}
+
 impl<'ui> Painter<'ui> {
     pub fn new(ui: &'ui Ui, layer: Layer) -> Self {
         let list = unsafe {

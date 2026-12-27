@@ -15,7 +15,7 @@ use VOID::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use VOID::scene_file::{ComponentOrder, MissingScripts};
 use VOID::scripting::{FileScript, FileScripts, script_name};
 use VOID::sprite::SpriteRender;
-use VOID::ui::{RectTransform, UiButton, UiImage, UiText};
+use VOID::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use VOID::vfx::{EffectPart, EffectPlayer};
 use VOID::view::Portal;
 
@@ -38,7 +38,7 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 18] {
+fn known_types() -> [TypeId; 19] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
@@ -55,6 +55,7 @@ fn known_types() -> [TypeId; 18] {
         TypeId::of::<Collider2D>(),
         TypeId::of::<Rigidbody2D>(),
         TypeId::of::<RectTransform>(),
+        TypeId::of::<UiLayout>(),
         TypeId::of::<UiImage>(),
         TypeId::of::<UiText>(),
         TypeId::of::<UiButton>(),
@@ -158,6 +159,7 @@ impl Part {
             Icon::Collider2D,
             Icon::Rigidbody2D,
             Icon::Rect,
+            Icon::UiLayout,
             Icon::Texture,
             Icon::UiText,
             Icon::UiButton,
@@ -281,6 +283,8 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         ctx.scene.add_component(object, UiImage::default());
     } else if is(TypeId::of::<UiButton>()) {
         ctx.scene.add_component(object, UiButton::default());
+    } else if is(TypeId::of::<UiLayout>()) {
+        ctx.scene.add_component(object, UiLayout::default());
     } else if let Some(script) = ctx.registry.find(type_id) {
         (script.add)(ctx.scene, object);
     }
@@ -324,6 +328,7 @@ impl Addable {
             of_type("UI", TypeId::of::<UiText>(), "UiText"),
             of_type("UI", TypeId::of::<UiImage>(), "UiImage"),
             of_type("UI", TypeId::of::<UiButton>(), "UiButton"),
+            of_type("UI", TypeId::of::<UiLayout>(), "UiLayout"),
         ];
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         if is_sprite {

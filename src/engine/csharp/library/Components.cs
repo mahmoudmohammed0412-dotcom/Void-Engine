@@ -14,6 +14,9 @@ public enum Anchor
 }
 
 public enum Align { Left, Center, Right }
+public enum UiLayoutKind { Row, Column, Grid }
+public enum LayoutAlign { Start, Center, End, SpaceBetween }
+public enum CrossAlign { Start, Center, End, Stretch }
 public enum Projection { Perspective, Orthographic }
 public enum ViewTarget { Screen, Texture }
 /// <summary>Where a camera shows on the screen. Custom is any other area, and can not be set.</summary>
@@ -360,6 +363,22 @@ public sealed class RectTransform : Component
     public Anchor anchor { get => GetChoice<Anchor>("anchor"); set => Set("anchor", value.ToString()); }
     public Vector2 position { get => Get("position"); set => Set("position", value); }
     public Vector2 size { get => Get("size"); set => Set("size", value); }
+    /// <summary>Its part of the free space in a row or a column. 0 keeps the size.</summary>
+    public float grow { get => Get("grow"); set => Set("grow", value); }
+    /// <summary>As big as its text, or as what its UiLayout arranges.</summary>
+    public bool fit { get => Get("fit"); set => Set("fit", value); }
+}
+
+/// <summary>Arranges the elements below this object. One with the anchor Stretch stays out of it.</summary>
+public sealed class UiLayout : Component
+{
+    public UiLayoutKind kind { get => GetChoice<UiLayoutKind>("kind"); set => Set("kind", value.ToString()); }
+    /// <summary>Only a Grid uses it.</summary>
+    public int columns { get => Get("columns"); set => Set("columns", value); }
+    public float spacing { get => Get("spacing"); set => Set("spacing", value); }
+    public float padding { get => Get("padding"); set => Set("padding", value); }
+    public LayoutAlign align { get => GetChoice<LayoutAlign>("align"); set => Set("align", value.ToString()); }
+    public CrossAlign crossAlign { get => GetChoice<CrossAlign>("cross_align"); set => Set("cross_align", value.ToString()); }
 }
 
 public sealed class UiText : Component

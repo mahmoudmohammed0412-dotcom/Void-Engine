@@ -150,10 +150,11 @@ if (body.enabled)
 | `Collider` | `shape`, `center`, `isTrigger`, `friction`, `bounciness`, and `size`, `radius` or `height` |
 | `Rigidbody2D` | `mass`, `drag`, `angularDrag`, `gravityScale`, `isKinematic`, `continuous`, `freezeRotation`, `velocity`, `angularVelocity` |
 | `Collider2D` | `shape`, `center`, `isTrigger`, `oneWay`, `friction`, `bounciness`, and `size`, `radius` or `height` |
-| `RectTransform` | `anchor`, `position`, `size` |
+| `RectTransform` | `anchor`, `position`, `size`, `grow`, `fit` |
 | `UiText` | `text`, `size`, `color`, `align`, `shadow` |
 | `UiImage` | `texture`, `color`, `fill`, `rounding` |
 | `UiButton` | no values, it calls `OnClick()` |
+| `UiLayout` | `kind`, `columns`, `spacing`, `padding`, `align`, `crossAlign`, see **Automatic layout for the UI** |
 
 The colors of `Material`, `Lamp` and the light are a `Vector3` with red, green and blue from 0 to 1.
 The ones of `SpriteRender`, `UiText` and `UiImage` are a `Vector4`, its last number is 0 for
@@ -162,6 +163,55 @@ invisible. A color above 1 glows.
 ```csharp
 GetComponent<Material>().Set("shininess", 0.8f);
 float shininess = GetComponent<Material>().Get("shininess");
+```
+
+## Automatic layout for the UI
+
+Add a **UiLayout** to an object, and it arranges the elements below it. They need no positions, and
+when you add, hide or remove one, the others move by themselves.
+
+| Field of `UiLayout` | What it does |
+|---|---|
+| `kind` | `UiLayoutKind.Row` next to each other, `Column` under each other, or `Grid` |
+| `columns` | How many are in one row of a Grid |
+| `spacing`, `padding` | The space between the elements, and between them and the sides |
+| `align` | Along the layout: `LayoutAlign.Start`, `Center`, `End` or `SpaceBetween` |
+| `crossAlign` | Across it: `LayoutAlign.Start`, `Center`, `End` or `CrossAlign.Stretch`, which makes them as big as the layout |
+
+Two fields of `RectTransform` are for this:
+
+- `grow`: the element takes the space that is left in a row or a column. With 2 it gets twice as much
+  as one with 1. A health bar beside a name uses it.
+- `fit`: a text is as big as its words, and a layout as big as what is in it.
+
+An element with the anchor `Stretch` stays out of the layout and fills it, such as a background.
+
+A menu with a button for each level:
+
+```csharp
+using VOID;
+
+public class LevelMenu : Behaviour
+{
+    public int levels = 3;
+
+    void Start()
+    {
+        UiLayout layout = engineObject.AddComponent<UiLayout>();
+        layout.kind = UiLayoutKind.Column;
+        layout.padding = 20;
+        layout.crossAlign = CrossAlign.Stretch;
+        for (int level = 1; level <= levels; level++)
+        {
+            EngineObject button = Scene.Create("Level " + level);
+            button.parent = engineObject;
+            button.AddComponent<RectTransform>().size = new Vector2(200, 50);
+            button.AddComponent<UiImage>().color = new Vector4(0.2f, 0.5f, 0.9f, 1);
+            button.AddComponent<UiText>().text = "Level " + level;
+            button.AddComponent<UiButton>();
+        }
+    }
+}
 ```
 
 ## Other scripts

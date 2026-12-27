@@ -5,6 +5,7 @@ use std::rc::Rc;
 use glam::{Vec2, Vec4, Vec4Swizzles};
 use imgui::{MouseButton, Ui};
 
+use super::arrange::{arrange, needs_arranging};
 use super::components::Rect;
 use super::painter::Painter;
 use super::{ButtonAction, RectTransform, UiButton, UiImage, UiText, View};
@@ -69,17 +70,19 @@ pub struct GameUi {
 }
 
 /// The component, when it is switched on.
-fn active<T: Component>(scene: &Scene, object: EngineObject) -> Option<&T> {
+pub(super) fn active<T: Component>(scene: &Scene, object: EngineObject) -> Option<&T> {
     let component = scene.get_component::<T>(object)?;
     scene.is_component_active(object, TypeId::of::<T>()).then_some(component)
 }
 
+/// `arranged` has the places that a layout above gave.
 fn add_elements(
     scene: &Scene,
     object: EngineObject,
     parent: Rect,
     scale: f32,
     used: &HashSet<EngineObject>,
+    arranged: &mut HashMap<EngineObject, Rect>,
     elements: &mut Vec<(EngineObject, Rect)>,
 ) {
     // an object that is not active also hides everything below it
@@ -88,11 +91,14 @@ fn add_elements(
     }
     let mut rect = parent;
     if let Some(transform) = active::<RectTransform>(scene, object) {
-        rect = transform.place(parent, scale);
+        if !arranged.contains_key(&object) && needs_arranging(scene, object, transform) {
+            arranged.extend(arrange(scene, object, transform, parent, scale, used));
+        }
+        rect = arranged.remove(&object).unwrap_or_else(|| transform.place(parent, scale));
         elements.push((object, rect));
     }
     for child in scene.children(object) {
-        add_elements(scene, child, rect, scale, used, elements);
+        add_elements(scene, child, rect, scale, used, arranged, elements);
     }
 }
 
@@ -111,9 +117,10 @@ fn elements(scene: &Scene, area: &UiArea) -> Vec<(EngineObject, Rect)> {
             object = parent;
         }
     }
-    let mut elements = Vec::new();
+    let (mut elements, mut arranged) = (Vec::new(), HashMap::new());
     for object in roots {
-        add_elements(scene, object, area.screen, area.scale, &used, &mut elements);
+        let (screen, scale) = (area.screen, area.scale);
+        add_elements(scene, object, screen, scale, &used, &mut arranged, &mut elements);
     }
     elements.retain(|(object, _)| area.output.sees_layer(scene.layer(*object)));
     elements

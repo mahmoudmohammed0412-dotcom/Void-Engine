@@ -257,6 +257,16 @@ function EffectPlayerClass:stop() end
 ---@field anchor string "Top Left", "Center", "Stretch"...
 ---@field position vector vec2
 ---@field size vector vec2
+---@field grow number its part of the free space in a row or a column
+---@field fit boolean as big as its text, or as what its UiLayout arranges
+
+---@class UiLayout: Component
+---@field kind "Row"|"Column"|"Grid"
+---@field columns integer only a Grid uses it
+---@field spacing number
+---@field padding number
+---@field align "Start"|"Center"|"End"|"Space Between"
+---@field cross_align "Start"|"Center"|"End"|"Stretch"
 
 ---@class UiText: Component
 ---@field text string
@@ -293,6 +303,7 @@ local ObjectClass = {}
 ---@overload fun(self, name: "ViewCamera"): ViewCamera?
 ---@overload fun(self, name: "Portal"): Portal?
 ---@overload fun(self, name: "RectTransform"): RectTransform?
+---@overload fun(self, name: "UiLayout"): UiLayout?
 ---@overload fun(self, name: "UiText"): UiText?
 ---@overload fun(self, name: "UiImage"): UiImage?
 ---@param name string

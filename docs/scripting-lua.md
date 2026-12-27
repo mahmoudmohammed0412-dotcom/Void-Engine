@@ -336,9 +336,10 @@ end
 
 | Component | What it has |
 |---|---|
-| `RectTransform` | `anchor` such as `"Top Left"`, `"Center"` or `"Stretch"`, `position` and `size` as `vec2` |
+| `RectTransform` | `anchor` such as `"Top Left"`, `"Center"` or `"Stretch"`, `position` and `size` as `vec2`, `grow`, `fit` |
 | `UiText` | `text`, `size`, `color` as `vec4`, `align`, `shadow` |
 | `UiImage` | `texture`, `color` as `vec4`, `fill` from 0 to 1, `rounding` |
+| `UiLayout` | Arranges the elements below it, see **Automatic layout** |
 
 ```lua
 label = Ref("UiText")
@@ -349,6 +350,48 @@ function on_click()
     clicks = clicks + 1
     if label then
         label.text = "Clicks: " .. clicks
+    end
+end
+```
+
+### Automatic layout
+
+Add a **UiLayout** to an object, and it arranges the elements below it. They need no positions, and
+when you add, hide or remove one, the others move by themselves.
+
+| Field of `UiLayout` | What it does |
+|---|---|
+| `kind` | `"Row"` next to each other, `"Column"` under each other, or `"Grid"` |
+| `columns` | How many are in one row of a Grid |
+| `spacing`, `padding` | The space between the elements, and between them and the sides |
+| `align` | Along the layout: `"Start"`, `"Center"`, `"End"` or `"Space Between"` |
+| `cross_align` | Across it: `"Start"`, `"Center"`, `"End"` or `"Stretch"`, which makes them as big as the layout |
+
+Two fields of `RectTransform` are for this:
+
+- `grow`: the element takes the space that is left in a row or a column. With 2 it gets twice as much
+  as one with 1. A health bar beside a name uses it.
+- `fit`: a text is as big as its words, and a layout as big as what is in it.
+
+An element with the anchor `Stretch` stays out of the layout and fills it, such as a background.
+
+A menu with a button for each level:
+
+```lua
+levels = 3
+
+function start()
+    local layout = object:add("UiLayout")
+    layout.kind = "Column"
+    layout.padding = 20
+    layout.cross_align = "Stretch"
+    for level = 1, levels do
+        local button = scene.create("Level " .. level)
+        button.parent = object
+        button:add("RectTransform").size = vec2(200, 50)
+        button:add("UiImage").color = vec4(0.2, 0.5, 0.9, 1)
+        button:add("UiText").text = "Level " .. level
+        button:add("UiButton")
     end
 end
 ```

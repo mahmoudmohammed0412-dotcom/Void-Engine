@@ -39,6 +39,7 @@ pub(super) enum Icon {
     Shader,
     /// An element on the screen.
     Rect,
+    UiLayout,
     UiText,
     UiButton,
 }
@@ -308,6 +309,12 @@ impl Pen {
                 self.rect((-0.36, -0.36), (0.36, 0.36), gray);
                 for corner in [(-0.36, -0.36), (0.36, -0.36), (0.36, 0.36), (-0.36, 0.36)] {
                     self.dot(corner, 0.11, blue);
+                }
+            }
+            Icon::UiLayout => {
+                self.rect((-0.42, -0.42), (0.42, 0.42), gray);
+                for y in [-0.2, 0.0, 0.2] {
+                    self.line(&[(-0.22, y), (0.22, y)], blue);
                 }
             }
             Icon::UiText => {

@@ -12,7 +12,7 @@ use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::scripting::FileScripts;
 use crate::sprite::SpriteRender;
-use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
@@ -88,6 +88,7 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
         Kind::UiText => scene.add_component(object, UiText::default()),
         Kind::UiImage => scene.add_component(object, UiImage::default()),
         Kind::UiButton => scene.add_component(object, UiButton::default()),
+        Kind::UiLayout => scene.add_component(object, UiLayout::default()),
     }
 }
 
@@ -119,6 +120,7 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         UiText,
         UiImage,
         UiButton,
+        UiLayout,
         FileScripts
     );
     if let Some(render) = scene.get_component::<MeshRender>(from).cloned() {

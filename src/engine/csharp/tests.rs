@@ -338,6 +338,10 @@ fn scripts_use_the_whole_engine() {
                     Is(label.text == "سلام 5" && label.align == Align.Right);
                     engineObject.GetComponent<RectTransform>().anchor = Anchor.TopLeft;
                     Is(engineObject.GetComponent<RectTransform>().anchor == Anchor.TopLeft);
+                    UiLayout layout = engineObject.AddComponent<UiLayout>();
+                    layout.kind = UiLayoutKind.Grid; layout.columns = 4; layout.align = LayoutAlign.SpaceBetween;
+                    Is(layout.kind == UiLayoutKind.Grid && layout.columns == 4);
+                    Is(layout.align == LayoutAlign.SpaceBetween && layout.crossAlign == CrossAlign.Center);
                     SpriteRender sprite = engineObject.GetComponent<SpriteRender>();
                     Is(sprite.texture == null); sprite.texture = "Textures/a.png"; sprite.layer = 3;
                     sprite.flipX = true; sprite.size = new Vector2(2, 3); sprite.enabled = false;

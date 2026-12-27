@@ -323,6 +323,10 @@ fn scripts_change_the_scene_while_they_run() {
            local label = scene.create('label')\n\
            label:add('RectTransform').anchor = 'top left'\n\
            label:add('UiText').text = 12\n\
+           local layout = label:add('UiLayout')\n\
+           layout.kind, layout.columns, layout.align = 'grid', 4, 'space between'\n\
+           assert(layout.kind == 'Grid' and layout.align == 'Space Between')\n\
+           assert(not label:get('RectTransform').fit)\n\
            camera.position.y = 9\n\
            scene.set_background(vec3(1, 0, 0))\n\
          end",

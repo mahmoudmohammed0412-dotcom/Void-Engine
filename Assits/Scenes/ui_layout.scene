@@ -1,0 +1,2025 @@
+{
+ "version": 16,
+ "view": {
+  "position": [
+   2.0,
+   5.1676874,
+   7.8811827
+  ],
+  "rotation": [
+   14.0,
+   0.0,
+   0.0
+  ],
+  "distance": 6.0,
+  "flat": false
+ },
+ "scene": {
+  "global_light": {
+   "color": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "intensity": 0.0
+  },
+  "background": {
+   "Color": [
+    0.02,
+    0.02,
+    0.05
+   ]
+  },
+  "effects": {
+   "exposure": 1.0,
+   "glow": 0.5,
+   "glow_threshold": 1.0,
+   "soft_highlights": true
+  },
+  "objects": [
+   {
+    "name": "Main Camera",
+    "active": true,
+    "layer": 0,
+    "parent": "None",
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "camera": {
+     "active": true,
+     "value": {
+      "projection": "Perspective",
+      "fov": 70.0,
+      "size": 5.0,
+      "output": {
+       "area_position": [
+        0.0,
+        0.0
+       ],
+       "area_size": [
+        1.0,
+        1.0
+       ],
+       "order": 0,
+       "layers": 65535,
+       "show_ui": true,
+       "ui_scale": 1.0
+      },
+      "target": "Screen",
+      "texture": "View",
+      "texture_width": 1024,
+      "texture_height": 576,
+      "main": true,
+      "fly": true,
+      "speed": 5.0,
+      "sensitivity": 0.1
+     }
+    },
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {}
+   },
+   {
+    "name": "Status",
+    "active": true,
+    "parent": "None",
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Top",
+       "position": [
+        0,
+        -20
+       ],
+       "size": [
+        700,
+        60
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.06,
+        0.07,
+        0.09,
+        0.8
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 12
+      }
+     },
+     "layout": {
+      "active": true,
+      "value": {
+       "kind": "Row",
+       "columns": 3,
+       "spacing": 14,
+       "padding": 12,
+       "align": "Start",
+       "cross_align": "Center"
+      }
+     }
+    }
+   },
+   {
+    "name": "Name",
+    "active": true,
+    "parent": {
+     "Object": 1
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Knight",
+       "size": 26,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Health",
+    "active": true,
+    "parent": {
+     "Object": 1
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        22
+       ],
+       "grow": 1.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     }
+    }
+   },
+   {
+    "name": "Fill",
+    "active": true,
+    "parent": {
+     "Object": 3
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Stretch",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.3,
+        0.78,
+        0.38,
+        1
+       ],
+       "texture": null,
+       "fill": 0.7,
+       "rounding": 8
+      }
+     }
+    }
+   },
+   {
+    "name": "Coins",
+    "active": true,
+    "parent": {
+     "Object": 1
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "250 coins",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Menu",
+    "active": true,
+    "parent": "None",
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Left",
+       "position": [
+        40,
+        -20
+       ],
+       "size": [
+        300,
+        356
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.06,
+        0.07,
+        0.09,
+        0.8
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 14
+      }
+     },
+     "layout": {
+      "active": true,
+      "value": {
+       "kind": "Column",
+       "columns": 3,
+       "spacing": 12,
+       "padding": 22,
+       "align": "Start",
+       "cross_align": "Stretch"
+      }
+     }
+    }
+   },
+   {
+    "name": "Title",
+    "active": true,
+    "parent": {
+     "Object": 6
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Paused",
+       "size": 40,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Resume",
+    "active": true,
+    "parent": {
+     "Object": 6
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        200,
+        56
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.47,
+        0.9,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Resume",
+       "size": 24,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     },
+     "button": {
+      "active": true,
+      "value": {
+       "action": "None"
+      }
+     }
+    }
+   },
+   {
+    "name": "Settings",
+    "active": true,
+    "parent": {
+     "Object": 6
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        200,
+        56
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.47,
+        0.9,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Settings",
+       "size": 24,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     },
+     "button": {
+      "active": true,
+      "value": {
+       "action": "None"
+      }
+     }
+    }
+   },
+   {
+    "name": "Load Game",
+    "active": true,
+    "parent": {
+     "Object": 6
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        200,
+        56
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.47,
+        0.9,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Load Game",
+       "size": 24,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     },
+     "button": {
+      "active": true,
+      "value": {
+       "action": "None"
+      }
+     }
+    }
+   },
+   {
+    "name": "Quit",
+    "active": true,
+    "parent": {
+     "Object": 6
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        200,
+        56
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.47,
+        0.9,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Quit",
+       "size": 24,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     },
+     "button": {
+      "active": true,
+      "value": {
+       "action": "None"
+      }
+     }
+    }
+   },
+   {
+    "name": "Inventory",
+    "active": true,
+    "parent": "None",
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Right",
+       "position": [
+        -40,
+        -20
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.06,
+        0.07,
+        0.09,
+        0.8
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 14
+      }
+     },
+     "layout": {
+      "active": true,
+      "value": {
+       "kind": "Grid",
+       "columns": 4,
+       "spacing": 10,
+       "padding": 18,
+       "align": "Start",
+       "cross_align": "Center"
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 1",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "1",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 2",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "2",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 3",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "3",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 4",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "4",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 5",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "5",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 6",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "6",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 7",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "7",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 8",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "8",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 9",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "9",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Slot 10",
+    "active": true,
+    "parent": {
+     "Object": 12
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        72,
+        72
+       ],
+       "grow": 0.0,
+       "fit": false
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.23,
+        0.3,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "10",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Hint",
+    "active": true,
+    "parent": "None",
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Bottom",
+       "position": [
+        0,
+        24
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.06,
+        0.07,
+        0.09,
+        0.8
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 12
+      }
+     },
+     "layout": {
+      "active": true,
+      "value": {
+       "kind": "Column",
+       "columns": 3,
+       "spacing": 6,
+       "padding": 16,
+       "align": "Start",
+       "cross_align": "Center"
+      }
+     }
+    }
+   },
+   {
+    "name": "Hint Text",
+    "active": true,
+    "parent": {
+     "Object": 23
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "This panel is as big as its text",
+       "size": 22,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     }
+    }
+   },
+   {
+    "name": "Hint Button",
+    "active": true,
+    "parent": {
+     "Object": 23
+    },
+    "position": [
+     0.0,
+     3.2,
+     4.0
+    ],
+    "rotation": [
+     -14.0,
+     0.0,
+     0.0
+    ],
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mesh": null,
+    "render": null,
+    "cast_shadows": true,
+    "material": null,
+    "sprite": null,
+    "lamp": null,
+    "portal": null,
+    "scripts": [],
+    "lua": [],
+    "rigidbody": null,
+    "collider": null,
+    "ui": {
+     "rect": {
+      "active": true,
+      "value": {
+       "anchor": "Center",
+       "position": [
+        0,
+        0
+       ],
+       "size": [
+        100,
+        100
+       ],
+       "grow": 0.0,
+       "fit": true
+      }
+     },
+     "image": {
+      "active": true,
+      "value": {
+       "color": [
+        0.2,
+        0.47,
+        0.9,
+        1
+       ],
+       "texture": null,
+       "fill": 1.0,
+       "rounding": 8
+      }
+     },
+     "text": {
+      "active": true,
+      "value": {
+       "text": "Close it",
+       "size": 20,
+       "color": [
+        1,
+        1,
+        1,
+        1
+       ],
+       "align": "Center",
+       "shadow": true
+      }
+     },
+     "button": {
+      "active": true,
+      "value": {
+       "action": "None"
+      }
+     }
+    }
+   }
+  ]
+ }
+}

@@ -13,7 +13,7 @@ use crate::lua::lua_host::shared;
 use crate::particle::{ParticlePreset, ParticleSystem};
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::sprite::SpriteRender;
-use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
@@ -73,6 +73,7 @@ kinds!(
     UiText,
     UiImage,
     UiButton,
+    UiLayout,
 );
 
 /// Something with properties: a component, a Rust script, the camera...

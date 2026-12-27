@@ -21,7 +21,9 @@ use VOID::scene_file::{
 };
 use VOID::scripting::{FileScript, FileScripts, extension_of};
 use VOID::sprite::SpriteRender;
-use VOID::ui::{Anchor, RectTransform, UiButton, UiImage, UiText};
+use VOID::ui::{
+    Anchor, CrossAlign, RectTransform, UiButton, UiImage, UiLayout, UiLayoutKind, UiText,
+};
 use VOID::view::Portal;
 
 /// How far in front of the camera a new object appears.
@@ -34,11 +36,13 @@ pub(super) enum UiKind {
     Image,
     Button,
     Panel,
+    Layout,
     ProgressBar,
 }
 
 impl UiKind {
-    const ALL: [Self; 5] = [Self::Text, Self::Image, Self::Button, Self::Panel, Self::ProgressBar];
+    const ALL: [Self; 6] =
+        [Self::Text, Self::Image, Self::Button, Self::Panel, Self::Layout, Self::ProgressBar];
 
     fn name(self) -> &'static str {
         match self {
@@ -46,6 +50,7 @@ impl UiKind {
             Self::Image => "Image",
             Self::Button => "Button",
             Self::Panel => "Panel",
+            Self::Layout => "Layout",
             Self::ProgressBar => "Progress Bar",
         }
     }
@@ -318,6 +323,14 @@ impl EditorContext<'_> {
         }
     }
 
+    /// Changes the order of the children, which is also their order in a UiLayout.
+    pub fn move_child(&mut self, object: EngineObject, step: i32) {
+        let Some(Parent::Object(parent)) = self.scene.transform(object).parent() else { return };
+        let children = self.scene.children(parent);
+        let Some(index) = children.iter().position(|child| *child == object) else { return };
+        self.scene.set_child_index(object, index.saturating_add_signed(step as isize));
+    }
+
     pub fn create_ui(&mut self, kind: UiKind, parent: Option<EngineObject>) {
         let blue = Vec4::new(0.20, 0.47, 0.90, 1.0);
         let dark = Vec4::new(0.06, 0.07, 0.09, 0.75);
@@ -326,6 +339,7 @@ impl EditorContext<'_> {
             UiKind::Image => Vec2::splat(128.0),
             UiKind::Button => Vec2::new(220.0, 56.0),
             UiKind::Panel => Vec2::new(480.0, 360.0),
+            UiKind::Layout => Vec2::new(300.0, 360.0),
             UiKind::ProgressBar => Vec2::new(300.0, 24.0),
         };
         let object = self.scene.create_engine_object(&self.scene.unique_name(kind.name()));
@@ -343,6 +357,14 @@ impl EditorContext<'_> {
                 self.scene.add_component(object, UiButton::default());
             }
             UiKind::Panel => self.scene.add_component(object, image(dark, 12.0)),
+            UiKind::Layout => {
+                self.scene.add_component(object, image(dark, 12.0));
+                let layout = UiLayout {
+                    cross_align: CrossAlign::Stretch,
+                    ..UiLayout::new(UiLayoutKind::Column, 10.0, 20.0)
+                };
+                self.scene.add_component(object, layout);
+            }
             UiKind::ProgressBar => {
                 self.scene.add_component(object, image(dark, 6.0));
                 let fill = self.scene.create_engine_object(&self.scene.unique_name("Fill"));
