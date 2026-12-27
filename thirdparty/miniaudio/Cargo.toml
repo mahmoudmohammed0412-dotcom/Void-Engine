@@ -1,0 +1,12 @@
+# The sound library miniaudio, with the few functions that the engine uses
+[package]
+name = "miniaudio"
+version = "0.11.22"
+edition = "2024"
+license = "MIT-0"
+
+[lib]
+path = "src/lib.rs"
+
+[build-dependencies]
+cc = "1"

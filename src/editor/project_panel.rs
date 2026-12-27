@@ -11,7 +11,7 @@ use super::dialog::Language;
 use super::icons::{self, Icon};
 use super::style::{self, px};
 use super::thumbnails::Thumbnails;
-use super::{EditorContext, EditorPanel, Request, motion, widgets};
+use super::{EditorContext, EditorPanel, Request, motion, sounds, widgets};
 use VOID::assets::{AssetKind, AssetLibrary};
 use VOID::core::KeyCode;
 use VOID::imgui::{symbols, visual};
@@ -77,6 +77,7 @@ fn use_asset(ctx: &mut EditorContext, key: &str, kind: AssetKind) {
             let place = CodePlace::start_of(ctx.assets.path_of(key));
             ctx.requests.push(Request::Edit(place));
         }
+        AssetKind::Sound => sounds::toggle_preview(ctx.engine, key, 1.0, 1.0),
         AssetKind::Texture => {}
     }
 }
@@ -362,6 +363,7 @@ impl ProjectPanel {
                 AssetKind::Model => "Double click, or drag it into the scene",
                 AssetKind::Scene => "Double click to open",
                 AssetKind::Texture => "Drag it to a texture in the Inspector",
+                AssetKind::Sound => "Double click to hear it, or drag it on an object",
                 AssetKind::Shader => {
                     "Double click to edit it in Zed, or drag it on an object.\n\
                      It is read again when you save it"

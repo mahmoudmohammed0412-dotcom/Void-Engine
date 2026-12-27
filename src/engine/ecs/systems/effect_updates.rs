@@ -4,6 +4,7 @@ use std::time::Instant;
 
 use super::SystemBase;
 use crate::EngineContext;
+use crate::audio::AudioSource;
 use crate::component::{Component, MeshRender};
 use crate::ecs::Scene;
 use crate::ecs::manager::{ComponentEvent, ComponentListener, EngineObject};
@@ -38,12 +39,15 @@ fn is_on<T: Component>(scene: &Scene, object: EngineObject) -> bool {
     scene.is_active(object) && scene.is_component_active(object, TypeId::of::<T>())
 }
 
-/// Particles that still fly belong to the effect too.
+/// Particles that still fly and a sound that is still heard belong to the effect too.
 fn is_over(scene: &Scene, object: EngineObject, part: &EffectPart) -> bool {
     let particles = scene.get_component::<ParticleSystem>(object);
     let empty = particles
         .is_none_or(|system| !is_on::<ParticleSystem>(scene, object) || system.count() == 0);
-    !part.live.is_now() && empty
+    let silent = scene
+        .get_component::<AudioSource>(object)
+        .is_none_or(|source| !is_on::<AudioSource>(scene, object) || !source.is_playing());
+    !part.live.is_now() && empty && silent
 }
 
 fn update_part(scene: &mut Scene, object: EngineObject, player: Option<EngineObject>) {
@@ -78,6 +82,13 @@ fn update_part(scene: &mut Scene, object: EngineObject, player: Option<EngineObj
         && let Some(system) = scene.get_component_mut::<ParticleSystem>(object)
     {
         if starts { system.play() } else { system.stop() }
+    }
+    if let Some(source) = scene.get_component_mut::<AudioSource>(object) {
+        if starts {
+            source.play();
+        } else if event == Some(PartEvent::End) && source.looping {
+            source.stop();
+        }
     }
 }
 

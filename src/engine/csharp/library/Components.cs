@@ -213,6 +213,32 @@ public sealed class ParticleSystem : Component
         Engine.Call(Function.Particles, engineObject, what, value);
 }
 
+/// <summary>Plays a sound file from its object. The main camera hears it.</summary>
+public sealed class AudioSource : Component
+{
+    /// <summary>A file of the Assits folder, such as "Sounds/music.ogg".</summary>
+    public string sound { get => Get("sound"); set => Set("sound", value); }
+    public bool playOnStart { get => Get("play_on_start"); set => Set("play_on_start", value); }
+    public bool looping { get => Get("looping"); set => Set("looping", value); }
+    public float volume { get => Get("volume"); set => Set("volume", value); }
+    /// <summary>2 is twice as high and twice as fast.</summary>
+    public float pitch { get => Get("pitch"); set => Set("pitch", value); }
+    /// <summary>It comes from the place of the object. Off, it is equally loud everywhere.</summary>
+    public bool in3D { get => Get("in_3d"); set => Set("in_3d", value); }
+    /// <summary>Up to here it has its full volume.</summary>
+    public float near { get => Get("near"); set => Set("near", value); }
+    /// <summary>From here on it is silent.</summary>
+    public float far { get => Get("far"); set => Set("far", value); }
+    /// <summary>Seconds since the beginning of the file.</summary>
+    public float time => Get("time");
+    public bool isPlaying => Get("is_playing");
+
+    /// <summary>From the beginning, also while it plays. After Pause it goes on.</summary>
+    public void Play() => Engine.Call(Function.Source, engineObject, "play");
+    public void Pause() => Engine.Call(Function.Source, engineObject, "pause");
+    public void Stop() => Engine.Call(Function.Source, engineObject, "stop");
+}
+
 /// <summary>Plays all objects below it that have an EffectPart, each at its own time.</summary>
 public sealed class EffectPlayer : Component
 {
@@ -401,4 +427,7 @@ public sealed class UiImage : Component
 /// <summary>Calls <c>OnClick()</c> of the scripts on the same object.</summary>
 public sealed class UiButton : Component
 {
+    /// <summary>The arrow keys and gamepads can select it. Switch it off for a button that shows
+    /// while the player moves with them.</summary>
+    public bool navigation { get => Get("navigation"); set => Set("navigation", value); }
 }

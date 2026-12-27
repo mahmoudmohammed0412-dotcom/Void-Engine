@@ -128,6 +128,7 @@ impl Render {
             self.capture_frame();
             self.ctx.mouse.update();
             self.ctx.input.update();
+            self.ctx.gamepads.update();
             self.ctx.dropped_files.clear();
             self.update();
             self.ctx.profiler.end_frame(gpu);
@@ -244,6 +245,7 @@ impl Window for Render {
         for (_, event) in events {
             self.handle_event(event);
         }
+        self.ctx.gamepads.read(&self.glfw, self.window.is_focused());
     }
 
     fn width(&self) -> u32 {

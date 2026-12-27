@@ -6,11 +6,14 @@ use std::ptr::{NonNull, null};
 use glam::{Vec2, Vec3, Vec4};
 
 use super::csharp_host::CSharpHost;
+use crate::audio::AudioSource;
 use crate::component::{ScriptContext, Transform, guard};
 use crate::core::{KeyCode, MouseCode};
 use crate::ecs::{Background, EngineObject};
 use crate::log::{self, Level, Place};
-use crate::lua::api::{Kind, Part, Prop, ask_effect, ask_particles, look};
+use crate::lua::api::{
+    Kind, Part, Prop, ask_effect, ask_gamepad, ask_particles, ask_source, look, vibrate,
+};
 use crate::particle::ParticleSystem;
 use crate::physics::{Rigidbody, Rigidbody2D};
 use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer};
@@ -66,6 +69,10 @@ functions!(
     Push,
     Particles,
     Effect,
+    Source,
+    PlaySound,
+    Gamepad,
+    Vibrate,
     LookAt,
     Exists,
     GetName,
@@ -88,6 +95,8 @@ functions!(
     LoadScene,
     Quit,
     SetBackground,
+    SelectedButton,
+    SelectButton,
     Raycast,
     Raycast2D,
     Key,
@@ -301,6 +310,8 @@ fn part_of(ctx: &mut ScriptContext, name: &str, object: &Prop) -> Result<Part> {
             "global_light" => Ok(Part::GlobalLight),
             "effects" => Ok(Part::Effects),
             "graphics" => Ok(Part::Graphics),
+            "audio" => Ok(Part::Audio),
+            "gamepad" => Ok(Part::Gamepads),
             "physics2d" => Ok(Part::Physics2D),
             _ => Ok(Part::Physics),
         },
@@ -482,6 +493,44 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
                 ask_effect(player.ok_or("the object has no EffectPlayer any more")?, &what)
             })
             .map(done)
+        }
+        Function::Source => {
+            let (object, what) = (object()?, text(1)?);
+            with_object(object, |ctx| {
+                let source = ctx.scene.get_component_mut::<AudioSource>(object);
+                ask_source(source.ok_or("the object has no AudioSource any more")?, &what)
+            })
+            .map(done)
+        }
+        Function::PlaySound => {
+            let (key, volume, pitch) = (text(0)?, number(1) as f32, number(2) as f32);
+            let place = match arguments.get(3) {
+                Prop::Nil => None,
+                _ => Some(arguments.vec3(3)?),
+            };
+            with(|ctx| match place {
+                Some(place) => ctx.engine.audio.play_at(&key, place, volume, pitch),
+                None => ctx.engine.audio.play_with(&key, volume, pitch),
+            })
+            .map(done)
+        }
+        Function::Gamepad => {
+            let (what, player, button) = (text(0)?, number(1).max(0.0) as usize, text(2)?);
+            with(|ctx| match what.as_str() {
+                "count" => Ok(Prop::Number(ctx.engine.gamepads.count() as f64)),
+                _ => ask_gamepad(&ctx.engine.gamepads, &what, player, &button),
+            })?
+            .map(Answer::One)
+        }
+        Function::Vibrate => {
+            let player = number(0).max(0.0) as usize;
+            let shake = [number(1) as f32, number(2) as f32, number(3) as f32];
+            with(|ctx| vibrate(&mut ctx.engine.gamepads, player, shake))?.map(done)
+        }
+        Function::SelectedButton => with(|ctx| ctx.scene.selected_button()).map(maybe),
+        Function::SelectButton => {
+            let button = object().ok();
+            with(|ctx| ctx.scene.select_button(button)).map(done)
         }
         Function::LookAt => {
             let (object, target) = (object()?, arguments.vec3(1)?);

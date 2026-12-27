@@ -3,6 +3,7 @@
 mod arrange;
 mod components;
 mod game_ui;
+mod navigation;
 mod painter;
 mod player_view;
 mod ui_layout;

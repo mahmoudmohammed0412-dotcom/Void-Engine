@@ -11,6 +11,7 @@ dependencies = [
  "glfw",
  "image",
  "imgui",
+ "miniaudio",
  "mlua",
  "opengl_macros",
  "rapier2d",
@@ -465,6 +466,13 @@ name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "miniaudio"
+version = "0.11.22"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "miniz_oxide"

@@ -171,11 +171,13 @@ impl Editor {
         match self.before_play.take() {
             Some(data) => {
                 self.scene.set_playing(false);
+                ctx.gamepads.stop_all_vibrations();
                 self.apply(&data, ctx);
                 self.game.open = Some(Tab::Scene);
                 ctx.mouse.show_cursor();
             }
             None => {
+                ctx.audio.stop_preview();
                 self.commit();
                 self.before_play = Some(self.capture());
                 self.scene.set_playing(true);

@@ -7,6 +7,7 @@ use imgui::{MouseButton, Ui};
 
 use super::arrange::{arrange, needs_arranging};
 use super::components::Rect;
+use super::navigation::{Navigation, Wish, first, next};
 use super::painter::Painter;
 use super::{ButtonAction, RectTransform, UiButton, UiImage, UiText, View};
 use crate::EngineContext;
@@ -21,6 +22,9 @@ use crate::view::{ScreenArea, screen_areas};
 const SCREEN: Vec2 = Vec2::new(1280.0, 720.0);
 const HOVERED: f32 = 1.15;
 const PRESSED: f32 = 0.8;
+/// The line around the selected button.
+const FRAME_WIDTH: f32 = 3.0;
+const FRAME_COLOR: Vec4 = Vec4::new(1.0, 1.0, 1.0, 0.9);
 
 /// How much bigger the elements are than on a screen of 1280 x 720.
 pub fn scale_of(size: Vec2) -> f32 {
@@ -65,6 +69,8 @@ pub(super) fn ui_screens(scene: &Scene, view: View) -> impl Iterator<Item = Rect
 #[derive(Default)]
 pub struct GameUi {
     pressed: Option<EngineObject>,
+    navigation: Navigation,
+    last_mouse: Option<Vec2>,
     /// None is a picture that can not be read, so it is not tried again in every frame.
     textures: HashMap<String, Option<Rc<Texture>>>,
 }
@@ -152,6 +158,50 @@ fn is_solid(scene: &Scene, object: EngineObject) -> bool {
         || active::<UiButton>(scene, object).is_some()
 }
 
+/// The buttons that the arrow keys and gamepads can select.
+fn buttons(
+    scene: &Scene,
+    areas: &[(UiArea, Vec<(EngineObject, Rect)>)],
+) -> Vec<(EngineObject, Rect)> {
+    let mut buttons: Vec<(EngineObject, Rect)> = Vec::new();
+    for &(object, rect) in areas.iter().flat_map(|(_, elements)| elements) {
+        let can_select = active::<UiButton>(scene, object).is_some_and(|button| button.navigation);
+        // in a split screen the same button can show twice
+        if can_select && !buttons.iter().any(|(other, _)| *other == object) {
+            buttons.push((object, rect));
+        }
+    }
+    buttons
+}
+
+/// Moves the selection, and returns the button that is clicked with it. A movement starts at
+/// `hovered` when nothing is selected.
+fn navigate(
+    scene: &mut Scene,
+    buttons: &[(EngineObject, Rect)],
+    hovered: Option<EngineObject>,
+    wish: Wish,
+) -> Option<EngineObject> {
+    let place = |object: Option<EngineObject>| {
+        buttons.iter().find(|(other, _)| Some(*other) == object).copied()
+    };
+    let old = scene.selected_or_lost();
+    let mut selected = place(old).map(|(object, _)| object);
+    if old.is_some() && selected.is_none() {
+        // another page of the menu shows now, and the click was for the last one
+        scene.select_button(first(buttons));
+        return None;
+    }
+    if let Some(step) = wish.step {
+        selected = match place(selected.or(hovered)) {
+            Some(from) => next(buttons, from, step).or(Some(from.0)),
+            None => first(buttons),
+        };
+    }
+    scene.select_button(selected);
+    selected.filter(|_| wish.clicks)
+}
+
 impl GameUi {
     /// `mouse` is None when the mouse is not for the game.
     /// The buttons only work when the scene plays.
@@ -188,8 +238,21 @@ impl GameUi {
         let pointed = frame.pointed;
 
         let mut hovered = None;
+        let mut holds = false;
         if scene.is_playing() {
             hovered = pointed.and_then(|object| button_of(scene, object));
+            let moved = mouse.is_some() && self.last_mouse.is_some() && mouse != self.last_mouse;
+            self.last_mouse = mouse;
+            if moved || mouse.is_some() && ui.is_mouse_clicked(MouseButton::Left) {
+                scene.select_button(None);
+            }
+            // the keys are for the game
+            let wish = if view.focused { self.navigation.read(ctx) } else { Wish::default() };
+            holds = wish.holds;
+            let buttons = buttons(scene, &areas);
+            if let Some(button) = navigate(scene, &buttons, hovered, wish) {
+                click(scene, ctx, button);
+            }
             if ui.is_mouse_clicked(MouseButton::Left) {
                 self.pressed = hovered;
             }
@@ -203,16 +266,29 @@ impl GameUi {
             self.pressed = None;
         }
 
+        let selected = scene.selected_button().filter(|_| scene.is_playing());
         let painter = Painter::new(ui, view.layer);
         for (area, elements) in &areas {
             painter.clip(area.screen, || {
                 for &(object, rect) in elements {
                     let light = match hovered == Some(object) {
+                        // the mouse still lies on another one
+                        _ if selected == Some(object) => {
+                            if holds {
+                                PRESSED
+                            } else {
+                                HOVERED
+                            }
+                        }
+                        _ if selected.is_some() => 1.0,
                         true if self.pressed == hovered => PRESSED,
                         true if self.pressed.is_none() => HOVERED,
                         _ => 1.0,
                     };
                     self.draw_element(&painter, scene, assets, object, rect, area.scale, light);
+                    if selected == Some(object) {
+                        draw_frame(&painter, scene, object, rect, area.scale);
+                    }
                 }
             });
         }
@@ -257,6 +333,14 @@ impl GameUi {
     }
 }
 
+fn draw_frame(painter: &Painter, scene: &Scene, object: EngineObject, rect: Rect, scale: f32) {
+    let width = (FRAME_WIDTH * scale).max(1.0);
+    let image = active::<UiImage>(scene, object);
+    let rounding = image.map_or(0.0, |image| image.rounding.max(0.0) * scale) + width;
+    let around = Rect { min: rect.min - width, max: rect.max + width };
+    painter.frame(around, FRAME_COLOR, rounding, width);
+}
+
 /// The scripts hear about it in the next frame.
 fn click(scene: &mut Scene, ctx: &mut EngineContext, button: EngineObject) {
     let action = active::<UiButton>(scene, button).map(|button| button.action.clone());
@@ -273,6 +357,40 @@ mod tests {
     use super::*;
     use crate::camera::{Layout, ViewCamera};
     use crate::ui::{Anchor, Layer};
+
+    #[test]
+    fn keys_select_and_click_buttons() {
+        let mut scene = Scene::empty(1.0);
+        let mut add = |y: f32| {
+            let object = scene.create_engine_object(&format!("button {y}"));
+            let min = Vec2::new(0.0, y);
+            (object, Rect { min, max: min + Vec2::splat(40.0) })
+        };
+        let [play, quit, back] = [add(0.0), add(50.0), add(20.0)];
+        let menu = [play, quit];
+        let down = Wish { step: Some(Vec2::Y), ..Default::default() };
+        let enter = Wish { clicks: true, holds: true, ..Default::default() };
+        // nothing is selected yet, so the key is for the game
+        assert_eq!(navigate(&mut scene, &menu, None, enter), None);
+        assert_eq!(scene.selected_button(), None);
+        navigate(&mut scene, &menu, None, down);
+        assert_eq!(scene.selected_button(), Some(play.0));
+        navigate(&mut scene, &menu, None, down);
+        assert_eq!(navigate(&mut scene, &menu, None, enter), Some(quit.0));
+        // the next page of the menu starts at its first button, without a click
+        assert_eq!(navigate(&mut scene, &[back], None, enter), None);
+        assert_eq!(scene.selected_button(), Some(back.0));
+        assert_eq!(navigate(&mut scene, &[], None, enter), None);
+        assert_eq!(scene.selected_button(), None);
+        // it goes on from the mouse
+        navigate(&mut scene, &menu, Some(play.0), down);
+        assert_eq!(scene.selected_button(), Some(quit.0));
+        // a script can select one, and it can be destroyed
+        scene.select_button(Some(play.0));
+        assert_eq!(navigate(&mut scene, &menu, None, enter), Some(play.0));
+        scene.destroy_engine_object(play.0);
+        assert_eq!(scene.selected_button(), None);
+    }
 
     #[test]
     fn each_camera_shows_the_ui_of_its_layers() {

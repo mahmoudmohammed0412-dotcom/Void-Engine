@@ -530,6 +530,9 @@ impl EditorContext<'_> {
         if let Some(kind) = draw_lamp_menu(ui) {
             self.create_lamp(kind, parent);
         }
+        if ui.menu_item("Audio Source") {
+            self.create_sound(None, parent);
+        }
         if let Some(effect) = draw_effects_menu(ui) {
             self.create_effect(effect, parent);
         }

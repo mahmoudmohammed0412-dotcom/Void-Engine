@@ -144,6 +144,7 @@ if (body.enabled)
 | `Portal` | `exit`, the name of the other object |
 | `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength`, `fromPosition` |
 | `ParticleSystem` | `Play()`, `Stop()`, `Clear()`, `Emit(20)`, `UsePreset(ParticlePreset.Fire)`, and what is in **Particles** |
+| `AudioSource` | `Play()`, `Pause()`, `Stop()`, `sound`, `volume`, `pitch`, `looping`, `playOnStart`, `in3D`, `near`, `far`, and to read: `isPlaying`, `time` |
 | `EffectPlayer` | `Play()`, `Stop()`, `playOnStart`, `looping`, `loopDelay`, `destroyOnEnd`, and to read: `isPlaying`, `time` |
 | `EffectPart` | `start`, `length`, `fadeIn`, `fadeOut`, `startScale`, `endScale` |
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `continuous`, `flat`, `velocity`, `angularVelocity` |
@@ -153,7 +154,7 @@ if (body.enabled)
 | `RectTransform` | `anchor`, `position`, `size`, `grow`, `fit` |
 | `UiText` | `text`, `size`, `color`, `align`, `shadow` |
 | `UiImage` | `texture`, `color`, `fill`, `rounding` |
-| `UiButton` | no values, it calls `OnClick()` |
+| `UiButton` | `navigation`. It calls `OnClick()` |
 | `UiLayout` | `kind`, `columns`, `spacing`, `padding`, `align`, `crossAlign`, see **Automatic layout for the UI** |
 
 The colors of `Material`, `Lamp` and the light are a `Vector3` with red, green and blue from 0 to 1.
@@ -274,6 +275,89 @@ float frame = Time.deltaTime;                    // since the last frame
 ```
 
 The number keys are `KeyCode.Zero` to `KeyCode.Nine`.
+
+## Gamepad
+
+```csharp
+public class PadPlayer : Behaviour
+{
+    public float speed = 5;
+
+    void Update()
+    {
+        Vector2 stick = Gamepad.LeftStick();
+        transform.position += new Vector3(stick.x, 0, -stick.y) * speed * Time.deltaTime;
+        if (Gamepad.IsButtonPressed(GamepadButton.A))
+            Audio.Play("Sounds/jump.wav");
+    }
+}
+```
+
+- `IsButtonDown`, `IsButtonPressed` and `IsButtonReleased` work as for the keys.
+- `LeftStick()` and `RightStick()` are 1 at the right and at the top. `LeftTrigger()` and `RightTrigger()`
+  go from 0 to 1.
+- `Gamepad.IsConnected()`, `Gamepad.Name()`, `Gamepad.count` and `Gamepad.deadZone`.
+- For more players, give the number at the end: `Gamepad.LeftStick(2)`. There can be four.
+- On a PlayStation gamepad `A` is the cross, `B` the circle, `X` the square and `Y` the triangle.
+
+`Gamepad.Vibrate(strong, weak, seconds)` shakes it. The strong motor is slow and heavy, for hits. The weak one is
+fast and light. Both go from 0 to 1:
+
+```csharp
+public class Bump : Behaviour
+{
+    void OnCollisionEnter(EngineObject other)
+    {
+        Gamepad.Vibrate(1, 0.4f, 0.25f);
+    }
+}
+```
+
+- `Gamepad.StopVibration()` ends it before its time.
+- `Gamepad.vibration` is how strong every vibration is, from 0 to 1, for the options of a game.
+- Xbox gamepads and the ones that work like them can shake. A PlayStation gamepad only can when a program such as
+  Steam shows it as an Xbox one. `Gamepad.CanVibrate()` tells it.
+
+### Menus
+
+The arrow keys, the D-pad and the left stick move between the buttons of the game UI, and Enter or `A` clicks the
+selected one. It works without a script. Set `Scene.selectedButton` to select one, such as the first button when a
+menu opens. It is `null` while the player uses the mouse.
+
+For a button that shows while the player moves, switch off **Navigation** in the Inspector, or set
+`GetComponent<UiButton>().navigation = false`.
+
+## Sound
+
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+`Audio.Play("Sounds/jump.wav")` plays one once, `Audio.PlayAt("Sounds/boom.wav", transform.position)` plays
+it from a place, and both can also have a volume and a pitch. `Audio.volume` is for everything.
+
+For music, and for sounds that you want to stop or that move, add an `AudioSource`:
+
+```csharp
+public class Radio : Behaviour
+{
+    private AudioSource music;
+
+    void Start()
+    {
+        music = engineObject.AddComponent<AudioSource>();
+        music.sound = "Sounds/music.ogg";
+        music.looping = true;
+    }
+
+    void Update()
+    {
+        if (!Input.IsKeyPressed(KeyCode.M)) return;
+        if (music.isPlaying) music.Pause();
+        else music.Play();
+    }
+}
+```
+
+It also has `Stop()`, `volume`, `pitch`, `playOnStart`, `in3D`, `near`, `far` and `time`. The
+[Rust guide](scripting.md#sound) explains them.
 
 ## Vectors
 
@@ -500,6 +584,9 @@ A finished game writes the same to `log.txt`.
 | `transform.eulerAngles` | `transform.rotation`, always in degrees |
 | `SceneManager.LoadScene("a")` | `Scene.Load("a")` |
 | `Camera.main` | `Camera` |
+| `source.PlayOneShot(clip)` | `Audio.Play("Sounds/a.wav")` |
+| `source.spatialBlend = 1` | `source.in3D = true` |
+| `Input.GetAxis("Horizontal")` | `Gamepad.LeftStick().x` |
 | `Color` | `Vector3` or `Vector4` |
 | `OnCollisionEnter(Collision c)` | `OnCollisionEnter(EngineObject other)` |
 

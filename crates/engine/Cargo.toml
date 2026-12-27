@@ -13,6 +13,7 @@ glam.workspace = true
 glfw.workspace = true
 image.workspace = true
 imgui.workspace = true
+miniaudio.workspace = true
 mlua.workspace = true
 opengl_macros.workspace = true
 rapier2d.workspace = true

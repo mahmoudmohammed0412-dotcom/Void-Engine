@@ -192,7 +192,7 @@ The main camera and the sun are normal objects, so you can drag them too. `ctx.s
 |---|---|
 | `ctx.object` | The object this script is on |
 | `ctx.scene` | All objects, the camera, the light and physics |
-| `ctx.engine` | Time, keyboard, mouse, shaders and scene loading |
+| `ctx.engine` | Time, keyboard, mouse, gamepads, sound, shaders and scene loading |
 | `ctx.transform()` | The transform of this object |
 | `ctx.get_component::<T>()` | `Option<&T>` of this object |
 | `ctx.get_component_mut::<T>()` | `Option<&mut T>` of this object |
@@ -301,6 +301,141 @@ if ctx.engine.mouse.is_button_down(MouseCode::LEFT) {
 ```
 
 In the editor, scripts get the keys and the mouse only while you are in the Game tab.
+
+## Gamepad
+
+Plug it in, also while the game runs. `player(1)` is the first gamepad, and there can be four. One that is
+not connected has nothing down and its sticks at 0, so you do not have to ask first.
+
+| Call | What it is |
+|---|---|
+| `player(1).is_button_down(button)` | As long as the button is held. Also `is_button_pressed` and `is_button_released` |
+| `player(1).left_stick()`, `right_stick()` | A `Vec2`. x is 1 at the right, y is 1 at the top |
+| `player(1).left_trigger()`, `right_trigger()` | From 0 to 1 |
+| `player(1).is_connected()`, `name()` | The name is such as `Xbox Controller` |
+| `count()` | How many are connected |
+| `dead_zone` | How far a stick must move until it counts. 0.15 at first |
+| `vibrate(1, strong, weak, seconds)` | Shakes the gamepad of player 1, see below |
+| `stop_vibration(1)` | Ends it before its time |
+| `vibration` | How strong every vibration is, from 0 to 1. For the options of a game |
+
+The buttons are `GamepadButton::A`, `B`, `X`, `Y`, `LeftBumper`, `RightBumper`, `Back`, `Start`, `Guide`,
+`LeftStick`, `RightStick`, `DpadUp`, `DpadRight`, `DpadDown` and `DpadLeft`. On a PlayStation gamepad `A` is
+the cross, `B` the circle, `X` the square and `Y` the triangle.
+
+```rust
+use VOID::component::{Behaviour, ScriptContext};
+use VOID::input::GamepadButton;
+
+#[derive(Default, Behaviour)]
+pub struct PadPlayer;
+
+impl Behaviour for PadPlayer {
+    fn update(&mut self, ctx: &mut ScriptContext) {
+        let pad = ctx.engine.gamepads.player(1);
+        let stick = pad.left_stick();
+        let jumps = pad.is_button_pressed(GamepadButton::A);
+        let step = ctx.engine.time.delta() * 5.0;
+        ctx.transform().position.x += stick.x * step;
+        ctx.transform().position.z -= stick.y * step;
+        if jumps {
+            ctx.engine.audio.play("Sounds/jump.wav");
+        }
+    }
+}
+```
+
+### Vibration
+
+```rust
+use VOID::component::{Behaviour, ScriptContext};
+use VOID::ecs::EngineObject;
+
+#[derive(Default, Behaviour)]
+pub struct Bump;
+
+impl Behaviour for Bump {
+    fn on_collision_enter(&mut self, ctx: &mut ScriptContext, _other: EngineObject) {
+        // player 1, the strong motor, the weak motor, seconds
+        ctx.engine.gamepads.vibrate(1, 1.0, 0.4, 0.25);
+    }
+}
+```
+
+The strong motor is slow and heavy, for hits and explosions. The weak one is fast and light, for small
+things. A new vibration replaces the last one. It pauses while the window is not in front, and ends when
+the game ends.
+
+Xbox gamepads and the ones that work like them can shake. A PlayStation gamepad only can when a program such
+as Steam shows it as an Xbox one. `player(1).can_vibrate()` tells it, and `vibrate` does nothing without one.
+
+### Menus
+
+The arrow keys, the D-pad and the left stick move between the buttons of the game UI. Enter and `A` click the
+selected one, which has a white line around it. You do not have to write anything for it. The first
+direction selects the highest button, and moving the mouse ends the selection.
+
+| Call | What it does |
+|---|---|
+| `ctx.scene.select_button(Some(object))` | Selects a button, such as the first one when a menu opens |
+| `ctx.scene.selected_button()` | The selected object, or `None` |
+
+When a page of a menu closes and another one opens in the same frame, its first button is selected.
+
+Is there a button on the screen while the player moves? Switch off **Navigation** of its `UiButton`, so the
+arrow keys and `A` are only for the player.
+
+## Sound
+
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+
+For a short sound that belongs to no object, call `audio`:
+
+| Call | What it does |
+|---|---|
+| `ctx.engine.audio.play("Sounds/jump.wav")` | Plays it once |
+| `ctx.engine.audio.play_with(sound, volume, pitch)` | Pitch 2 is twice as high and twice as fast |
+| `ctx.engine.audio.play_at(sound, place, volume, pitch)` | From a place in the scene. Silent after 50 units |
+| `ctx.engine.audio.volume` | Of everything, from 0 to 1 |
+
+For music, and for sounds that you want to stop or that move, add an **AudioSource** to an object:
+
+| `AudioSource` | What it is |
+|---|---|
+| `sound` | The file, an `Option<String>` |
+| `play()`, `pause()`, `stop()` | `play` starts from the beginning, or goes on after `pause` |
+| `is_playing()`, `time()` | The time is in seconds since the beginning of the file |
+| `play_on_start`, `looping`, `volume`, `pitch` | You can change them while it plays |
+| `in_3d` | On, it comes from the place of the object, and the main camera hears it |
+| `near`, `far` | For 3D: the full volume up to `near`, and silent from `far` on |
+
+```rust
+use VOID::audio::AudioSource;
+use VOID::component::{Behaviour, ScriptContext};
+use VOID::core::KeyCode;
+
+#[derive(Default, Behaviour)]
+pub struct Radio;
+
+impl Behaviour for Radio {
+    fn start(&mut self, ctx: &mut ScriptContext) {
+        ctx.add_component(AudioSource { looping: true, ..AudioSource::new("Sounds/music.ogg") });
+    }
+
+    fn update(&mut self, ctx: &mut ScriptContext) {
+        let pressed = ctx.engine.input.is_key_pressed(KeyCode::M);
+        let Some(music) = ctx.get_component_mut::<AudioSource>() else { return };
+        if pressed {
+            if music.is_playing() { music.pause() } else { music.play() }
+        }
+    }
+}
+```
+
+- A sound ends when its object is destroyed or switched off. When a coin is destroyed as you take it, use
+  `audio.play`.
+- In an [effect with several parts](#effects-with-several-parts), give a part an `AudioSource`, and it plays
+  at the time of that part.
 
 ## Objects and components
 
@@ -1017,6 +1152,7 @@ impl Behaviour for Rocket {
 - The player decides when the particles start, so `play_on_start` of a part is not used.
 - A part changes only its own object, not the ones below it. A Directional lamp is always on, and a mesh
   can not fade.
+- A part with an `AudioSource` plays its sound when it starts. The sound may be longer than the part.
 
 ## Game UI
 
@@ -1027,7 +1163,7 @@ Make UI in the editor with **GameObject > UI**, and change it from scripts.
 | `RectTransform` | `anchor`, `position`, `size` (`Vec2`), `grow`, `fit`. For a screen of 1280 x 720; it grows and shrinks with the window |
 | `UiText` | `text`, `size`, `color` (`Vec4`), `align`, `shadow` |
 | `UiImage` | `color`, `texture` (`Option<String>`, a file in `Assits`), `fill` (0 to 1), `rounding` |
-| `UiButton` | `action`: `ButtonAction::None`, `LoadScene(name)` or `Quit` |
+| `UiButton` | `action`: `ButtonAction::None`, `LoadScene(name)` or `Quit`. `navigation`: the arrow keys and gamepads can select it |
 | `UiLayout` | Arranges the elements below it, see **Automatic layout** |
 
 - **Anchors:** `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`,
@@ -1226,6 +1362,8 @@ frame.
 |---|---|
 | `use VOID::component::{...};` | `Behaviour`, `ScriptContext`, `ObjectRef`, `Ref`, `Transform`, `Parent`, `Mesh`, `Material`, `MeshRender` |
 | `use VOID::core::{...};` | `KeyCode`, `MouseCode` |
+| `use VOID::input::GamepadButton;` | The buttons of a gamepad |
+| `use VOID::audio::AudioSource;` | Music, and sounds of an object |
 | `use VOID::ecs::{...};` | `EngineObject`, `Scene` |
 | `use VOID::geometry::{...};` | `Primitive`, `Geometry`, `CubeGeo`, `SphereGeo`, `CapsuleGeo`, `PlaneGeo` |
 | `use VOID::physics::{...};` | `Rigidbody`, `Collider`, `ColliderShape`, `RaycastHit` |
@@ -1244,5 +1382,5 @@ frame.
 
 ## Not there yet
 
-The engine has no sound, no animation (a sprite can change its `frame`, see above) and no prefabs (reusable objects), so scripts have no calls
-for them.
+The engine has no animation (a sprite can change its `frame`, see above) and no prefabs (reusable
+objects), so scripts have no calls for them.

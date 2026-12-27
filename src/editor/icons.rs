@@ -23,6 +23,7 @@ pub(super) enum Icon {
     Camera,
     Light,
     Lamp,
+    Sound,
     Particles,
     Effect,
     /// The time of one part of an effect.
@@ -48,6 +49,7 @@ impl From<AssetKind> for Icon {
     fn from(kind: AssetKind) -> Self {
         match kind {
             AssetKind::Texture => Self::Texture,
+            AssetKind::Sound => Self::Sound,
             AssetKind::Model => Self::Model,
             AssetKind::Scene => Self::Scene,
             AssetKind::Shader => Self::Shader,
@@ -217,6 +219,29 @@ impl Pen {
                     let direction = Vec2::from_angle(ray as f32 * std::f32::consts::FRAC_PI_4);
                     let (from, to) = (direction * 0.32, direction * 0.46);
                     self.line(&[(from.x, from.y), (to.x, to.y)], yellow);
+                }
+            }
+            Icon::Sound => {
+                // a speaker and two waves
+                let speaker = [
+                    (-0.42, -0.15),
+                    (-0.22, -0.15),
+                    (0.04, -0.36),
+                    (0.04, 0.36),
+                    (-0.22, 0.15),
+                    (-0.42, 0.15),
+                ];
+                self.fill(&[speaker[0], speaker[1], speaker[4], speaker[5]], purple, SOFT);
+                self.fill(&[speaker[1], speaker[2], speaker[3], speaker[4]], purple, SOFT);
+                self.stroke(&speaker, purple, sys::ImDrawFlags_Closed);
+                for radius in [0.18, 0.36] {
+                    let wave: Vec<_> = (-4..=4)
+                        .map(|step| {
+                            let turn = (step as f32 * 12.0).to_radians();
+                            (turn.cos() * radius + 0.06, turn.sin() * radius)
+                        })
+                        .collect();
+                    self.line(&wave, purple);
                 }
             }
             Icon::Lamp => {

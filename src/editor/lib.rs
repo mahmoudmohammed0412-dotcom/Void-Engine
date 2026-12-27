@@ -42,6 +42,7 @@ mod scene_panel;
 mod script_compiler;
 mod script_files;
 mod script_library;
+mod sounds;
 mod splash;
 mod style;
 mod thumbnails;

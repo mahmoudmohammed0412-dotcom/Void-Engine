@@ -1,0 +1,299 @@
+{
+  "version": 11,
+  "camera": {
+    "position": [
+      -5,
+      3.2,
+      4
+    ],
+    "rotation": [
+      14,
+      0,
+      0
+    ],
+    "fov": 70.0,
+    "speed": 5.0,
+    "sensitivity": 0.1
+  },
+  "scene": {
+    "light": {
+      "position": [
+        6,
+        14,
+        12
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "color": [
+        0.2,
+        0.2,
+        0.3
+      ],
+      "intensity": 0.3
+    },
+    "objects": [
+      {
+        "name": "Ground",
+        "active": true,
+        "parent": "None",
+        "position": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mesh": {
+          "Primitive": {
+            "Plane": {
+              "size": 60.0
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "ambientColor": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.1
+              ]
+            },
+            "color": {
+              "Vec3": [
+                0.4,
+                0.4,
+                0.4
+              ]
+            },
+            "hasColor": {
+              "Bool": false
+            },
+            "hasLight": {
+              "Bool": true
+            },
+            "hasTexture": {
+              "Bool": false
+            },
+            "isDirectional": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "rigidbody": null,
+        "collider": {
+          "active": true,
+          "value": {
+            "shape": {
+              "Box": {
+                "size": [
+                  60.0,
+                  0.2,
+                  60.0
+                ]
+              }
+            },
+            "center": [
+              0.0,
+              -0.1,
+              0.0
+            ],
+            "is_trigger": false,
+            "friction": 0.5,
+            "bounciness": 0.0
+          }
+        }
+      },
+      {
+        "name": "Player",
+        "active": true,
+        "parent": "None",
+        "position": [
+          -5,
+          0.5,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "mesh": {
+          "Primitive": "Cube"
+        },
+        "render": true,
+        "material": {
+          "shader": "Stander",
+          "uniforms": {
+            "ambientColor": {
+              "Vec3": [
+                0.1,
+                0.1,
+                0.1
+              ]
+            },
+            "color": {
+              "Vec3": [
+                0.85,
+                0.35,
+                0.2
+              ]
+            },
+            "hasColor": {
+              "Bool": false
+            },
+            "hasLight": {
+              "Bool": true
+            },
+            "hasTexture": {
+              "Bool": false
+            },
+            "isDirectional": {
+              "Bool": true
+            }
+          }
+        },
+        "scripts": [],
+        "cast_shadows": true,
+        "lua": [
+          {
+            "name": "Scripts/SoundPlayer.lua",
+            "active": true,
+            "fields": {}
+          }
+        ]
+      },
+      {
+        "name": "Radio",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3,
+          0.75,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1.5,
+          1.5,
+          1.5
+        ],
+        "mesh": {
+          "Primitive": {
+            "Sphere": {
+              "radius": 0.5,
+              "segments": 32,
+              "rings": 16
+            }
+          }
+        },
+        "render": true,
+        "material": {
+          "shader": "Lit",
+          "uniforms": {
+            "baseColor": {
+              "Vec3": [
+                0.8,
+                0.8,
+                0.8
+              ]
+            },
+            "roughness": {
+              "Float": 0.25
+            }
+          }
+        },
+        "scripts": [],
+        "cast_shadows": true,
+        "audio_source": {
+          "active": true,
+          "value": {
+            "sound": "Sounds/music.wav",
+            "play_on_start": true,
+            "looping": true,
+            "volume": 0.8,
+            "pitch": 1.0,
+            "in_3d": true,
+            "near": 6.0,
+            "far": 16.0
+          }
+        }
+      },
+      {
+        "name": "Radio Lamp",
+        "active": true,
+        "parent": "None",
+        "position": [
+          3,
+          2.6,
+          -4
+        ],
+        "rotation": [
+          0,
+          0,
+          0
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ],
+        "mesh": null,
+        "render": null,
+        "material": null,
+        "scripts": [],
+        "cast_shadows": true,
+        "lamp": {
+          "active": true,
+          "value": {
+            "kind": "Point",
+            "color": [
+              1,
+              0.7,
+              0.3
+            ],
+            "intensity": 1.2,
+            "range": 6,
+            "angle": 50.0,
+            "softness": 0.3
+          }
+        }
+      }
+    ],
+    "background": {
+      "Color": [
+        0.02,
+        0.02,
+        0.05
+      ]
+    }
+  }
+}

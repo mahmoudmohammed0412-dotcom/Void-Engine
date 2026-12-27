@@ -8,6 +8,7 @@ use crate::EngineContext;
 use crate::component::{Behaviour, ScriptContext, Transform};
 use crate::core::KeyCode;
 use crate::ecs::{EngineObject, Scene};
+use crate::input::GamepadState;
 use crate::log::{self, Level, Message};
 use crate::physics::{Collider, Rigidbody};
 use crate::reflect::FieldValue;
@@ -367,6 +368,27 @@ fn scripts_use_the_whole_engine() {
                     Is(player.isPlaying && player.time == 0);
                     Destroy(player.engineObject);
 
+                    AudioSource music = Scene.Create("music").AddComponent<AudioSource>();
+                    music.sound = "no.wav"; music.in3D = true; music.far = 9; music.playOnStart = false;
+                    Is(music.sound == "no.wav" && music.in3D && music.far == 9 && !music.playOnStart && music.time == 0);
+                    music.Play(); Is(music.isPlaying); music.Pause(); music.Stop(); Is(!music.isPlaying);
+                    Audio.volume = 0.5f; Audio.Play("no.wav"); Audio.PlayAt("no.wav", new Vector3(1, 2, 3), 0.5f);
+                    Is(Audio.volume == 0.5f);
+                    Destroy(music.engineObject);
+                    Is(Gamepad.count == 1 && Gamepad.IsConnected() && !Gamepad.IsConnected(2) && Gamepad.Name() == "Test Pad");
+                    Is(Gamepad.IsButtonDown(GamepadButton.DpadLeft) && Gamepad.IsButtonPressed(GamepadButton.DpadLeft, 1));
+                    Is(!Gamepad.IsButtonDown(GamepadButton.A) && !Gamepad.IsButtonReleased(GamepadButton.DpadLeft));
+                    Is(Gamepad.LeftStick() == new Vector2(1, 0) && Gamepad.RightStick(2) == Vector2.zero);
+                    Is(Gamepad.LeftTrigger() == 0 && Gamepad.RightTrigger() == 1);
+                    Gamepad.deadZone = 0.25f; Is(Gamepad.deadZone == 0.25f);
+                    Is(!Gamepad.CanVibrate() && Gamepad.vibration == 1);
+                    Gamepad.vibration = 0.5f; Gamepad.Vibrate(1, 0.5f, 60); Gamepad.Vibrate(1, 1, 60, 2); Gamepad.StopVibration(2);
+                    UiButton pick = Scene.Create("pick").AddComponent<UiButton>();
+                    Is(pick.navigation); pick.navigation = false; Is(!pick.navigation);
+                    Is(Scene.selectedButton == null); Scene.selectedButton = pick.engineObject;
+                    Is(Scene.selectedButton == pick.engineObject); Scene.selectedButton = null; Is(Scene.selectedButton == null);
+                    Destroy(pick.engineObject);
+
                     RustScript rust = box.GetRustScript("RustPart");
                     rust.Set("number", 7);
                     Is((int)rust.Get("number") == 7 && box.GetRustScript("No") == null);
@@ -419,6 +441,10 @@ fn scripts_use_the_whole_engine() {
         ("Base", "abstract class Base : Behaviour { public int number; void Update() { number += 10; } }"),
         ("Added", "class Added : Base { }"),
     ]);
+    let mut state = GamepadState::REST;
+    state.buttons[14] = true;
+    (state.axes[0], state.axes[5]) = (1.0, 1.0);
+    rig.ctx.gamepads.set_for_tests(1, &state);
     let object = rig.object("me", &["Api"]);
     rig.scene.add_component(object, UiText::default());
     rig.scene.add_component(object, RectTransform::default());
@@ -427,6 +453,7 @@ fn scripts_use_the_whole_engine() {
     rig.scene.add_component(target, RustPart::default());
     rig.update();
     assert!(rig.is_active(object, 0), "{:?}", rig.messages("Api of me"));
+    assert_eq!(rig.ctx.gamepads.sent_for_tests(1).to_array(), [0.5, 0.25]);
     let log = rig.messages("csharp_api works");
     assert_eq!(log[0].place.as_ref().unwrap().file, "Scripts/Api.cs");
     rig.update();

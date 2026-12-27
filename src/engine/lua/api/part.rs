@@ -5,6 +5,7 @@ use mlua::{Error, Lua, MetaMethod, Result, UserData, UserDataMethods};
 
 use super::properties::{Prop, Properties};
 use super::{Vector, handle::is_same_part};
+use crate::audio::AudioSource;
 use crate::camera::ViewCamera;
 use crate::component::{Material, Mesh, MeshRender, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
@@ -60,6 +61,7 @@ kinds!(
     Material,
     SpriteRender,
     Lamp,
+    AudioSource,
     ParticleSystem,
     EffectPlayer,
     EffectPart,
@@ -89,6 +91,8 @@ pub(crate) enum Part {
     GlobalLight,
     Effects,
     Graphics,
+    Audio,
+    Gamepads,
 }
 
 fn forward(transform: &Transform, axis: Vec3) -> Prop {
@@ -151,6 +155,8 @@ impl Part {
             Self::GlobalLight => "global_light",
             Self::Effects => "effects",
             Self::Graphics => "graphics",
+            Self::Audio => "audio",
+            Self::Gamepads => "gamepad",
         }
     }
 
@@ -174,6 +180,8 @@ impl Part {
             Self::GlobalLight => Some(&scene.global_light),
             Self::Effects => Some(&scene.effects),
             Self::Graphics => Some(&ctx.engine.graphics),
+            Self::Audio => Some(&ctx.engine.audio),
+            Self::Gamepads => Some(&ctx.engine.gamepads),
             Self::Script(..) => None,
         }
     }
@@ -229,6 +237,8 @@ impl Part {
             Self::GlobalLight => &mut scene.global_light,
             Self::Effects => &mut scene.effects,
             Self::Graphics => &mut ctx.engine.graphics,
+            Self::Audio => &mut ctx.engine.audio,
+            Self::Gamepads => &mut ctx.engine.gamepads,
         };
         match part.set_property(name, value) {
             Some(result) => result,
@@ -329,12 +339,30 @@ pub(crate) fn ask_effect(player: &mut EffectPlayer, what: &str) -> std::result::
     Ok(())
 }
 
+/// What scripts of every language ask an AudioSource.
+pub(crate) fn ask_source(source: &mut AudioSource, what: &str) -> std::result::Result<(), String> {
+    match what {
+        "play" => source.play(),
+        "pause" => source.pause(),
+        "stop" => source.stop(),
+        _ => return Err(format!("{what} needs a ParticleSystem, not an AudioSource")),
+    }
+    Ok(())
+}
+
 fn ask(lua: &Lua, part: Part, what: &str, value: Prop) -> Result<()> {
     if let Part::Component(object, Kind::EffectPlayer) = part {
         return shared(lua).access.with(|ctx| {
             let player = ctx.scene.get_component_mut::<EffectPlayer>(object);
             let player = player.ok_or_else(|| Error::runtime(part.gone()))?;
             ask_effect(player, what).map_err(Error::runtime)
+        })?;
+    }
+    if let Part::Component(object, Kind::AudioSource) = part {
+        return shared(lua).access.with(|ctx| {
+            let source = ctx.scene.get_component_mut::<AudioSource>(object);
+            let source = source.ok_or_else(|| Error::runtime(part.gone()))?;
+            ask_source(source, what).map_err(Error::runtime)
         })?;
     }
     let Part::Component(object, Kind::ParticleSystem) = part else {
@@ -374,7 +402,7 @@ impl UserData for Part {
             add_push(methods, name, push);
         }
 
-        for name in ["play", "stop", "clear"] {
+        for name in ["play", "pause", "stop", "clear"] {
             methods.add_method(name, move |lua, this, ()| ask(lua, *this, name, Prop::Nil));
         }
         methods.add_method("emit", |lua, this, count: Prop| ask(lua, *this, "emit", count));

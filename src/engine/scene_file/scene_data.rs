@@ -10,6 +10,7 @@ use serde_json::Value;
 
 use super::{ComponentOrder, SceneView};
 use crate::assets::{AssetLibrary, SCENE_EXTENSION, SCENE_FOLDER, moved_key};
+use crate::audio::AudioSource;
 use crate::camera::{CameraOutput, ECamera, Projection, ViewCamera};
 use crate::component::{
     Component, ComponentRegistry, Material, Mesh, MeshRender, MeshSource, Parent, Transform,
@@ -35,8 +36,8 @@ use crate::{EngineContext, EngineError};
 /// 7 added sprites, 8 added scripts in Lua, 9 added shadows,
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
 /// 13 has the camera and the light as objects, a global light and 2D physics,
-/// 14 added particles, 15 added effects with parts.
-const VERSION: u32 = 16;
+/// 14 added particles, 15 added effects with parts, 16 added layouts, 17 added sounds.
+const VERSION: u32 = 17;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -134,6 +135,8 @@ pub struct ObjectData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub particles: Option<Saved<ParticleSystem>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio_source: Option<Saved<AudioSource>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect_player: Option<Saved<EffectPlayer>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect_part: Option<Saved<EffectPart>>,
@@ -178,6 +181,7 @@ impl ObjectData {
             sprite: None,
             lamp: None,
             particles: None,
+            audio_source: None,
             effect_player: None,
             effect_part: None,
             camera: None,
@@ -220,6 +224,9 @@ impl ObjectData {
         }
         if !is("ParticleSystem") {
             self.particles = None;
+        }
+        if !is("AudioSource") {
+            self.audio_source = None;
         }
         if !is("EffectPlayer") {
             self.effect_player = None;
@@ -270,6 +277,7 @@ impl ObjectData {
             || self.sprite.is_some()
             || self.lamp.is_some()
             || self.particles.is_some()
+            || self.audio_source.is_some()
             || self.effect_player.is_some()
             || self.effect_part.is_some()
             || self.camera.is_some()
@@ -619,6 +627,7 @@ pub(super) fn capture_alone(
         sprite: capture_component(scene, object),
         lamp: capture_component(scene, object),
         particles: capture_component(scene, object),
+        audio_source: capture_component(scene, object),
         effect_player: capture_component(scene, object),
         effect_part: capture_component(scene, object),
         camera: capture_component(scene, object),
@@ -848,6 +857,7 @@ impl Builder<'_> {
         add_saved(scene, object, &data.sprite);
         add_saved(scene, object, &data.lamp);
         add_saved(scene, object, &data.particles);
+        add_saved(scene, object, &data.audio_source);
         add_saved(scene, object, &data.effect_player);
         add_saved(scene, object, &data.effect_part);
         add_saved(scene, object, &data.camera);
@@ -1196,6 +1206,10 @@ impl SceneData {
                 active: true,
                 value: crate::particle::ParticlePreset::Fire.system(),
             }),
+            audio_source: Some(Saved {
+                active: true,
+                value: AudioSource { in_3d: true, ..AudioSource::new("Sounds/a.wav") },
+            }),
             effect_player: Some(Saved {
                 active: true,
                 value: EffectPlayer { looping: true, ..Default::default() },
@@ -1231,7 +1245,10 @@ impl SceneData {
                 rect: Some(Saved { active: true, value: RectTransform::default() }),
                 button: Some(Saved {
                     active: false,
-                    value: UiButton { action: ButtonAction::LoadScene("Scenes/b.scene".into()) },
+                    value: UiButton {
+                        action: ButtonAction::LoadScene("Scenes/b.scene".into()),
+                        navigation: false,
+                    },
                 }),
                 layout: Some(Saved {
                     active: false,

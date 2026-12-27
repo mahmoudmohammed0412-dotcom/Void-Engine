@@ -188,6 +188,89 @@ end
 The names of the keys are `A` to `Z`, `0` to `9`, `Space`, `Enter`, `Escape`, `Tab`, `Left`,
 `Right`, `Up`, `Down`, `LeftShift`, `LeftControl`, `LeftAlt`, `F1`...
 
+## Gamepad
+
+| Name | What it is |
+|---|---|
+| `gamepad.is_button_down("A")` | Also `is_button_pressed` and `is_button_released` |
+| `gamepad.left_stick()`, `right_stick()` | A `vec2`. x is 1 at the right, y is 1 at the top |
+| `gamepad.left_trigger()`, `right_trigger()` | From 0 to 1 |
+| `gamepad.is_connected()`, `name()` | The name is such as `Xbox Controller` |
+| `gamepad.count()` | How many are connected, up to four |
+| `gamepad.set_dead_zone(0.15)` | How far a stick must move until it counts |
+| `gamepad.vibrate(strong, weak, seconds)` | Shakes it. Strong and weak are from 0 to 1 |
+| `gamepad.stop_vibration()` | Ends it before its time |
+| `gamepad.can_vibrate()` | Whether this gamepad can shake |
+| `gamepad.set_vibration(0.5)`, `gamepad.vibration()` | How strong every vibration is, for the options of a game |
+
+All of them take the number of the player at the end, such as `gamepad.is_button_down("A", 2)` and
+`gamepad.left_stick(2)` or `gamepad.vibrate(1, 0.4, 0.25, 2)`. Without it, they are about player 1.
+`count`, `set_dead_zone` and `set_vibration` are for all players.
+
+The buttons are `A`, `B`, `X`, `Y`, `LeftBumper`, `RightBumper`, `Back`, `Start`, `Guide`, `LeftStick`,
+`RightStick`, `DpadUp`, `DpadRight`, `DpadDown` and `DpadLeft`. On a PlayStation gamepad `A` is the cross,
+`B` the circle, `X` the square and `Y` the triangle.
+
+```lua
+speed = 5
+
+function update(dt)
+    local stick = gamepad.left_stick()
+    transform.position = transform.position + vec3(stick.x, 0, -stick.y) * speed * dt
+    if gamepad.is_button_pressed("A") then
+        audio.play("Sounds/jump.wav")
+    end
+end
+```
+
+The strong motor is slow and heavy, for hits. The weak one is fast and light. Xbox gamepads and the ones that
+work like them can shake. A PlayStation gamepad only can when a program such as Steam shows it as an Xbox one.
+
+```lua
+function on_collision_enter(other)
+    gamepad.vibrate(1, 0.4, 0.25)
+end
+```
+
+### Menus
+
+The arrow keys, the D-pad and the left stick move between the buttons of the game UI, and Enter or `A` clicks the
+selected one. It works without a script. `scene.select_button(object)` selects a button, such as the first one when
+a menu opens, and `scene.selected_button()` is the selected object or `nil`.
+
+For a button that shows while the player moves, switch off **Navigation** in the Inspector, or write
+`object:get("UiButton").navigation = false`.
+
+## Sound
+
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+
+| Name | What it does |
+|---|---|
+| `audio.play("Sounds/jump.wav", volume, pitch)` | Plays it once. Volume and pitch can be left out |
+| `audio.play_at("Sounds/boom.wav", vec3(1, 0, 5), volume, pitch)` | From a place in the scene. Silent after 50 units |
+| `audio.set_volume(0.5)`, `audio.volume()` | Of everything, from 0 to 1 |
+
+For music, and for sounds that you want to stop or that move, add an `AudioSource` to an object:
+
+```lua
+function start()
+    local music = object:add("AudioSource")
+    music.sound = "Sounds/music.ogg"
+    music.looping = true
+end
+
+function update(dt)
+    if input.is_key_pressed("M") then
+        local music = object:get("AudioSource")
+        if music.is_playing then music:pause() else music:play() end
+    end
+end
+```
+
+It has `play()`, `pause()`, `stop()`, `sound`, `volume`, `pitch`, `looping`, `play_on_start`, `in_3d`, `near`
+and `far`, and to read `is_playing` and `time`. The [Rust guide](scripting.md#sound) explains them.
+
 ## Objects and components
 
 | Name | What it does |

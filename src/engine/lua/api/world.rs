@@ -5,7 +5,7 @@ use mlua::{Error, Lua, Result, Table, Value, Variadic};
 use super::module::Module;
 use super::properties::Prop;
 use super::vector::kind;
-use super::{Handle, Part, Vector, object_of};
+use super::{Handle, Part, Vector, gamepad, object_of};
 use crate::component::ScriptContext;
 use crate::core::{KeyCode, MouseCode};
 use crate::ecs::Background;
@@ -90,6 +90,22 @@ fn register_input(lua: &Lua) -> Result<()> {
     time.add("total", |lua, ()| with(lua, |ctx| ctx.engine.time.total()))
 }
 
+fn register_audio(lua: &Lua) -> Result<()> {
+    let audio = Module::new(lua, "audio")?;
+    audio.add("play", |lua, (key, volume, pitch): (String, Option<f32>, Option<f32>)| {
+        let (volume, pitch) = (volume.unwrap_or(1.0), pitch.unwrap_or(1.0));
+        with(lua, |ctx| ctx.engine.audio.play_with(&key, volume, pitch))
+    })?;
+    type Shot = (String, Vector, Option<f32>, Option<f32>);
+    audio.add("play_at", |lua, (key, place, volume, pitch): Shot| {
+        let place = place.as_vec3().ok_or_else(|| Error::runtime("play_at needs a vec3"))?;
+        let (volume, pitch) = (volume.unwrap_or(1.0), pitch.unwrap_or(1.0));
+        with(lua, |ctx| ctx.engine.audio.play_at(&key, place, volume, pitch))
+    })?;
+    audio.add("volume", |lua, ()| with(lua, |ctx| ctx.engine.audio.volume))?;
+    audio.add("set_volume", |lua, volume: f32| with(lua, |ctx| ctx.engine.audio.volume = volume))
+}
+
 fn background(value: Prop) -> Result<Background> {
     match &value {
         Prop::Text(name) if name.eq_ignore_ascii_case("sky") => return Ok(Background::Sky),
@@ -115,6 +131,13 @@ fn register_scene(lua: &Lua) -> Result<()> {
     scene.add("objects", |lua, ()| -> Result<Table> {
         let objects = with(lua, |ctx| ctx.scene.objects())?;
         lua.create_sequence_from(objects.into_iter().map(Handle))
+    })?;
+    scene.add("selected_button", |lua, ()| {
+        with(lua, |ctx| ctx.scene.selected_button().map(Handle))
+    })?;
+    scene.add("select_button", |lua, button: Value| {
+        let button = object_of(&button);
+        with(lua, |ctx| ctx.scene.select_button(button))
     })?;
     scene.add("load", |lua, name: String| with(lua, |ctx| ctx.engine.load_scene(&name)))?;
     scene.add("quit", |lua, ()| with(lua, |ctx| ctx.engine.quit_game()))?;
@@ -215,6 +238,8 @@ fn text_of(value: &Value) -> Result<String> {
 
 pub(super) fn register(lua: &Lua) -> Result<()> {
     register_input(lua)?;
+    gamepad::register(lua)?;
+    register_audio(lua)?;
     register_scene(lua)?;
     register_physics(lua)?;
     register_physics_2d(lua)?;

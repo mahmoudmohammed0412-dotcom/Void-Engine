@@ -7,6 +7,7 @@ use super::project_panel::accept_asset;
 use super::style::{self, px};
 use super::{EditorContext, EditorPanel, Selection, motion, widgets};
 use VOID::assets::AssetKind;
+use VOID::audio::AudioSource;
 use VOID::camera::ViewCamera;
 use VOID::component::{Mesh, MeshSource, Parent};
 use VOID::core::KeyCode;
@@ -33,6 +34,7 @@ enum Action {
     Create(Option<Primitive>, EngineObject),
     CreateSprite(Option<String>, Option<EngineObject>),
     CreateUi(UiKind, EngineObject),
+    CreateSound(Option<String>, Option<EngineObject>),
     CreateLamp(LampKind, EngineObject),
     CreateEffect(NewEffect, EngineObject),
     CreateCamera(CameraKind, EngineObject),
@@ -186,6 +188,7 @@ impl HierarchyPanel {
             Some((key, AssetKind::Texture)) => {
                 actions.push(Action::CreateSprite(Some(key), Some(object)));
             }
+            Some((key, AssetKind::Sound)) => ctx.set_sound(object, &key),
             Some((key, AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript)) => {
                 ctx.add_script(object, &key)
             }
@@ -239,6 +242,7 @@ impl HierarchyPanel {
             Some((key, AssetKind::Texture)) => {
                 actions.push(Action::CreateSprite(Some(key), None));
             }
+            Some((key, AssetKind::Sound)) => actions.push(Action::CreateSound(Some(key), None)),
             _ => {}
         }
         let _menu = menu_style(ui);
@@ -274,6 +278,7 @@ impl HierarchyPanel {
         match action {
             Action::Create(primitive, parent) => ctx.create_object(primitive, Some(parent)),
             Action::CreateSprite(picture, parent) => ctx.create_sprite(picture.as_deref(), parent),
+            Action::CreateSound(key, parent) => ctx.create_sound(key.as_deref(), parent),
             Action::CreateLamp(kind, parent) => ctx.create_lamp(kind, Some(parent)),
             Action::CreateEffect(effect, parent) => ctx.create_effect(effect, Some(parent)),
             Action::CreateCamera(kind, parent) => ctx.create_camera(kind, Some(parent)),
@@ -348,6 +353,9 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, has_parent: bool, actions: &
     if let Some(kind) = draw_lamp_menu(ui) {
         actions.push(Action::CreateLamp(kind, object));
     }
+    if ui.menu_item("Audio Source") {
+        actions.push(Action::CreateSound(None, Some(object)));
+    }
     if let Some(effect) = draw_effects_menu(ui) {
         actions.push(Action::CreateEffect(effect, object));
     }
@@ -386,6 +394,7 @@ pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
         None if lamp.is_some() => Icon::Lamp,
         None if ctx.scene.get_component::<ParticleSystem>(object).is_some() => Icon::Particles,
         None if ctx.scene.get_component::<EffectPlayer>(object).is_some() => Icon::Effect,
+        None if ctx.scene.get_component::<AudioSource>(object).is_some() => Icon::Sound,
         Some(MeshSource::Model { .. }) => Icon::Model,
         Some(_) => Icon::Cube,
         None => Icon::Empty,

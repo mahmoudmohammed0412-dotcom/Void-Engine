@@ -8,8 +8,8 @@ use super::Background;
 use super::main_objects::MainObjects;
 use super::manager::{Change, ComponentManager, EngineObject, EngineObjectManager};
 use super::systems::{
-    BehaviourSystem, EffectUpdates, ParticleUpdates, PhysicsSystem, RenderSystem, SpriteSystem,
-    SystemBase, TransformSystem,
+    AudioUpdates, BehaviourSystem, EffectUpdates, ParticleUpdates, PhysicsSystem, RenderSystem,
+    SpriteSystem, SystemBase, TransformSystem,
 };
 use crate::EngineContext;
 use crate::camera::{Camera, CameraOutput, ECamera};
@@ -50,6 +50,7 @@ pub struct Scene {
     pub preview: Option<EngineObject>,
     /// The buttons that were clicked in the last frame.
     clicks: Vec<EngineObject>,
+    selected_button: Option<EngineObject>,
     /// What the camera sees in the portals. Only while it draws.
     pub(crate) portal_pictures: HashMap<EngineObject, Rc<Texture>>,
 }
@@ -90,6 +91,7 @@ impl Scene {
             playing: true,
             preview: None,
             clicks: Vec::new(),
+            selected_button: None,
             portal_pictures: HashMap::new(),
         };
         scene.add_system(BehaviourSystem::default());
@@ -97,6 +99,7 @@ impl Scene {
         scene.add_system(TransformSystem);
         scene.add_system(EffectUpdates::default());
         scene.add_system(ParticleUpdates);
+        scene.add_system(AudioUpdates);
         scene.add_system(RenderSystem::default());
         scene.add_system(SpriteSystem::default());
         scene
@@ -445,6 +448,21 @@ impl Scene {
         self.playing = playing;
     }
 
+    /// The button that Enter and `A` of a gamepad click. None while the player uses the mouse.
+    pub fn selected_button(&self) -> Option<EngineObject> {
+        self.selected_button.filter(|button| self.contains(*button))
+    }
+
+    /// Also one that was destroyed.
+    pub(crate) fn selected_or_lost(&self) -> Option<EngineObject> {
+        self.selected_button
+    }
+
+    /// Selects a button, such as the first one of a menu. It is lost when the button is hidden.
+    pub fn select_button(&mut self, button: Option<EngineObject>) {
+        self.selected_button = button;
+    }
+
     /// The scripts of this object get `on_click` in the next update.
     pub(crate) fn add_click(&mut self, object: EngineObject) {
         self.clicks.push(object);
@@ -564,7 +582,7 @@ mod tests {
 
         scene.remove_system::<Counter>();
         assert_eq!(counter(&scene), None);
-        assert_eq!(scene.systems.len(), 7);
+        assert_eq!(scene.systems.len(), 8);
     }
 
     #[test]

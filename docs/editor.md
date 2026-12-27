@@ -93,12 +93,32 @@ time. **Effect with Parts** is an empty one. Select it to see its **timeline** i
 
 ![The timeline of an explosion](images/effect.png)
 
+## Sound
+
+Drop `.wav`, `.mp3`, `.ogg` or `.flac` files on the editor, as with pictures. They go to the
+folder that is open in the Project panel, or to `Assits/Sounds`.
+
+- **Double-click** a sound in the Project panel to hear it, and again to stop it.
+- **Drag it on an object**, and the object gets an **Audio Source** with this sound. In an empty place it
+  makes a new object. **GameObject > Audio Source** makes an empty one.
+- **3D Sound** makes it come from the object: the rings in the Scene show **Near**, up to where it is loud,
+  and **Far**, where it is silent. Leave it off for music.
+- On a part of an [effect](#effects-with-parts), the sound plays when the part starts.
+
+Sounds of the game play only after **Play**. Move with the keys or a gamepad in the scene `sounds.scene` to
+hear a radio get louder.
+
+![A radio with a 3D sound](images/sound.png)
+
 ## Game UI
 
 **GameObject > UI** adds texts, images, buttons, panels and layouts. You see them in the **Game** tab,
 where you can also click and drag them.
 
 ![A menu, a health bar and an inventory made with layouts](images/ui-layout.png)
+
+Players can also use a menu without the mouse: the arrow keys, the D-pad and the left stick go from button to
+button, and Enter or `A` clicks. Switch off **Navigation** of a button that shows while the player moves.
 
 A **Layout** puts everything below it in a row, a column or a grid. Create a button below it, and it gets
 its place by itself.

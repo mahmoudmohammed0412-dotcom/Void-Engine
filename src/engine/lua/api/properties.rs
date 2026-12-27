@@ -3,11 +3,13 @@ use mlua::{FromLua, IntoLua, Lua, Value};
 
 use super::vector::kind;
 use super::{Handle, Vector, object_of};
+use crate::audio::{Audio, AudioSource};
 use crate::camera::{CameraOutput, ECamera, Layout, Projection, ViewCamera, ViewTarget};
 use crate::component::{Material, Mesh, MeshRender, Transform};
 use crate::ecs::EngineObject;
 use crate::graphics::{Graphics, Quality};
 use crate::graphics_card::GraphicsCard;
+use crate::input::Gamepads;
 use crate::lamp::{Lamp, LampKind};
 use crate::light::{GlobalLight, Light};
 use crate::particle::{EmitShape, OverLife, ParticleBlend, ParticleSystem};
@@ -359,7 +361,7 @@ macro_rules! properties {
 properties!(Transform { position, rotation, scale });
 properties!(Mesh {});
 properties!(MeshRender { cast_shadows });
-properties!(UiButton {});
+properties!(UiButton { navigation });
 properties!(SpriteRender {
     texture,
     color,
@@ -387,6 +389,8 @@ properties!(RectTransform { anchor, position, size, grow, fit });
 properties!(UiLayout { kind, columns, spacing, padding, align, cross_align });
 properties!(UiText { text, size, color, align, shadow });
 properties!(UiImage { texture, color, fill, rounding });
+properties!(Audio { volume });
+properties!(Gamepads { dead_zone, vibration });
 properties!(PhysicsWorld { gravity });
 properties!(PhysicsWorld2D { gravity });
 properties!(Effects { exposure, glow, glow_threshold, soft_highlights });
@@ -491,6 +495,14 @@ properties!(ParticleSystem {
     extra!("is_playing", |this: &Self| Some(this.is_playing()), particle_count),
 ]);
 
+fn source_state(_: &mut AudioSource, _: Prop) -> Result<(), String> {
+    Err("it can not be changed, use play, pause or stop".into())
+}
+
+properties!(AudioSource { sound, play_on_start, looping, volume, pitch, in_3d, near, far } [
+    extra!("time", |this: &Self| Some(this.time()), source_state),
+    extra!("is_playing", |this: &Self| Some(this.is_playing()), source_state),
+]);
 fn effect_state(_: &mut EffectPlayer, _: Prop) -> Result<(), String> {
     Err("it can not be changed, use play or stop".into())
 }

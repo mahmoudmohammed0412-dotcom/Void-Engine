@@ -16,6 +16,7 @@ use super::style::{self, px};
 use super::viewport::show_picture;
 use super::{EditorContext, EditorPanel, Selection};
 use VOID::assets::AssetKind;
+use VOID::audio::AudioSource;
 use VOID::camera::{Camera, ECamera, ViewCamera, ViewTarget};
 use VOID::component::{Mesh, MeshRender, Parent, Transform};
 use VOID::core::KeyCode;
@@ -212,6 +213,19 @@ fn draw_selection(ui: &Ui, ctx: &EditorContext, view: View) {
             }
         }
     }
+    if let Some(source) = ctx.scene.get_component::<AudioSource>(object).filter(|s| s.in_3d) {
+        let place = ctx.scene.transform(object).world_matrix().w_axis.truncate();
+        for range in [source.near, source.far] {
+            // the same three rings as around a lamp
+            let ball = Lamp { kind: LampKind::Point, range, ..Default::default() };
+            for [a, b] in lamp_shape(&ball, &Mat4::from_translation(place)) {
+                if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
+                    let color = style::get().scene.portal.array();
+                    draw_list.add_line(a.to_array(), b.to_array(), color).build();
+                }
+            }
+        }
+    }
     let Some(lamp) = ctx.scene.get_component::<Lamp>(object) else { return };
     for [a, b] in lamp_shape(lamp, &ctx.scene.transform(object).world_matrix()) {
         if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
@@ -324,6 +338,24 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         let selection = Selection::Object(object);
         let badge = Badge { ring: color(selection), active: particles::is_on(ctx, object) };
         draw_badge(&draw_list, ui, Icon::Particles, place, badge);
+        icons.push((selection, place));
+    }
+
+    for (object, source) in ctx.scene.components_of::<AudioSource>() {
+        // music has no place, and the others already have something to click
+        let is_seen = !source.in_3d
+            || ctx.scene.get_component::<Mesh>(object).is_some()
+            || ctx.scene.get_component::<SpriteRender>(object).is_some()
+            || ctx.scene.get_component::<Lamp>(object).is_some()
+            || ctx.scene.get_component::<ParticleSystem>(object).is_some();
+        if !ctx.scene.is_active(object) || is_seen {
+            continue;
+        }
+        let position = ctx.scene.transform(object).world_matrix().w_axis.truncate();
+        let Some(place) = view.to_screen(position) else { continue };
+        let selection = Selection::Object(object);
+        let active = ctx.scene.is_component_active(object, TypeId::of::<AudioSource>());
+        draw_badge(&draw_list, ui, Icon::Sound, place, Badge { ring: color(selection), active });
         icons.push((selection, place));
     }
 
@@ -520,6 +552,13 @@ impl EditorPanel for ScenePanel {
                     AssetKind::Shader => ctx.set_shader(object, key),
                     _ => ctx.add_script(object, key),
                 }
+            }
+        }
+        if let Some((key, AssetKind::Sound)) = &dropped {
+            // on an object, or a new one
+            match pick(ctx.scene, view.ray(Vec2::from(ui.io().mouse_pos))) {
+                Some(object) => ctx.set_sound(object, key),
+                None => ctx.create_sound(Some(key), None),
             }
         }
         if let Some((key, AssetKind::Texture)) = &dropped {

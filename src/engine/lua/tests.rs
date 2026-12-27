@@ -6,6 +6,7 @@ use glam::Vec3;
 use crate::EngineContext;
 use crate::component::{Behaviour, Component, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
+use crate::input::GamepadState;
 use crate::log::{self, Level, Message};
 use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
@@ -399,6 +400,61 @@ fn scripts_control_effects() {
     rig.update();
     rig.update();
     assert!(rig.is_active(object, 0), "{:?}", rig.messages("Boom of bomb stopped"));
+}
+
+#[test]
+fn scripts_use_sounds_and_gamepads() {
+    let mut rig = Rig::new("sounds");
+    rig.write(
+        "Player",
+        "function start()\n\
+           local music = object:add('AudioSource')\n\
+           music.sound, music.in_3d, music.far = 'no.wav', true, 9\n\
+           assert(music.sound == 'no.wav' and music.far == 9 and music.near == 1)\n\
+           music:play()\n\
+           assert(music.is_playing and music.time == 0)\n\
+           music:pause()\n\
+           music:stop()\n\
+           assert(not music.is_playing and not pcall(function() music:emit(3) end))\n\
+           audio.set_volume(0.5)\n\
+           audio.play('no.wav')\n\
+           audio.play_at('no.wav', vec3(1, 2, 3), 0.5, 2)\n\
+           assert(audio.volume() == 0.5)\n\
+           assert(gamepad.count() == 1 and gamepad.name() == 'Test Pad')\n\
+           assert(gamepad.is_connected() and not gamepad.is_connected(2))\n\
+           assert(gamepad.is_button_down('A') and gamepad.is_button_pressed('a', 1))\n\
+           assert(not gamepad.is_button_released('dpad up') and not gamepad.is_button_down('A', 2))\n\
+           assert(gamepad.left_stick().x == 1 and gamepad.right_stick() == vec2(0, 0))\n\
+           assert(gamepad.left_trigger() == 0 and gamepad.right_trigger() == 1)\n\
+           gamepad.set_dead_zone(0.3)\n\
+           assert(not gamepad.can_vibrate() and gamepad.vibration() == 1)\n\
+           gamepad.set_vibration(0.5)\n\
+           gamepad.vibrate(1, 0.5, 60)\n\
+           gamepad.vibrate(1, 1, 60, 2)\n\
+           gamepad.stop_vibration(2)\n\
+           assert(not pcall(gamepad.vibrate, 1, 1, 1, 5))\n\
+           assert(scene.selected_button() == nil)\n\
+           scene.select_button(object)\n\
+           assert(scene.selected_button() == object)\n\
+           local button = object:add('UiButton')\n\
+           assert(button.navigation)\n\
+           button.navigation = false\n\
+           assert(not pcall(gamepad.is_button_down, 'Q'))\n\
+           assert(not pcall(gamepad.is_connected, 5))\n\
+         end",
+    );
+    let mut state = GamepadState::REST;
+    state.buttons[0] = true;
+    (state.axes[0], state.axes[5]) = (1.0, 1.0);
+    rig.ctx.gamepads.set_for_tests(1, &state);
+    let object = rig.object("radio", &["Player"]);
+    rig.update();
+    rig.update();
+    assert!(rig.is_active(object, 0), "{:?}", rig.messages("Player of radio stopped"));
+    assert_eq!(rig.ctx.gamepads.dead_zone, 0.3);
+    assert_eq!(rig.ctx.gamepads.sent_for_tests(1).to_array(), [0.5, 0.25]);
+    assert_eq!(rig.ctx.gamepads.sent_for_tests(2).to_array(), [0.0; 2]);
+    assert_eq!(rig.scene.selected_button(), Some(object));
 }
 
 #[test]

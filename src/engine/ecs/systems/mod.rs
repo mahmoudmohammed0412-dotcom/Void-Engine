@@ -1,3 +1,4 @@
+mod audio_updates;
 mod behaviour_system;
 mod draw_list;
 mod effect_updates;
@@ -11,6 +12,7 @@ mod transform_system;
 
 use std::any::Any;
 
+pub use audio_updates::AudioUpdates;
 pub use behaviour_system::BehaviourSystem;
 pub use effect_updates::EffectUpdates;
 pub use particle_updates::ParticleUpdates;

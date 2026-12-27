@@ -42,6 +42,8 @@
 - Skips what the camera can't see, and draws equal objects together
 
 **Games**
+- Sound: music and effects from `.wav`, `.mp3`, `.ogg` and `.flac`, also from a place in the world
+- Keyboard, mouse, and gamepads for up to four players, with vibration and menus
 - Physics with [Rapier](https://rapier.rs): bodies, colliders, touching, raycasts.
   2D and 3D have a world of their own, and one scene can use both
 - UI for your game: texts, images, buttons and more, arranged in rows, columns and grids. Arabic text
@@ -148,6 +150,7 @@ engine in Java and was written again in Rust.
 [Rapier](https://rapier.rs) (physics), [Dear ImGui](https://github.com/ocornut/imgui) (editor),
 [GLFW](https://www.glfw.org) (windows), [ufbx](https://github.com/ufbx/ufbx) (models),
 [mlua](https://github.com/mlua-rs/mlua) and [Lua](https://www.lua.org), [FreeType](https://freetype.org),
+[miniaudio](https://miniaud.io) (sound),
 [glam](https://github.com/bitshifter/glam-rs), [Taffy](https://github.com/DioxusLabs/taffy) (UI layout) and more. They are in `thirdparty`, each with its own
 license.
 

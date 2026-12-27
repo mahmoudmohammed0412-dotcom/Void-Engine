@@ -5,6 +5,7 @@ use std::time::SystemTime;
 
 use super::asset_path;
 use crate::EngineError;
+use crate::audio::SOUND_EXTENSIONS;
 use crate::camera::CameraPictures;
 use crate::model::{EXTENSIONS, Model, ModelTexture};
 use crate::scripting::ScriptHost;
@@ -26,6 +27,7 @@ pub const SCRIPT_FOLDER: &str = "Scripts";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AssetKind {
     Texture,
+    Sound,
     Model,
     Scene,
     Shader,
@@ -42,6 +44,7 @@ impl AssetKind {
         let extension = path.extension()?.to_str()?.to_lowercase();
         match extension.as_str() {
             "png" | "jpg" | "jpeg" | "tga" | "bmp" => Some(Self::Texture),
+            sound if SOUND_EXTENSIONS.contains(&sound) => Some(Self::Sound),
             SCENE_EXTENSION => Some(Self::Scene),
             SHADER_EXTENSION => Some(Self::Shader),
             LUA_EXTENSION => Some(Self::LuaScript),
@@ -58,6 +61,7 @@ impl AssetKind {
     pub fn name(self) -> &'static str {
         match self {
             Self::Texture => "Texture",
+            Self::Sound => "Sound",
             Self::Model => "Model",
             Self::Scene => "Scene",
             Self::Shader => "Shader",
@@ -334,6 +338,7 @@ impl AssetLibrary {
             _ if !folder.is_empty() => folder,
             AssetKind::Model => MODEL_FOLDER,
             AssetKind::Texture => "Textures",
+            AssetKind::Sound => "Sounds",
             AssetKind::Scene => SCENE_FOLDER,
             AssetKind::Shader => SHADER_FOLDER,
             AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript => SCRIPT_FOLDER,

@@ -16,7 +16,8 @@ A finished game is `src/bin/game.rs` with the engine, and nothing of the editor.
 | Folder in `src/engine` | What is in it |
 |---|---|
 | `core` | The window, and the names of keys and mouse buttons |
-| `event`, `input` | Events, the keyboard and the mouse |
+| `event`, `input` | Events, the keyboard, the mouse and gamepads |
+| `audio` | Playing sounds with miniaudio. `AudioUpdates` in `ecs` does what the scripts ask |
 | `render` | The main loop, thin wrappers of OpenGL, shadows, HDR and glow |
 | `shader`, `texture`, `model`, `geometry` | What a picture is made of |
 | `ecs`, `component` | Scenes, objects and their components |

@@ -205,10 +205,19 @@ pub enum ButtonAction {
 }
 
 /// Can be clicked. The scripts of the object get `on_click`.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct UiButton {
     pub action: ButtonAction,
+    /// The arrow keys and gamepads can select it. Switch it off for a button that shows while
+    /// the player moves with them.
+    pub navigation: bool,
+}
+
+impl Default for UiButton {
+    fn default() -> Self {
+        Self { action: ButtonAction::None, navigation: true }
+    }
 }
 
 impl Component for RectTransform {}

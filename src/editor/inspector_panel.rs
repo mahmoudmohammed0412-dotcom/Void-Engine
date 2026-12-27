@@ -17,9 +17,11 @@ use super::particles;
 use super::physics_2d;
 use super::project_panel::accept_asset;
 use super::script_files::find_script;
+use super::sounds;
 use super::style::{self, px};
 use super::{EditorContext, EditorPanel, Request, Selection, motion, widgets};
 use VOID::assets::AssetKind;
+use VOID::audio::AudioSource;
 use VOID::camera::{CameraOutput, CameraPictures, Layout, Projection, ViewCamera, ViewTarget};
 use VOID::component::{Material, Mesh, MeshRender, MeshSource, Parent, ScriptContext, Transform};
 use VOID::ecs::{Background, EngineObject, Scene};
@@ -105,6 +107,8 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_sprite(ui, ctx, object);
     } else if type_id == TypeId::of::<Lamp>() {
         draw_lamp(ui, ctx, object);
+    } else if type_id == TypeId::of::<AudioSource>() {
+        sounds::draw_audio_source(ui, ctx, object);
     } else if type_id == TypeId::of::<ParticleSystem>() {
         particles::draw_particle_system(ui, ctx, object);
     } else if type_id == TypeId::of::<EffectPlayer>() {
@@ -1059,6 +1063,8 @@ fn draw_button(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
             *scene = scenes[index].clone();
         }
     }
+    widgets::checkbox(ui, "Navigation", &mut button.navigation);
+    widgets::help(ui, "The arrow keys and gamepads can select it");
 }
 
 fn draw_mesh_render(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {

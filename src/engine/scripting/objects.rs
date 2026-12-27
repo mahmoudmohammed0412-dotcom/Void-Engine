@@ -2,6 +2,7 @@
 
 use std::any::TypeId;
 
+use crate::audio::AudioSource;
 use crate::camera::{CameraOutput, ViewCamera};
 use crate::component::{Material, Mesh, MeshRender, Parent, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
@@ -55,6 +56,7 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
         Kind::Transform | Kind::Mesh | Kind::Material => {}
         Kind::MeshRender => scene.add_component(object, MeshRender::default()),
         Kind::SpriteRender => scene.add_component(object, SpriteRender::default()),
+        Kind::AudioSource => scene.add_component(object, AudioSource::default()),
         Kind::Lamp => scene.add_component(object, Lamp::default()),
         Kind::ParticleSystem => scene.add_component(object, ParticleSystem::default()),
         Kind::EffectPlayer => scene.add_component(object, EffectPlayer::default()),
@@ -107,6 +109,7 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         Material,
         SpriteRender,
         Lamp,
+        AudioSource,
         ParticleSystem,
         EffectPlayer,
         EffectPart,

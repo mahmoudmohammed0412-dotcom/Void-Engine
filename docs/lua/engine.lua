@@ -211,6 +211,23 @@ function ParticleSystemClass:emit(count) end
 ---@param name "Simple"|"Fire"|"Smoke"|"Sparks"|"Explosion"|"Rain"
 function ParticleSystemClass:use_preset(name) end
 
+---@class AudioSource: Component
+---@field sound string? a file such as "Sounds/music.ogg"
+---@field play_on_start boolean
+---@field looping boolean
+---@field volume number
+---@field pitch number 2 is twice as high and twice as fast
+---@field in_3d boolean it comes from the place of the object
+---@field near number up to here it has its full volume
+---@field far number from here on it is silent
+---@field time number read only
+---@field is_playing boolean read only
+local AudioSourceClass = {}
+---From the beginning, or it goes on after pause
+function AudioSourceClass:play() end
+function AudioSourceClass:pause() end
+function AudioSourceClass:stop() end
+
 ---@class EffectPlayer: Component
 ---@field play_on_start boolean
 ---@field looping boolean
@@ -281,6 +298,9 @@ function EffectPlayerClass:stop() end
 ---@field fill number from 0 to 1
 ---@field rounding number
 
+---@class UiButton: Component
+---@field navigation boolean the arrow keys and gamepads can select it
+
 ---@class Object
 ---@field id integer read only
 ---@field name string
@@ -298,6 +318,8 @@ local ObjectClass = {}
 ---@overload fun(self, name: "SpriteRender"): SpriteRender?
 ---@overload fun(self, name: "Lamp"): Lamp?
 ---@overload fun(self, name: "ParticleSystem"): ParticleSystem?
+---@overload fun(self, name: "AudioSource"): AudioSource?
+---@overload fun(self, name: "UiButton"): UiButton?
 ---@overload fun(self, name: "EffectPlayer"): EffectPlayer?
 ---@overload fun(self, name: "EffectPart"): EffectPart?
 ---@overload fun(self, name: "ViewCamera"): ViewCamera?
@@ -443,6 +465,83 @@ function mouse.hide_cursor() end
 ---@return boolean
 function mouse.is_cursor_visible() end
 
+---@alias GamepadButton "A"|"B"|"X"|"Y"|"LeftBumper"|"RightBumper"|"Back"|"Start"|"Guide"|"LeftStick"|"RightStick"|"DpadUp"|"DpadRight"|"DpadDown"|"DpadLeft"
+
+---The player is a number from 1 to 4. Without it, it is 1
+gamepad = {}
+---@param button GamepadButton
+---@param player integer?
+---@return boolean
+function gamepad.is_button_down(button, player) end
+---@param button GamepadButton
+---@param player integer?
+---@return boolean
+function gamepad.is_button_pressed(button, player) end
+---@param button GamepadButton
+---@param player integer?
+---@return boolean
+function gamepad.is_button_released(button, player) end
+---@param player integer?
+---@return boolean
+function gamepad.is_connected(player) end
+---@param player integer?
+---@return string
+function gamepad.name(player) end
+---x is 1 at the right and y is 1 at the top
+---@param player integer?
+---@return vector vec2
+function gamepad.left_stick(player) end
+---@param player integer?
+---@return vector vec2
+function gamepad.right_stick(player) end
+---From 0 to 1
+---@param player integer?
+---@return number
+function gamepad.left_trigger(player) end
+---@param player integer?
+---@return number
+function gamepad.right_trigger(player) end
+---How many are connected
+---@return integer
+function gamepad.count() end
+---How far a stick must move until it counts, 0.15 at first
+---@param dead_zone number
+function gamepad.set_dead_zone(dead_zone) end
+---Shakes it. A new one replaces the last one.
+---@param strong number the slow, heavy motor, from 0 to 1
+---@param weak number the fast, light motor, from 0 to 1
+---@param seconds number
+---@param player? integer
+function gamepad.vibrate(strong, weak, seconds, player) end
+---@param player? integer
+function gamepad.stop_vibration(player) end
+---@param player? integer
+---@return boolean
+function gamepad.can_vibrate(player) end
+---How strong every vibration is, from 0 to 1
+---@param strength number
+function gamepad.set_vibration(strength) end
+---@return number
+function gamepad.vibration() end
+
+audio = {}
+---Plays a file once
+---@param sound string such as "Sounds/jump.wav"
+---@param volume number?
+---@param pitch number?
+function audio.play(sound, volume, pitch) end
+---From a place in the scene, silent after 50 units
+---@param sound string
+---@param place vector vec3
+---@param volume number?
+---@param pitch number?
+function audio.play_at(sound, place, volume, pitch) end
+---Of everything, from 0 to 1
+---@return number
+function audio.volume() end
+---@param volume number
+function audio.set_volume(volume) end
+
 time = {}
 ---Seconds since the last frame
 ---@return number
@@ -461,6 +560,12 @@ function scene.find(name) end
 function scene.create(name, shape) end
 ---@return Object[]
 function scene.objects() end
+---The button that Enter and A of a gamepad click, nil while the player uses the mouse
+---@return Object?
+function scene.selected_button() end
+---Selects a button, such as the first one of a menu
+---@param button Object?
+function scene.select_button(button) end
 ---Opens another scene after this frame
 ---@param name string
 function scene.load(name) end

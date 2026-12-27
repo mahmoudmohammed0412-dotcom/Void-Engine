@@ -44,6 +44,78 @@ public static class Mouse
     }
 }
 
+/// <summary>
+/// The names of an Xbox gamepad. On a PlayStation gamepad A is the cross, B the circle,
+/// X the square and Y the triangle.
+/// </summary>
+public enum GamepadButton
+{
+    A, B, X, Y, LeftBumper, RightBumper, Back, Start, Guide, LeftStick, RightStick,
+    DpadUp, DpadRight, DpadDown, DpadLeft,
+}
+
+/// <summary>Up to four gamepads. The first player is 1.</summary>
+public static class Gamepad
+{
+    private static readonly NamedPart part = new("gamepad");
+
+    private static Value Ask(string what, int player, string button = "") =>
+        Engine.Call(Function.Gamepad, what, player, button);
+
+    /// <summary>How many are connected.</summary>
+    public static int count => (int)(float)Ask("count", 1);
+    /// <summary>How far a stick must move until it counts, from 0 to 0.9.</summary>
+    public static float deadZone { get => part.Get("dead_zone"); set => part.Set("dead_zone", value); }
+
+    public static bool IsConnected(int player = 1) => Ask("is_connected", player);
+    public static string Name(int player = 1) => Ask("name", player);
+
+    /// <summary>True as long as the button is down.</summary>
+    public static bool IsButtonDown(GamepadButton button, int player = 1) =>
+        Ask("is_button_down", player, button.ToString());
+    /// <summary>True only in the frame when the button goes down.</summary>
+    public static bool IsButtonPressed(GamepadButton button, int player = 1) =>
+        Ask("is_button_pressed", player, button.ToString());
+    /// <summary>True only in the frame when the button goes up.</summary>
+    public static bool IsButtonReleased(GamepadButton button, int player = 1) =>
+        Ask("is_button_released", player, button.ToString());
+
+    /// <summary>x is 1 at the right and y is 1 at the top.</summary>
+    public static Vector2 LeftStick(int player = 1) => Ask("left_stick", player);
+    public static Vector2 RightStick(int player = 1) => Ask("right_stick", player);
+    /// <summary>From 0 to 1.</summary>
+    public static float LeftTrigger(int player = 1) => Ask("left_trigger", player);
+    public static float RightTrigger(int player = 1) => Ask("right_trigger", player);
+
+    /// <summary>
+    /// Shakes the gamepad for some seconds. strong is the slow, heavy motor and weak the fast,
+    /// light one, from 0 to 1. A new one replaces the last one.
+    /// </summary>
+    public static void Vibrate(float strong, float weak, float seconds, int player = 1) =>
+        Engine.Call(Function.Vibrate, player, strong, weak, seconds);
+    public static void StopVibration(int player = 1) => Vibrate(0, 0, 0, player);
+    public static bool CanVibrate(int player = 1) => Ask("can_vibrate", player);
+    /// <summary>How strong every vibration is, from 0 to 1, for the options of a game.</summary>
+    public static float vibration { get => part.Get("vibration"); set => part.Set("vibration", value); }
+}
+
+/// <summary>Sounds that belong to no object. For the others there is AudioSource.</summary>
+public static class Audio
+{
+    private static readonly NamedPart part = new("audio");
+
+    /// <summary>Of everything, from 0 to 1.</summary>
+    public static float volume { get => part.Get("volume"); set => part.Set("volume", value); }
+
+    /// <summary>Plays a file once, such as "Sounds/jump.wav".</summary>
+    public static void Play(string sound, float volume = 1, float pitch = 1) =>
+        Engine.Call(Function.PlaySound, sound, volume, pitch);
+
+    /// <summary>From a place in the scene. It is silent after 50 units.</summary>
+    public static void PlayAt(string sound, Vector3 place, float volume = 1, float pitch = 1) =>
+        Engine.Call(Function.PlaySound, sound, volume, pitch, place);
+}
+
 public static class Time
 {
     /// <summary>The time since the last frame, in seconds.</summary>
@@ -67,6 +139,16 @@ public static class Scene
         Engine.Call(Function.Create, name, shape.ToString());
 
     public static EngineObject[] objects => Engine.CallObjects(Function.Objects);
+
+    /// <summary>
+    /// The button that Enter and A of a gamepad click. Set it to start a menu at a button.
+    /// It is null while the player uses the mouse.
+    /// </summary>
+    public static EngineObject selectedButton
+    {
+        get => Engine.Call(Function.SelectedButton);
+        set => Engine.Call(Function.SelectButton, value);
+    }
 
     /// <summary>Opens another scene after this frame, such as "menu".</summary>
     public static void Load(string name) => Engine.Call(Function.LoadScene, name);

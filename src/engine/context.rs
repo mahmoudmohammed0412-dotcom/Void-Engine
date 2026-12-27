@@ -2,10 +2,11 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use crate::EngineError;
+use crate::audio::Audio;
 use crate::camera::CameraPictures;
 use crate::graphics::{Graphics, GraphicsLimits};
 use crate::imgui::TextSizes;
-use crate::input::{Input, Mouse};
+use crate::input::{Gamepads, Input, Mouse};
 use crate::profiler::Profiler;
 use crate::scripting::{ScriptHost, ScriptHosts};
 use crate::shader::{ShaderGlobalOverride, ShaderManager};
@@ -25,6 +26,9 @@ pub struct EngineContext {
     pub time: Time,
     pub input: Input,
     pub mouse: Mouse,
+    pub gamepads: Gamepads,
+    /// Plays sounds that belong to no object. For the others there is `AudioSource`.
+    pub audio: Audio,
     pub shaders: ShaderManager,
     pub globals: ShaderGlobalOverride,
     pub profiler: Profiler,
@@ -55,7 +59,10 @@ impl EngineContext {
     /// Without a window, so it has no shaders.
     #[cfg(test)]
     pub(crate) fn for_tests() -> Self {
-        Self::with_shaders(ShaderManager::empty(), GraphicsLimits::for_tests(), 100, 100)
+        let limits = GraphicsLimits::for_tests();
+        let mut ctx = Self::with_shaders(ShaderManager::empty(), limits, 100, 100);
+        ctx.audio = Audio::for_tests();
+        ctx
     }
 
     fn with_shaders(
@@ -68,6 +75,8 @@ impl EngineContext {
             time: Time::default(),
             input: Input::default(),
             mouse: Mouse::default(),
+            gamepads: Gamepads::default(),
+            audio: Audio::default(),
             shaders,
             globals: ShaderGlobalOverride::default(),
             profiler: Profiler::default(),

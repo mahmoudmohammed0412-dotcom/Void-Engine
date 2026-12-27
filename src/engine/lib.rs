@@ -9,6 +9,7 @@ extern crate self as VOID;
 pub mod log;
 
 pub mod assets;
+pub mod audio;
 pub mod camera;
 pub mod color;
 pub mod component;

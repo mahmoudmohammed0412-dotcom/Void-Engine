@@ -65,6 +65,14 @@ impl<'ui> Painter<'ui> {
         unsafe { sys::ImDrawList_AddRectFilled(self.list, min, max, pack(color), rounding, 0) };
     }
 
+    /// A line around `rect`.
+    pub fn frame(&self, rect: Rect, color: Vec4, rounding: f32, width: f32) {
+        let (min, max) = (point(rect.min), point(rect.max));
+        unsafe {
+            sys::ImDrawList_AddRect(self.list, min, max, pack(color), rounding, 0, width);
+        }
+    }
+
     pub fn image(&self, rect: Rect, texture: u32, color: Vec4, rounding: f32) {
         unsafe {
             sys::ImDrawList_AddImageRounded(
