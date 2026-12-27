@@ -16,6 +16,7 @@ mod csharp_files;
 mod dialog;
 #[allow(clippy::module_inception)]
 mod editor;
+mod effects;
 mod engine_app;
 mod folder_dialog;
 mod game_files;

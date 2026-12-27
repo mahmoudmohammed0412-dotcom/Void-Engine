@@ -19,19 +19,7 @@ const EDGE_LINES: usize = 8;
 /// Rain falls from above the middle of the view.
 const RAIN_HEIGHT: f32 = 8.0;
 
-/// The items of the Effects menu.
-pub(super) fn draw_effects_menu(ui: &Ui) -> Option<ParticlePreset> {
-    let _menu = ui.begin_menu("Effects")?;
-    let mut picked = None;
-    for preset in ParticlePreset::ALL {
-        if ui.menu_item(menu_name(preset)) {
-            picked = Some(preset);
-        }
-    }
-    picked
-}
-
-fn menu_name(preset: ParticlePreset) -> &'static str {
+pub(super) fn menu_name(preset: ParticlePreset) -> &'static str {
     match preset {
         ParticlePreset::Simple => "Particle System",
         _ => preset.name(),
@@ -50,7 +38,7 @@ fn new_effect(preset: ParticlePreset, flat: bool) -> ParticleSystem {
 }
 
 impl EditorContext<'_> {
-    pub fn create_effect(&mut self, preset: ParticlePreset, parent: Option<EngineObject>) {
+    pub fn create_particles(&mut self, preset: ParticlePreset, parent: Option<EngineObject>) {
         self.create_object(None, parent);
         let Some(object) = self.selection.object() else { return };
         let name = self.scene.unique_name(menu_name(preset));

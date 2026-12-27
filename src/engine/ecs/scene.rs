@@ -8,8 +8,8 @@ use super::Background;
 use super::main_objects::MainObjects;
 use super::manager::{Change, ComponentManager, EngineObject, EngineObjectManager};
 use super::systems::{
-    BehaviourSystem, ParticleUpdates, PhysicsSystem, RenderSystem, SpriteSystem, SystemBase,
-    TransformSystem,
+    BehaviourSystem, EffectUpdates, ParticleUpdates, PhysicsSystem, RenderSystem, SpriteSystem,
+    SystemBase, TransformSystem,
 };
 use crate::EngineContext;
 use crate::camera::{Camera, CameraOutput, ECamera};
@@ -22,6 +22,7 @@ use crate::render::clear_color;
 use crate::shader::ShaderGlobalContext;
 use crate::skybox::SkyBox;
 use crate::texture::Texture;
+use crate::vfx::{EffectLook, EffectPart, EffectPlayer};
 use crate::view::Portal;
 
 /// Owns the objects, their components and the systems that run them.
@@ -94,6 +95,7 @@ impl Scene {
         scene.add_system(BehaviourSystem::default());
         scene.add_system(PhysicsSystem);
         scene.add_system(TransformSystem);
+        scene.add_system(EffectUpdates::default());
         scene.add_system(ParticleUpdates);
         scene.add_system(RenderSystem::default());
         scene.add_system(SpriteSystem::default());
@@ -258,6 +260,14 @@ impl Scene {
         self.components.has_any::<T>()
     }
 
+    /// How an effect shows the object right now.
+    pub(crate) fn effect_look(&self, object: EngineObject) -> EffectLook {
+        if !self.has_any::<EffectPart>() {
+            return EffectLook::default();
+        }
+        self.get_component::<EffectPart>(object).map_or(EffectLook::default(), |p| p.live.look)
+    }
+
     pub(crate) fn components(&self) -> &ComponentManager {
         &self.components
     }
@@ -417,6 +427,12 @@ impl Scene {
                     effect.live = Default::default();
                 }
             }
+            let players: Vec<_> = self.components_of::<EffectPlayer>().map(|(o, _)| o).collect();
+            for object in players {
+                if let Some(player) = self.get_component_mut::<EffectPlayer>(object) {
+                    player.live = Default::default();
+                }
+            }
         }
         self.playing = playing;
     }
@@ -540,7 +556,7 @@ mod tests {
 
         scene.remove_system::<Counter>();
         assert_eq!(counter(&scene), None);
-        assert_eq!(scene.systems.len(), 6);
+        assert_eq!(scene.systems.len(), 7);
     }
 
     #[test]

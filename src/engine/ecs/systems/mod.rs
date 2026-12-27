@@ -1,5 +1,6 @@
 mod behaviour_system;
 mod draw_list;
+mod effect_updates;
 mod lamp_list;
 mod particle_updates;
 mod physics_system;
@@ -11,6 +12,7 @@ mod transform_system;
 use std::any::Any;
 
 pub use behaviour_system::BehaviourSystem;
+pub use effect_updates::EffectUpdates;
 pub use particle_updates::ParticleUpdates;
 pub use physics_system::PhysicsSystem;
 pub use render_system::RenderSystem;

@@ -210,6 +210,38 @@ public sealed class ParticleSystem : Component
         Engine.Call(Function.Particles, engineObject, what, value);
 }
 
+/// <summary>Plays all objects below it that have an EffectPart, each at its own time.</summary>
+public sealed class EffectPlayer : Component
+{
+    public bool playOnStart { get => Get("play_on_start"); set => Set("play_on_start", value); }
+    public bool looping { get => Get("looping"); set => Set("looping", value); }
+    /// <summary>How many seconds a loop waits before it starts again.</summary>
+    public float loopDelay { get => Get("loop_delay"); set => Set("loop_delay", value); }
+    /// <summary>Destroys the object after the last part and the last particle.</summary>
+    public bool destroyOnEnd { get => Get("destroy_on_end"); set => Set("destroy_on_end", value); }
+    /// <summary>Seconds since it started.</summary>
+    public float time => Get("time");
+    public bool isPlaying => Get("is_playing");
+
+    /// <summary>Starts from the beginning, also while it plays.</summary>
+    public void Play() => Engine.Call(Function.Effect, engineObject, "play");
+    /// <summary>Ends all parts. The particles that fly live to their end.</summary>
+    public void Stop() => Engine.Call(Function.Effect, engineObject, "stop");
+}
+
+/// <summary>When an object is there in the effect of an EffectPlayer. All times are in seconds.</summary>
+public sealed class EffectPart : Component
+{
+    public float start { get => Get("start"); set => Set("start", value); }
+    public float length { get => Get("length"); set => Set("length", value); }
+    /// <summary>For a lamp or a sprite.</summary>
+    public float fadeIn { get => Get("fade_in"); set => Set("fade_in", value); }
+    public float fadeOut { get => Get("fade_out"); set => Set("fade_out", value); }
+    /// <summary>For a mesh or a sprite. 1 is its normal size.</summary>
+    public float startScale { get => Get("start_scale"); set => Set("start_scale", value); }
+    public float endScale { get => Get("end_scale"); set => Set("end_scale", value); }
+}
+
 /// <summary>A camera for the screen, a part of it, or a texture.</summary>
 public sealed class ViewCamera : Component
 {

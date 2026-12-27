@@ -3,8 +3,8 @@ use std::collections::BTreeMap;
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use imgui::Ui;
 
+use super::effects::draw_effects_menu;
 use super::game_panel::Tab;
-use super::particles::draw_effects_menu;
 use super::script_files::structs_of;
 use super::{EditorContext, Request, Selection};
 use VOID::EngineContext;
@@ -184,7 +184,7 @@ impl EditorContext<'_> {
     }
 
     /// Below its parent, or in the middle of the view.
-    fn place_new(&mut self, object: EngineObject, parent: Option<EngineObject>) {
+    pub(super) fn place_new(&mut self, object: EngineObject, parent: Option<EngineObject>) {
         match parent {
             Some(parent) => {
                 self.scene.set_parent(object, Some(parent));
@@ -508,8 +508,8 @@ impl EditorContext<'_> {
         if let Some(kind) = draw_lamp_menu(ui) {
             self.create_lamp(kind, parent);
         }
-        if let Some(preset) = draw_effects_menu(ui) {
-            self.create_effect(preset, parent);
+        if let Some(effect) = draw_effects_menu(ui) {
+            self.create_effect(effect, parent);
         }
         if let Some(kind) = draw_camera_menu(ui) {
             self.create_camera(kind, parent);

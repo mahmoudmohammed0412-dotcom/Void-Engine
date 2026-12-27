@@ -423,6 +423,30 @@ end
   `speed`, `size`, `gravity`, `shape` (`"Cone"`, `"Sphere"`, `"Circle"`, `"Box"`), `blend` (`"Normal"`,
   `"Add"`) and so on. Only `local` has another name, `follow`, because Lua uses that word itself.
 
+### Effects with several parts
+
+An `EffectPlayer` plays all objects below it that have an `EffectPart`, each at its own time, such as
+a flash, fire and smoke. Make one in the editor with **GameObject > Effects > Big Explosion**, switch off
+**Play On Start**, and play a copy of it:
+
+```lua
+explosion = Object
+
+function on_collision_enter(other)
+    if not explosion then return end
+    local boom = explosion:clone()
+    boom.transform.position = object.transform.position
+    local effect = boom:get("EffectPlayer")
+    effect.destroy_on_end = true
+    effect:play()
+end
+```
+
+- `EffectPlayer`: `play()`, `stop()`, `play_on_start`, `looping`, `loop_delay`, `destroy_on_end`, and to
+  read `is_playing` and `time`.
+- `EffectPart`: `start`, `length`, `fade_in`, `fade_out`, `start_scale` and `end_scale`. The
+  [Rust guide](scripting.md#effects-with-several-parts) explains them.
+
 ### More cameras and portals
 
 `object:add("ViewCamera")` adds a camera. It looks where the object looks. `target` is `"Screen"`

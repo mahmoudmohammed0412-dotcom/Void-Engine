@@ -355,6 +355,14 @@ fn scripts_use_the_whole_engine() {
                     effect.Stop(); Is(!effect.isPlaying); effect.Play(); effect.Emit(5); effect.Clear();
                     Destroy(effect.engineObject);
 
+                    EffectPlayer player = Scene.Create("player").AddComponent<EffectPlayer>();
+                    EffectPart part = player.engineObject.AddComponent<EffectPart>();
+                    part.start = 0.5f; part.fadeOut = 0.25f; player.loopDelay = 2;
+                    Is(part.start == 0.5f && part.length == 1 && part.fadeOut == 0.25f && player.loopDelay == 2);
+                    Is(player.isPlaying); player.Stop(); Is(!player.isPlaying); player.Play();
+                    Is(player.isPlaying && player.time == 0);
+                    Destroy(player.engineObject);
+
                     RustScript rust = box.GetRustScript("RustPart");
                     rust.Set("number", 7);
                     Is((int)rust.Get("number") == 7 && box.GetRustScript("No") == null);

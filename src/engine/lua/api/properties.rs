@@ -20,6 +20,7 @@ use crate::render::Effects;
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
 use crate::ui::{Align, Anchor, RectTransform, UiButton, UiImage, UiText};
+use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
 /// A value between Lua and the engine.
@@ -482,6 +483,16 @@ properties!(ParticleSystem {
     extra!("count", |this: &Self| Some(this.count() as u32), particle_count),
     extra!("is_playing", |this: &Self| Some(this.is_playing()), particle_count),
 ]);
+
+fn effect_state(_: &mut EffectPlayer, _: Prop) -> Result<(), String> {
+    Err("it can not be changed, use play or stop".into())
+}
+
+properties!(EffectPlayer { play_on_start, looping, loop_delay, destroy_on_end } [
+    extra!("time", |this: &Self| Some(this.time()), effect_state),
+    extra!("is_playing", |this: &Self| Some(this.is_playing()), effect_state),
+]);
+properties!(EffectPart { start, length, fade_in, fade_out, start_scale, end_scale });
 
 properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, vsync, fps_limit, card } [
     extra!(

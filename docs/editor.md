@@ -77,6 +77,22 @@ it is selected.
 
 ![Fire, smoke, sparks, an explosion and rain](images/particles.png)
 
+## Effects with parts
+
+**GameObject > Effects > Big Explosion** has a flash, fire, a ring, sparks and smoke, each at its own
+time. **Effect with Parts** is an empty one. Select it to see its **timeline** in the Inspector:
+
+- Drag the middle of a bar to move it, and its right end to make it longer. Click a name to edit
+  that part, and **Show the whole effect** goes back.
+- **Add Part** makes a new light or particles, or takes an object that is already below the effect, such
+  as a mesh or a sprite.
+- A lamp and a sprite can fade in and out. A mesh and a sprite can grow or shrink.
+- It plays again and again while it, or one of its parts, is selected. **Stop** shows all parts at once,
+  to work on them, and **Restart** plays it again.
+- Switch off **Play On Start** when a script starts it.
+
+![The timeline of an explosion](images/effect.png)
+
 ## Shaders
 
 **Create > Shader** in the Project panel makes a `.shader` file. Its uniforms show as fields in the

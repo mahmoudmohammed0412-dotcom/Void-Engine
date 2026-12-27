@@ -21,7 +21,8 @@ const DEPTH_STEP: f32 = 1e-3;
 /// What is drawn on a layer.
 #[derive(Clone, Copy)]
 enum Item<'a> {
-    Sprite(&'a SpriteRender),
+    /// And how solid an effect shows it.
+    Sprite(&'a SpriteRender, f32),
     Particles(&'a ParticleSystem),
 }
 
@@ -66,11 +67,11 @@ impl Batches {
         let mut draw_calls = 0;
         for (item, matrix) in items {
             match item {
-                Item::Sprite(sprite) => {
+                Item::Sprite(sprite, strength) => {
                     let file = sprite.texture.as_deref();
                     let texture =
                         file.and_then(|file| self.pictures.get(file, sprite.pixel_art, cameras));
-                    self.sprites.add(sprite, matrix, texture);
+                    self.sprites.add(sprite, matrix, *strength, texture);
                 }
                 Item::Particles(system) => {
                     draw_calls += self.draw_sprites(&view.view_projection, sharpness);
@@ -121,18 +122,22 @@ impl SystemBase for SpriteSystem {
         let mut counts = DrawCounts::default();
         let mut found = Vec::new();
         for (object, sprite) in scene.components_of::<SpriteRender>() {
-            if !is_shown::<SpriteRender>(scene, object) {
+            let look = scene.effect_look(object);
+            if !look.shown || !is_shown::<SpriteRender>(scene, object) {
                 continue;
             }
             let Some(transform) = scene.get_component::<Transform>(object) else { continue };
-            let matrix = transform.world_matrix();
+            let mut matrix = transform.world_matrix();
+            if look.scale != 1.0 {
+                matrix *= Mat4::from_scale(Vec3::splat(look.scale));
+            }
             if !is_seen(WorldBox::new(sprite.bounds(), &matrix)) {
                 counts.hidden += 1;
                 continue;
             }
             let order = order(sprite.layer, &matrix, eye, front);
             counts.triangles += 2;
-            found.push((order, object, (Item::Sprite(sprite), matrix)));
+            found.push((order, object, (Item::Sprite(sprite, look.strength), matrix)));
         }
         for (object, system) in scene.components_of::<ParticleSystem>() {
             let Some(bounds) =

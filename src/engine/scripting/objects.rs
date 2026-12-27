@@ -13,6 +13,7 @@ use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::scripting::FileScripts;
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
 /// An object, and with a shape also everything to see and touch it.
@@ -56,6 +57,8 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
         Kind::SpriteRender => scene.add_component(object, SpriteRender::default()),
         Kind::Lamp => scene.add_component(object, Lamp::default()),
         Kind::ParticleSystem => scene.add_component(object, ParticleSystem::default()),
+        Kind::EffectPlayer => scene.add_component(object, EffectPlayer::default()),
+        Kind::EffectPart => scene.add_component(object, EffectPart::default()),
         Kind::ViewCamera => scene.add_component(object, ViewCamera::default()),
         Kind::Portal => scene.add_component(object, Portal::default()),
         Kind::Rigidbody => {
@@ -104,6 +107,8 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         SpriteRender,
         Lamp,
         ParticleSystem,
+        EffectPlayer,
+        EffectPart,
         ViewCamera,
         Portal,
         Rigidbody,
@@ -143,6 +148,15 @@ pub(crate) fn copy_tree(
         copy_tree(scene, child, Some(to));
     }
     to
+}
+
+impl Scene {
+    /// Another object like this one, with everything below it and the same parent. Its scripts in
+    /// Lua and C# are copied too, the ones in Rust are left out.
+    pub fn copy_object(&mut self, object: EngineObject) -> EngineObject {
+        let parent = parent_of(self, object);
+        copy_tree(self, object, parent)
+    }
 }
 
 /// A wrong number is a mistake in the script.

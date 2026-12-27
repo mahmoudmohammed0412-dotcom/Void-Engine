@@ -42,6 +42,7 @@ pub mod sprite;
 pub mod texture;
 pub mod time;
 pub mod ui;
+pub mod vfx;
 pub mod view;
 
 pub use context::EngineContext;

@@ -14,6 +14,7 @@ use crate::particle::{ParticlePreset, ParticleSystem};
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 
 macro_rules! kinds {
@@ -60,6 +61,8 @@ kinds!(
     SpriteRender,
     Lamp,
     ParticleSystem,
+    EffectPlayer,
+    EffectPart,
     ViewCamera,
     Portal,
     Rigidbody,
@@ -315,7 +318,24 @@ pub(crate) fn ask_particles(
     Ok(())
 }
 
+/// What scripts of every language ask an EffectPlayer.
+pub(crate) fn ask_effect(player: &mut EffectPlayer, what: &str) -> std::result::Result<(), String> {
+    match what {
+        "play" => player.play(),
+        "stop" => player.stop(),
+        _ => return Err(format!("{what} needs a ParticleSystem, not an EffectPlayer")),
+    }
+    Ok(())
+}
+
 fn ask(lua: &Lua, part: Part, what: &str, value: Prop) -> Result<()> {
+    if let Part::Component(object, Kind::EffectPlayer) = part {
+        return shared(lua).access.with(|ctx| {
+            let player = ctx.scene.get_component_mut::<EffectPlayer>(object);
+            let player = player.ok_or_else(|| Error::runtime(part.gone()))?;
+            ask_effect(player, what).map_err(Error::runtime)
+        })?;
+    }
     let Part::Component(object, Kind::ParticleSystem) = part else {
         return Err(Error::runtime(format!("{what} needs a ParticleSystem, not {}", part.name())));
     };

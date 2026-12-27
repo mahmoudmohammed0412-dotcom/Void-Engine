@@ -53,7 +53,7 @@ pub(crate) struct SpriteBatch {
     runs: Vec<Run>,
 }
 
-fn quad(sprite: &SpriteRender, matrix: &Mat4, inset: Vec2) -> [Vertex; CORNERS] {
+fn quad(sprite: &SpriteRender, matrix: &Mat4, strength: f32, inset: Vec2) -> [Vertex; CORNERS] {
     let half = sprite.size / 2.0;
     let part = sprite.picture_part(inset);
     let color = sprite.color.to_array();
@@ -61,6 +61,7 @@ fn quad(sprite: &SpriteRender, matrix: &Mat4, inset: Vec2) -> [Vertex; CORNERS] 
         let side = Vec2::new(x as f32, y as f32) * 2.0 - 1.0;
         let Vec3 { x: px, y: py, z: pz } = matrix.transform_point3((side * half).extend(0.0));
         let [r, g, b, a] = color;
+        let a = a * strength;
         [px, py, pz, part[x].x, part[y].y, r, g, b, a]
     })
 }
@@ -82,12 +83,19 @@ impl SpriteBatch {
     }
 
     /// `texture` is None for a plain rectangle.
-    pub fn add(&mut self, sprite: &SpriteRender, matrix: &Mat4, texture: Option<Rc<Texture>>) {
+    /// `strength` is how solid an effect shows it, from 0 to 1.
+    pub fn add(
+        &mut self,
+        sprite: &SpriteRender,
+        matrix: &Mat4,
+        strength: f32,
+        texture: Option<Rc<Texture>>,
+    ) {
         let texture = texture.unwrap_or_else(|| self.white.clone());
         // half a pixel, because smooth pixels are mixed with their neighbors
         let inset = if sprite.pixel_art { 0.01 } else { 0.5 };
         let inset = inset / Vec2::new(texture.width() as f32, texture.height() as f32);
-        self.vertices.extend(quad(sprite, matrix, inset));
+        self.vertices.extend(quad(sprite, matrix, strength, inset));
         match self.runs.last_mut().filter(|run| Rc::ptr_eq(&run.texture, &texture)) {
             Some(run) => run.sprites += 1,
             None => self.runs.push(Run { texture, sprites: 1 }),
@@ -126,7 +134,7 @@ mod tests {
     fn a_quad_has_the_size_of_the_sprite() {
         let sprite = SpriteRender { size: Vec2::new(4.0, 2.0), ..Default::default() };
         let matrix = Mat4::from_translation(Vec3::new(10.0, 0.0, 3.0));
-        let corners = quad(&sprite, &matrix, Vec2::ZERO);
+        let corners = quad(&sprite, &matrix, 1.0, Vec2::ZERO);
         assert_eq!(corners[0][..5], [8.0, -1.0, 3.0, 0.0, 0.0]);
         assert_eq!(corners[2][..5], [12.0, 1.0, 3.0, 1.0, 1.0]);
         assert_eq!(LAYOUT.iter().sum::<i32>() as usize, corners[0].len());

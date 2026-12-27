@@ -46,7 +46,12 @@ impl LampList {
             })
             .filter_map(|(object, lamp)| {
                 let transform = scene.get_component::<Transform>(object)?;
-                let ray = lamp.ray(&transform.world_matrix()).filter(shown)?;
+                let look = scene.effect_look(object);
+                let mut ray = lamp.ray(&transform.world_matrix()).filter(shown)?;
+                if !look.shown || look.strength <= 0.0 {
+                    return None;
+                }
+                ray.color = (ray.color.truncate() * look.strength).extend(ray.color.w);
                 let distance = ray.place.truncate().distance(eye) - ray.place.w;
                 Some((distance, object, ray, lamp))
             })

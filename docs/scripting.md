@@ -965,6 +965,59 @@ Many are fast: 10,000 take about 2 ms of a frame, and 100,000 about 9 ms, on the
 engine is made on. Big ones that cover the whole screen cost more. They get no light from lamps, throw
 no shadows and do not touch other things.
 
+## Effects with several parts
+
+An explosion is more than particles: a flash of light, then fire and sparks, then smoke. An
+`EffectPlayer` plays them together. Every object below it with an `EffectPart` is there only in its own
+time: its lamp, mesh or sprite can be seen, and its `ParticleSystem` throws particles.
+**GameObject > Effects > Big Explosion** is a ready one, and the
+[editor guide](editor.md#effects-with-parts) shows the timeline.
+
+To use one effect many times, make it in the editor, switch off **Play On Start**, and let a script play
+a copy of it:
+
+```rust
+use VOID::component::{Behaviour, ObjectRef, ScriptContext};
+use VOID::ecs::EngineObject;
+use VOID::vfx::EffectPlayer;
+
+#[derive(Default, Behaviour)]
+pub struct Rocket {
+    pub explosion: ObjectRef,
+}
+
+impl Behaviour for Rocket {
+    fn on_collision_enter(&mut self, ctx: &mut ScriptContext, _other: EngineObject) {
+        let Some(template) = self.explosion.get(ctx.scene) else { return };
+        let place = ctx.transform().position;
+        let boom = ctx.scene.copy_object(template);
+        ctx.scene.transform_mut(boom).position = place;
+        if let Some(effect) = ctx.scene.get_component_mut::<EffectPlayer>(boom) {
+            effect.destroy_on_end = true;
+            effect.play();
+        }
+    }
+}
+```
+
+| `EffectPlayer` | What it is |
+|---|---|
+| `play()`, `stop()` | Starts from the beginning, and ends all parts. Particles in the air finish their life |
+| `is_playing()`, `time()` | The time is in seconds since it started |
+| `play_on_start`, `looping`, `loop_delay` | `loop_delay` is how many seconds a loop waits |
+| `destroy_on_end` | Destroys the object after the last particle, while the game plays |
+
+| `EffectPart` | What it is |
+|---|---|
+| `start`, `length` | In seconds. The effect lasts until its last part ends |
+| `fade_in`, `fade_out` | For a lamp or a sprite: how many seconds it gets brighter and darker |
+| `start_scale`, `end_scale` | For a mesh or a sprite: it grows or shrinks. 1 is the normal size |
+
+- `ctx.scene.copy_object(object)` copies everything below it too, but not the scripts in Rust.
+- The player decides when the particles start, so `play_on_start` of a part is not used.
+- A part changes only its own object, not the ones below it. A Directional lamp is always on, and a mesh
+  can not fade.
+
 ## Game UI
 
 Make UI in the editor with **GameObject > UI**, and change it from scripts.
@@ -1121,6 +1174,7 @@ frame.
 | `use VOID::physics::{...};` | `Rigidbody`, `Collider`, `ColliderShape`, `RaycastHit` |
 | `use VOID::lamp::{...};` | `Lamp`, `LampKind` |
 | `use VOID::particle::{...};` | `ParticleSystem`, `ParticlePreset`, `EmitShape`, `ParticleBlend`, `OverLife` |
+| `use VOID::vfx::{...};` | `EffectPlayer`, `EffectPart`, `EffectPreset` |
 | `use VOID::sprite::SpriteRender;` | A picture in the world, for 2D |
 | `use VOID::ui::{...};` | `RectTransform`, `Anchor`, `UiText`, `Align`, `UiImage`, `UiButton`, `ButtonAction` |
 | `use VOID::texture::{...};` | `Texture`, `TextureSettings` |

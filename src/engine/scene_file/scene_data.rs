@@ -26,6 +26,7 @@ use crate::scripting::{FileScript, FileScripts};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiText};
+use crate::vfx::{EffectPart, EffectPlayer};
 use crate::view::Portal;
 use crate::{EngineContext, EngineError};
 
@@ -34,8 +35,8 @@ use crate::{EngineContext, EngineError};
 /// 7 added sprites, 8 added scripts in Lua, 9 added shadows,
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
 /// 13 has the camera and the light as objects, a global light and 2D physics,
-/// 14 added particles.
-const VERSION: u32 = 14;
+/// 14 added particles, 15 added effects with parts.
+const VERSION: u32 = 15;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -132,6 +133,10 @@ pub struct ObjectData {
     pub lamp: Option<Saved<Lamp>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub particles: Option<Saved<ParticleSystem>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect_player: Option<Saved<EffectPlayer>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub effect_part: Option<Saved<EffectPart>>,
     #[serde(default)]
     pub camera: Option<Saved<ViewCamera>>,
     #[serde(default)]
@@ -173,6 +178,8 @@ impl ObjectData {
             sprite: None,
             lamp: None,
             particles: None,
+            effect_player: None,
+            effect_part: None,
             camera: None,
             portal: None,
             scripts: Vec::new(),
@@ -214,6 +221,12 @@ impl ObjectData {
         if !is("ParticleSystem") {
             self.particles = None;
         }
+        if !is("EffectPlayer") {
+            self.effect_player = None;
+        }
+        if !is("EffectPart") {
+            self.effect_part = None;
+        }
         if !is("ViewCamera") {
             self.camera = None;
         }
@@ -254,6 +267,8 @@ impl ObjectData {
             || self.sprite.is_some()
             || self.lamp.is_some()
             || self.particles.is_some()
+            || self.effect_player.is_some()
+            || self.effect_part.is_some()
             || self.camera.is_some()
             || self.portal.is_some()
             || self.rigidbody.is_some()
@@ -600,6 +615,8 @@ pub(super) fn capture_alone(
         sprite: capture_component(scene, object),
         lamp: capture_component(scene, object),
         particles: capture_component(scene, object),
+        effect_player: capture_component(scene, object),
+        effect_part: capture_component(scene, object),
         camera: capture_component(scene, object),
         portal: capture_component(scene, object),
         scripts,
@@ -826,6 +843,8 @@ impl Builder<'_> {
         add_saved(scene, object, &data.sprite);
         add_saved(scene, object, &data.lamp);
         add_saved(scene, object, &data.particles);
+        add_saved(scene, object, &data.effect_player);
+        add_saved(scene, object, &data.effect_part);
         add_saved(scene, object, &data.camera);
         add_saved(scene, object, &data.portal);
         add_saved(scene, object, &data.rigidbody);
@@ -1170,6 +1189,14 @@ impl SceneData {
             particles: Some(Saved {
                 active: true,
                 value: crate::particle::ParticlePreset::Fire.system(),
+            }),
+            effect_player: Some(Saved {
+                active: true,
+                value: EffectPlayer { looping: true, ..Default::default() },
+            }),
+            effect_part: Some(Saved {
+                active: false,
+                value: EffectPart { start: 0.5, ..Default::default() },
             }),
             camera: Some(Saved { active: true, value: ViewCamera::default() }),
             portal: Some(Saved { active: true, value: Portal { exit: "b".into() } }),

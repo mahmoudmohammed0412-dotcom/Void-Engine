@@ -211,6 +211,25 @@ function ParticleSystemClass:emit(count) end
 ---@param name "Simple"|"Fire"|"Smoke"|"Sparks"|"Explosion"|"Rain"
 function ParticleSystemClass:use_preset(name) end
 
+---@class EffectPlayer: Component
+---@field play_on_start boolean
+---@field looping boolean
+---@field loop_delay number how many seconds a loop waits
+---@field destroy_on_end boolean
+---@field time number read only
+---@field is_playing boolean read only
+local EffectPlayerClass = {}
+function EffectPlayerClass:play() end
+function EffectPlayerClass:stop() end
+
+---@class EffectPart: Component
+---@field start number in seconds
+---@field length number
+---@field fade_in number of a lamp or a sprite
+---@field fade_out number
+---@field start_scale number of a mesh or a sprite
+---@field end_scale number
+
 ---@class ViewCamera: Component
 ---@field projection "Perspective"|"Orthographic"
 ---@field fov number
@@ -269,6 +288,8 @@ local ObjectClass = {}
 ---@overload fun(self, name: "SpriteRender"): SpriteRender?
 ---@overload fun(self, name: "Lamp"): Lamp?
 ---@overload fun(self, name: "ParticleSystem"): ParticleSystem?
+---@overload fun(self, name: "EffectPlayer"): EffectPlayer?
+---@overload fun(self, name: "EffectPart"): EffectPart?
 ---@overload fun(self, name: "ViewCamera"): ViewCamera?
 ---@overload fun(self, name: "Portal"): Portal?
 ---@overload fun(self, name: "RectTransform"): RectTransform?

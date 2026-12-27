@@ -8,6 +8,7 @@ use crate::ecs::Scene;
 use crate::ecs::manager::{ComponentListener, EngineObject};
 use crate::particle::ParticleSystem;
 use crate::profiler::Section;
+use crate::vfx::EffectPart;
 
 /// Moves the particles. It runs after everything that can move their objects, and also while the
 /// scene does not play, so effects can be seen while they are made. `SpriteSystem` draws them.
@@ -21,7 +22,9 @@ fn update(scene: &mut Scene, object: EngineObject, delta: f32) -> bool {
     let place = scene.get_component::<Transform>(object).map(Transform::world_matrix);
     let gravity = scene.physics.gravity;
     let playing = scene.is_playing();
-    let repeat = !playing && scene.preview == Some(object);
+    // an effect with several parts starts and destroys it
+    let led = scene.get_component::<EffectPart>(object).is_some_and(|part| part.live.led);
+    let repeat = !playing && !led && scene.preview == Some(object);
     let Some(system) = scene.get_component_mut::<ParticleSystem>(object) else { return false };
     let Some(place) = place.filter(|place| shown && place.is_finite()) else {
         // it starts from the beginning when it is switched on again
@@ -31,7 +34,7 @@ fn update(scene: &mut Scene, object: EngineObject, delta: f32) -> bool {
     let mut live = std::mem::take(&mut system.live);
     live.update(system, place, gravity, delta, repeat);
     system.live = live;
-    playing && system.destroy_on_end && system.live.is_over()
+    playing && !led && system.destroy_on_end && system.live.is_over()
 }
 
 impl SystemBase for ParticleUpdates {

@@ -144,6 +144,8 @@ if (body.enabled)
 | `Portal` | `exit`, the name of the other object |
 | `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength`, `fromPosition` |
 | `ParticleSystem` | `Play()`, `Stop()`, `Clear()`, `Emit(20)`, `UsePreset(ParticlePreset.Fire)`, and what is in **Particles** |
+| `EffectPlayer` | `Play()`, `Stop()`, `playOnStart`, `looping`, `loopDelay`, `destroyOnEnd`, and to read: `isPlaying`, `time` |
+| `EffectPart` | `start`, `length`, `fadeIn`, `fadeOut`, `startScale`, `endScale` |
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `continuous`, `flat`, `velocity`, `angularVelocity` |
 | `Collider` | `shape`, `center`, `isTrigger`, `friction`, `bounciness`, and `size`, `radius` or `height` |
 | `Rigidbody2D` | `mass`, `drag`, `angularDrag`, `gravityScale`, `isKinematic`, `continuous`, `freezeRotation`, `velocity`, `angularVelocity` |
@@ -319,6 +321,30 @@ public class Bomb : Behaviour
 particle, and the Inspector can have more between them. The others are the ones of the
 [Rust guide](scripting.md#particles), written like `maxParticles`: `rate`, `burst`, `lifetime`, `speed`,
 `size`, `gravity`, `shape`, `blend`, `texture`, `brightness` and so on.
+
+### Effects with several parts
+
+An `EffectPlayer` plays all objects below it that have an `EffectPart`, each at its own time, such as
+a flash, fire and smoke. Make one in the editor with **GameObject > Effects > Big Explosion**, switch off
+**Play On Start**, and play a copy of it:
+
+```csharp
+public class Rocket : Behaviour
+{
+    public EngineObject explosion;
+
+    void OnCollisionEnter(EngineObject other)
+    {
+        if (explosion == null) return;
+        EngineObject boom = Instantiate(explosion, transform.position);
+        EffectPlayer effect = boom.GetComponent<EffectPlayer>();
+        effect.destroyOnEnd = true;
+        effect.Play();
+    }
+}
+```
+
+The [Rust guide](scripting.md#effects-with-several-parts) explains the values.
 
 ### More cameras
 

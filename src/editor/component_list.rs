@@ -16,6 +16,7 @@ use VOID::scene_file::{ComponentOrder, MissingScripts};
 use VOID::scripting::{FileScript, FileScripts, script_name};
 use VOID::sprite::SpriteRender;
 use VOID::ui::{RectTransform, UiButton, UiImage, UiText};
+use VOID::vfx::{EffectPart, EffectPlayer};
 use VOID::view::Portal;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,13 +38,15 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 16] {
+fn known_types() -> [TypeId; 18] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
         TypeId::of::<Material>(),
         TypeId::of::<SpriteRender>(),
         TypeId::of::<Lamp>(),
+        TypeId::of::<EffectPlayer>(),
+        TypeId::of::<EffectPart>(),
         TypeId::of::<ParticleSystem>(),
         TypeId::of::<ViewCamera>(),
         TypeId::of::<Portal>(),
@@ -145,6 +148,8 @@ impl Part {
             Icon::Material,
             Icon::Texture,
             Icon::Lamp,
+            Icon::Effect,
+            Icon::EffectPart,
             Icon::Particles,
             Icon::Camera,
             Icon::Camera,
@@ -246,6 +251,10 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         ctx.scene.add_component(object, Lamp::default());
     } else if is(TypeId::of::<ParticleSystem>()) {
         ctx.scene.add_component(object, ParticleSystem::default());
+    } else if is(TypeId::of::<EffectPlayer>()) {
+        ctx.scene.add_component(object, EffectPlayer::default());
+    } else if is(TypeId::of::<EffectPart>()) {
+        ctx.scene.add_component(object, EffectPart::default());
     } else if is(TypeId::of::<ViewCamera>()) {
         let mut camera = ViewCamera::default();
         camera.output.set_layout(Layout::Corner);
@@ -304,6 +313,8 @@ impl Addable {
             of_type("", TypeId::of::<SpriteRender>(), "SpriteRender"),
             of_type("", TypeId::of::<Lamp>(), "Lamp"),
             of_type("", TypeId::of::<ParticleSystem>(), "ParticleSystem"),
+            of_type("", TypeId::of::<EffectPlayer>(), "EffectPlayer"),
+            of_type("", TypeId::of::<EffectPart>(), "EffectPart"),
             of_type("", TypeId::of::<ViewCamera>(), "ViewCamera"),
             of_type("", TypeId::of::<Portal>(), "Portal"),
             of_type("", TypeId::of::<Collider>(), "Collider"),
@@ -317,7 +328,7 @@ impl Addable {
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         if is_sprite {
             // a sprite mostly wants the 2D ones
-            all[8..12].rotate_left(2);
+            all[10..14].rotate_left(2);
         }
         let (has_3d, has_2d) = (has_3d(ctx.scene, object), has_2d(ctx.scene, object));
         for addable in &mut all {

@@ -374,6 +374,30 @@ fn scripts_control_particles() {
 }
 
 #[test]
+fn scripts_control_effects() {
+    let mut rig = Rig::new("effects");
+    rig.write(
+        "Boom",
+        "function start()\n\
+           local player = object:add('EffectPlayer')\n\
+           local part = object:add('EffectPart')\n\
+           part.length = 3\n\
+           player.looping = true\n\
+           assert(player.is_playing and player.time == 0 and part.length == 3)\n\
+           player:stop()\n\
+           assert(not player.is_playing)\n\
+           player:play()\n\
+           assert(not pcall(function() player.time = 5 end))\n\
+           assert(not pcall(function() player:emit(5) end))\n\
+         end",
+    );
+    let object = rig.object("bomb", &["Boom"]);
+    rig.update();
+    rig.update();
+    assert!(rig.is_active(object, 0), "{:?}", rig.messages("Boom of bomb stopped"));
+}
+
+#[test]
 fn a_script_can_destroy_itself() {
     let mut rig = Rig::new("destroy");
     rig.write("Gone", "function start() object:destroy() end\nfunction update(dt) error('no') end");

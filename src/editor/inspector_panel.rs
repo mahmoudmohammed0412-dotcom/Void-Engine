@@ -10,6 +10,7 @@ use super::asset_files::name_in;
 use super::code_editor::CodePlace;
 use super::component_header::{self, ComponentHeader};
 use super::component_list::{Addable, Part, PartKind};
+use super::effects;
 use super::hierarchy_panel::{self, accept_object};
 use super::icons::{self, Icon};
 use super::particles;
@@ -34,6 +35,7 @@ use VOID::scripting::{FileScript, FileScripts, FileState, has_component, script_
 use VOID::shader::UniformValue;
 use VOID::sprite::SpriteRender;
 use VOID::ui::{Align, Anchor, ButtonAction, RectTransform, UiButton, UiImage, UiText};
+use VOID::vfx::{EffectPart, EffectPlayer};
 use VOID::view::Portal;
 
 /// Shows and changes everything about the selection.
@@ -102,6 +104,10 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_lamp(ui, ctx, object);
     } else if type_id == TypeId::of::<ParticleSystem>() {
         particles::draw_particle_system(ui, ctx, object);
+    } else if type_id == TypeId::of::<EffectPlayer>() {
+        effects::draw_effect_player(ui, ctx, object);
+    } else if type_id == TypeId::of::<EffectPart>() {
+        effects::draw_effect_part(ui, ctx, object);
     } else if type_id == TypeId::of::<ViewCamera>() {
         draw_view_camera(ui, ctx, object);
     } else if type_id == TypeId::of::<Portal>() {

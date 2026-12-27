@@ -24,6 +24,9 @@ pub(super) enum Icon {
     Light,
     Lamp,
     Particles,
+    Effect,
+    /// The time of one part of an effect.
+    EffectPart,
     Transform,
     Mesh,
     Render,
@@ -240,6 +243,26 @@ impl Pen {
                     (0.1, -0.4, 0.045),
                 ] {
                     self.dot((x, y), radius, if y > 0.0 { yellow } else { orange });
+                }
+            }
+            Icon::Effect => {
+                // a burst
+                let star: Vec<_> = (0..16)
+                    .map(|step| {
+                        let (sin, cos) = (step as f32 * std::f32::consts::PI / 8.0).sin_cos();
+                        let radius = if step % 2 == 0 { 0.45 } else { 0.22 };
+                        (cos * radius, sin * radius)
+                    })
+                    .collect();
+                self.shape(&star, orange);
+                self.dot((0.0, 0.0), 0.09, yellow);
+            }
+            Icon::EffectPart => {
+                // bars at different times
+                for (y, from, to) in [(-0.28, -0.42, 0.05), (0.0, -0.18, 0.28), (0.28, 0.08, 0.42)]
+                {
+                    let bar = [(from, y - 0.09), (to, y - 0.09), (to, y + 0.09), (from, y + 0.09)];
+                    self.shape(&bar, orange);
                 }
             }
             Icon::Transform => {

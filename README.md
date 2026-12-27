@@ -35,6 +35,7 @@
 - Materials, your own shader files, 3D models from `.fbx` and `.obj`
 - Shadows, point lamps and spotlights, HDR, glow, smooth edges
 - Particles: fire, smoke, sparks, explosions, rain and your own, with a live preview
+- Effects with parts: lights, particles, meshes and sprites on one timeline
 - Several cameras: split screen, a small map, portals and screens in the world
 - Directional light and a global light for the whole scene
 - 2D: sprites with layers, a flat camera and a 2D view in the editor

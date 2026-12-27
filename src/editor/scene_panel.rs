@@ -5,6 +5,7 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 use imgui::{DrawListMut, MouseButton, StyleVar, Ui, WindowFlags, sys};
 
 use super::actions::object_bounds;
+use super::effects;
 use super::game_panel::Tab;
 use super::gizmo::{Change, Gizmo, Target, Tool, View};
 use super::icons::{self, Icon};
@@ -323,6 +324,14 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         let selection = Selection::Object(object);
         let badge = Badge { ring: color(selection), active: particles::is_on(ctx, object) };
         draw_badge(&draw_list, ui, Icon::Particles, place, badge);
+        icons.push((selection, place));
+    }
+
+    for (object, position, active) in effects::places(ctx.scene) {
+        let Some(place) = view.to_screen(position) else { continue };
+        let selection = Selection::Object(object);
+        let badge = Badge { ring: color(selection), active };
+        draw_badge(&draw_list, ui, Icon::Effect, place, badge);
         icons.push((selection, place));
     }
 

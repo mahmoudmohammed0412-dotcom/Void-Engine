@@ -125,6 +125,13 @@ fn farthest([low, high]: [Vec3; 2], matrix: &Mat4, eye: &Eye) -> f32 {
     distance
 }
 
+/// An effect can show the object larger or smaller.
+fn shown_matrix(scene: &Scene, object: EngineObject, transform: &Transform) -> Mat4 {
+    let scale = scene.effect_look(object).scale;
+    let world = transform.world_matrix();
+    if scale == 1.0 { world } else { world * Mat4::from_scale(Vec3::splat(scale)) }
+}
+
 fn largest_scale(matrix: &Mat4) -> f32 {
     let axes = [matrix.x_axis, matrix.y_axis, matrix.z_axis];
     axes.map(|axis| axis.truncate().length()).into_iter().fold(0.0, f32::max)
@@ -183,12 +190,13 @@ impl DrawList {
         for object in moved {
             let Some(&place) = self.places.get(&object) else { continue };
             let Some(transform) = scene.get_component::<Transform>(object) else { continue };
-            self.move_item(place, transform.world_matrix());
+            self.move_item(place, shown_matrix(scene, object, transform));
         }
     }
 
     fn refresh(&mut self, scene: &Scene, object: EngineObject) {
         let is_drawn = scene.is_active(object)
+            && scene.effect_look(object).shown
             && scene.is_component_active(object, std::any::TypeId::of::<MeshRender>());
         let parts = (
             scene.get_component::<Mesh>(object),
@@ -208,7 +216,7 @@ impl DrawList {
         };
         // before it leaves the old group, which is often the same one
         let group = self.join_group(look, mesh);
-        let model = transform.world_matrix();
+        let model = shown_matrix(scene, object, transform);
         let casts = scene.get_component::<MeshRender>(object).is_some_and(|r| r.cast_shadows);
         let blended = shader.blend() != Blend::Opaque;
         let shadow = match casts && !blended {

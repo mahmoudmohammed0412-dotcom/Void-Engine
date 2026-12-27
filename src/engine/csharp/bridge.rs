@@ -10,10 +10,11 @@ use crate::component::{ScriptContext, Transform, guard};
 use crate::core::{KeyCode, MouseCode};
 use crate::ecs::{Background, EngineObject};
 use crate::log::{self, Level, Place};
-use crate::lua::api::{Kind, Part, Prop, ask_particles, look};
+use crate::lua::api::{Kind, Part, Prop, ask_effect, ask_particles, look};
 use crate::particle::ParticleSystem;
 use crate::physics::{Rigidbody, Rigidbody2D};
 use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer};
+use crate::vfx::EffectPlayer;
 
 /// The same as in `library/Engine.cs`.
 #[repr(C)]
@@ -64,6 +65,7 @@ functions!(
     SetEnabled,
     Push,
     Particles,
+    Effect,
     LookAt,
     Exists,
     GetName,
@@ -470,6 +472,14 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
                 let system = ctx.scene.get_component_mut::<ParticleSystem>(object);
                 let system = system.ok_or("the object has no ParticleSystem any more")?;
                 ask_particles(system, &what, value)
+            })
+            .map(done)
+        }
+        Function::Effect => {
+            let (object, what) = (object()?, text(1)?);
+            with_object(object, |ctx| {
+                let player = ctx.scene.get_component_mut::<EffectPlayer>(object);
+                ask_effect(player.ok_or("the object has no EffectPlayer any more")?, &what)
             })
             .map(done)
         }
