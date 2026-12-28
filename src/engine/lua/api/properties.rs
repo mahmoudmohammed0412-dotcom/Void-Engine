@@ -18,7 +18,7 @@ use crate::physics::{
     Rigidbody2D,
 };
 use crate::reflect::FieldValue;
-use crate::render::Effects;
+use crate::render::{Effects, ScreenEffect};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
 use crate::ui::{
@@ -393,7 +393,21 @@ properties!(Audio { volume });
 properties!(Gamepads { dead_zone, vibration });
 properties!(PhysicsWorld { gravity });
 properties!(PhysicsWorld2D { gravity });
-properties!(Effects { exposure, glow, glow_threshold, soft_highlights });
+properties!(Effects {
+    exposure,
+    glow,
+    glow_threshold,
+    soft_highlights,
+    contrast,
+    saturation,
+    tint,
+    vignette,
+    sun_shafts,
+    lens_flare,
+    speed_blur,
+    fringe,
+    grain,
+});
 properties!(Light {
     position: transform.position,
     rotation: transform.rotation,
@@ -545,9 +559,12 @@ fn set_layers(output: &mut CameraOutput, value: Prop) -> Result<(), String> {
 }
 
 properties!(Portal { exit });
+properties!(ScreenEffect { scale, smoothing, order });
 properties!(ViewCamera {
     projection,
     fov,
+    near,
+    far,
     size,
     target,
     texture,
@@ -580,6 +597,8 @@ properties!(ECamera {
     rotation: transform.rotation,
     projection,
     size,
+    near,
+    far,
     speed,
     sensitivity,
     enabled,

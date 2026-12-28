@@ -4,6 +4,7 @@ use std::time::Instant;
 use super::SystemBase;
 use super::draw_list::{Batch, DrawList, Eye};
 use super::lamp_list::LampList;
+use super::screen_effects::ScreenEffects;
 use super::sun_view::{LightView, SunView};
 use crate::EngineContext;
 use crate::camera::Frustum;
@@ -98,6 +99,7 @@ pub struct RenderSystem {
     sun_map: MapPlace,
     spot_map: MapPlace,
     lamps: LampList,
+    screen_effects: ScreenEffects,
 }
 
 pub(super) fn begin_blend(blend: Blend) {
@@ -351,7 +353,15 @@ impl SystemBase for RenderSystem {
         self.draw_spot_shadows(&frame, &mut shadow_counts);
         let batches = self.list.visible(&eye);
         let mut counts = DrawCounts::default();
-        self.draw(&batches, scene, &globals, sun.as_ref(), ctx, &mut counts);
+        let is_solid = |batch: &Batch| {
+            let material = scene.get_component::<Material>(batch.object);
+            material.is_none_or(|material| material.shader().blend() == Blend::Opaque)
+        };
+        // the see-through ones are at the end
+        let (solid, blended) = batches.split_at(batches.partition_point(is_solid));
+        self.draw(solid, scene, &globals, sun.as_ref(), ctx, &mut counts);
+        self.screen_effects.draw(scene, &globals, ctx, &mut counts);
+        self.draw(blended, scene, &globals, sun.as_ref(), ctx, &mut counts);
         counts.hidden = self.list.len() - counts.objects;
         // the objects are the ones that the camera sees
         counts.draw_calls += shadow_counts.draw_calls;

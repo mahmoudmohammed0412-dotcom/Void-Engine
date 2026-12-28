@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/logo.png" width="180" alt="The logo of Void Engine: a cracked white V in a ring of fire">
+  <img src="docs/images/logo.png" width="180" alt="The logo of Void Engine: a black V with glowing edges in front of a bright star">
 </p>
 
 <h1 align="center">Void Engine</h1>
@@ -10,12 +10,18 @@
 </p>
 
 <p align="center">
+  <a href="#download">Download</a> ·
   <a href="docs/getting-started.md">Getting started</a> ·
   <a href="docs/editor.md">The editor</a> ·
   <a href="#scripts">Scripts</a> ·
   <a href="docs/building.md">Building games</a> ·
   <a href="docs/architecture.md">How it works</a>
 </p>
+
+![The title of Void Engine from its loading screen](docs/images/title.jpg)
+
+![Stormwing, a jet game made with Void Engine: an F-15 flies over the sea at sunset](docs/images/jet-flight.jpg)
+*Stormwing, a jet game made with Void Engine*
 
 ![The editor: Inspector, Scene, Game, Hierarchy and Project panels](docs/images/editor.png)
 
@@ -34,6 +40,8 @@
 **Graphics** (OpenGL)
 - Materials, your own shader files, 3D models from `.fbx` and `.obj`
 - Shadows, point lamps and spotlights, HDR, glow, smooth edges
+- Film look: contrast, tint, vignette, sun shafts, lens flare, speed blur, grain
+- Screen effects: your own shader over the whole picture, for volumetric clouds and haze
 - Particles: fire, smoke, sparks, explosions, rain and your own, with a live preview
 - Effects with parts: lights, particles, meshes and sprites on one timeline
 - Several cameras: split screen, a small map, portals and screens in the world
@@ -50,6 +58,25 @@
   works too
 - **Build Game** makes a folder you can send to others, with only the files the game needs
 
+## Download
+
+Get the newest version from [Releases](https://github.com/mahmoudmohammed0412-dotcom/Void-Engine/releases), for Windows 10 or 11 (64 bit). Unpack the
+zip and open `Void Engine.exe`. Rust, .NET and the compilers for your scripts are inside, so you don't
+need to install them. The [Zed](https://zed.dev) editor is recommended for writing scripts.
+
+Windows may warn before the first start, because the program is not signed.
+
+### New in v0.0.3
+
+- **Screen effects:** your own shader over the whole picture, with the depth of the scene. Volumetric
+  clouds and haze are made this way
+- **Film look:** contrast, tint, vignette, sun shafts, lens flare, speed blur and grain
+- **Sound and gamepads:** music and effects, vibration, and menus that work without a mouse
+- **UI layout:** rows, columns and grids that arrange themselves
+- **Particles and effects:** fire, smoke, explosions and more, with several parts on one timeline
+- **Choice of the graphics card**, for the editor and for finished games
+- A new logo and a new loading screen
+
 ## Screenshots
 
 | | |
@@ -57,9 +84,10 @@
 | ![](docs/images/lamps.png)<br>Lamps and spotlights with shadows | ![](docs/images/glow.png)<br>HDR and glow |
 | ![](docs/images/water.png)<br>Water, toon and lightning shaders | ![](docs/images/portals.png)<br>Portals and a screen with its own camera |
 | ![](docs/images/split-screen.png)<br>Split screen for two players, with a map | ![](docs/images/platformer.png)<br>A 2D game |
-| ![](docs/images/particles.png)<br>Particles | |
+| ![](docs/images/particles.png)<br>Particles | ![](docs/images/effect.png)<br>An effect with its timeline |
+| ![](docs/images/ui-layout.png)<br>UI that arranges itself | ![](docs/images/jet-cockpit.jpg)<br>The cockpit in Stormwing |
 
-## Start
+## Build it yourself
 
 You need Windows 10 or 11 (64 bit), [Rust](https://rustup.rs) and the C++ build tools of
 [Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/). For scripts in C# you
@@ -156,3 +184,8 @@ license.
 
 The engine itself has no license yet: you can read the code here, but please ask before you use it in
 your own project. The sky and the metal picture in `Assits` are samples from others.
+
+The jet in the pictures of Stormwing is based on
+["McDonnell Douglas F-15 Eagle Fighter Jet"](https://sketchfab.com/3d-models/mcdonnell-douglas-f-15-eagle-fighter-jet-703a300c4e0546429a9f9038b3344a5d)
+by [Muhamad Mirza Arrafi](https://sketchfab.com/MirzaArrafiERV_45),
+[CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), with changes.

@@ -13,6 +13,7 @@ use VOID::geometry::Primitive;
 use VOID::lamp::Lamp;
 use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
+use VOID::render::ScreenEffect;
 use VOID::scene_file::{ComponentOrder, MissingScripts};
 use VOID::scripting::{FileScript, FileScripts, script_name};
 use VOID::sprite::SpriteRender;
@@ -39,7 +40,7 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 20] {
+fn known_types() -> [TypeId; 21] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
@@ -52,6 +53,7 @@ fn known_types() -> [TypeId; 20] {
         TypeId::of::<ParticleSystem>(),
         TypeId::of::<ViewCamera>(),
         TypeId::of::<Portal>(),
+        TypeId::of::<ScreenEffect>(),
         TypeId::of::<Collider>(),
         TypeId::of::<Rigidbody>(),
         TypeId::of::<Collider2D>(),
@@ -268,6 +270,8 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         ctx.scene.add_component(object, camera);
     } else if is(TypeId::of::<Portal>()) {
         ctx.scene.add_component(object, Portal::default());
+    } else if is(TypeId::of::<ScreenEffect>()) {
+        ctx.scene.add_component(object, ScreenEffect::default());
     } else if is(TypeId::of::<Collider>()) {
         let collider = fit_collider(ctx.scene, object);
         ctx.scene.add_component(object, collider);
@@ -327,6 +331,7 @@ impl Addable {
             of_type("", TypeId::of::<EffectPart>(), "EffectPart"),
             of_type("", TypeId::of::<ViewCamera>(), "ViewCamera"),
             of_type("", TypeId::of::<Portal>(), "Portal"),
+            of_type("", TypeId::of::<ScreenEffect>(), "ScreenEffect"),
             of_type("", TypeId::of::<Collider>(), "Collider"),
             of_type("", TypeId::of::<Rigidbody>(), "Rigidbody"),
             of_type("", TypeId::of::<Collider2D>(), "Collider2D"),
@@ -339,7 +344,7 @@ impl Addable {
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         if is_sprite {
             // a sprite mostly wants the 2D ones
-            all[11..15].rotate_left(2);
+            all[12..16].rotate_left(2);
         }
         let (has_3d, has_2d) = (has_3d(ctx.scene, object), has_2d(ctx.scene, object));
         for addable in &mut all {

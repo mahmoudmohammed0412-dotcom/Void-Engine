@@ -31,7 +31,7 @@ use VOID::lamp::{Lamp, LampKind};
 use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, ColliderShape, Rigidbody, Rigidbody2D};
 use VOID::reflect::FieldValue;
-use VOID::render::Effects;
+use VOID::render::{Effects, ScreenEffect};
 use VOID::scene_file::{Builder, ComponentCopy};
 use VOID::scripting::{FileScript, FileScripts, FileState, has_component, script_name};
 use VOID::shader::UniformValue;
@@ -119,6 +119,8 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_view_camera(ui, ctx, object);
     } else if type_id == TypeId::of::<Portal>() {
         draw_portal(ui, ctx, object);
+    } else if type_id == TypeId::of::<ScreenEffect>() {
+        draw_screen_effect(ui, ctx, object);
     } else if type_id == TypeId::of::<Collider>() {
         draw_collider(ui, ctx, object);
     } else if type_id == TypeId::of::<Rigidbody>() {
@@ -918,6 +920,10 @@ fn draw_view_camera(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
         ui.text_disabled("another main camera is on, it comes first");
     }
     draw_projection(ui, &mut camera.projection, &mut camera.fov, &mut camera.size);
+    widgets::float(ui, "Near", &mut camera.near, 0.001, 1000.0, 0.01);
+    widgets::help(ui, "Nothing closer is drawn. For a big world take a higher one, such as 0.5");
+    widgets::float(ui, "Far", &mut camera.far, 1.0, 1_000_000.0, 10.0);
+    widgets::help(ui, "Nothing farther away is drawn");
     widgets::layers(ui, "Layers", &mut camera.output.layers);
     let names = ViewTarget::ALL.map(ViewTarget::name);
     if let Some(index) = widgets::combo(ui, "Show On", camera.target.name(), &names) {
@@ -975,6 +981,25 @@ fn draw_portal(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
         ui.text_colored(warning, "the exit must be another object");
     } else if ctx.scene.get_component::<Mesh>(object).is_none() {
         ui.text_colored(warning, "add a Mesh, it is the window you look through");
+    }
+}
+
+fn draw_screen_effect(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
+    let has_material = ctx.scene.get_component::<Material>(object).is_some();
+    let Some(effect) = ctx.scene.get_component_mut::<ScreenEffect>(object) else { return };
+    if widgets::float(ui, "Scale", &mut effect.scale, 0.1, 1.0, 0.005) {
+        effect.scale = effect.scale.clamp(0.1, 1.0);
+    }
+    widgets::help(ui, "The size of its own picture. 0.5 is four times faster and less sharp");
+    if widgets::float(ui, "Smoothing", &mut effect.smoothing, 0.0, 1.0, 0.005) {
+        effect.smoothing = effect.smoothing.clamp(0.0, ScreenEffect::MOST_SMOOTHING);
+    }
+    widgets::help(ui, "How much of the last picture stays. It hides the noise of a fast shader");
+    widgets::int(ui, "Order", &mut effect.order);
+    widgets::help(ui, "A higher one is drawn on top");
+    if !has_material {
+        let warning = style::get().colors.warning.array();
+        ui.text_colored(warning, "add a Material, its shader draws the effect");
     }
 }
 
@@ -1287,6 +1312,24 @@ fn draw_effects(ui: &Ui, effects: &mut Effects, hdr: bool) {
     explain("How bright a thing must be to glow. 1 is white");
     widgets::checkbox(ui, "Soft Highlights", &mut effects.soft_highlights);
     explain("Keeps the detail in very bright places. Turn it off for exact colors, as in 2D");
+    widgets::float(ui, "Contrast", &mut effects.contrast, 0.0, 3.0, 0.005);
+    explain("1 changes nothing");
+    widgets::float(ui, "Saturation", &mut effects.saturation, 0.0, 3.0, 0.005);
+    explain("How strong the colors are. 1 changes nothing, 0 is gray");
+    widgets::color(ui, "Tint", &mut effects.tint);
+    explain("All colors are multiplied by it");
+    widgets::float(ui, "Vignette", &mut effects.vignette, 0.0, 1.0, 0.005);
+    explain("Darker corners. 0 is none");
+    widgets::float(ui, "Sun Shafts", &mut effects.sun_shafts, 0.0, 10.0, 0.01);
+    explain("Rays of light around the sun, where nothing covers it");
+    widgets::float(ui, "Lens Flare", &mut effects.lens_flare, 0.0, 10.0, 0.01);
+    explain("Spots of light in the lens when the sun is in the picture");
+    widgets::float(ui, "Speed Blur", &mut effects.speed_blur, 0.0, 5.0, 0.01);
+    explain("Blurs the sides of the picture, as when moving fast");
+    widgets::float(ui, "Fringe", &mut effects.fringe, 0.0, 5.0, 0.01);
+    explain("Colored edges at the sides, as in a real lens");
+    widgets::float(ui, "Grain", &mut effects.grain, 0.0, 5.0, 0.01);
+    explain("The noise of film");
 }
 
 /// What the scene has without any object.

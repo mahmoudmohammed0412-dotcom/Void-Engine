@@ -9,7 +9,7 @@ use crate::audio::SOUND_EXTENSIONS;
 use crate::camera::CameraPictures;
 use crate::model::{EXTENSIONS, Model, ModelTexture};
 use crate::scripting::ScriptHost;
-use crate::shader::{Shader, ShaderManager};
+use crate::shader::{Shader, ShaderManager, included_files};
 use crate::texture::{FilterMode, Texture, TextureSettings};
 
 pub(super) const FOLDER: &str = "Assits";
@@ -72,6 +72,17 @@ impl AssetKind {
     }
 }
 
+/// When a shader and the files that it includes were changed.
+struct ShaderTime {
+    own: SystemTime,
+    /// None is a file that is missing.
+    included: Vec<(PathBuf, Option<SystemTime>)>,
+}
+
+fn changed_at(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).and_then(|data| data.modified()).ok()
+}
+
 /// The new key of a file after the file or folder `from` moved to `to`, both without a slash
 /// at the end. None when it did not move.
 pub fn moved_key(key: &str, from: &str, to: &str) -> Option<String> {
@@ -90,7 +101,7 @@ pub struct AssetLibrary {
     texture_keys: HashMap<u32, String>,
     models: BTreeMap<String, Rc<Model>>,
     /// When each shader file was changed, the last time it was read.
-    shader_times: HashMap<String, SystemTime>,
+    shader_times: HashMap<String, ShaderTime>,
     /// Used where a material has no texture.
     white: Rc<Texture>,
     cameras: CameraPictures,
@@ -274,11 +285,15 @@ impl AssetLibrary {
         let mut changed = Vec::new();
         for key in self.files_of(AssetKind::Shader) {
             let path = self.path_of(&key);
-            let time = std::fs::metadata(&path).and_then(|data| data.modified());
-            let Ok(time) = time else { continue };
-            if self.shader_times.get(&key) == Some(&time) {
+            let Some(time) = changed_at(&path) else { continue };
+            let known = self.shader_times.get(&key);
+            let is_same = |(file, time): &(PathBuf, _)| changed_at(file) == *time;
+            if known.is_some_and(|known| known.own == time && known.included.iter().all(is_same)) {
                 continue;
             }
+            let included = included_files(&path).into_iter();
+            let included = included.map(|file| (changed_at(&file), file)).map(|(t, f)| (f, t));
+            let time = ShaderTime { own: time, included: included.collect() };
             // another program can still be writing it, then the next call reads it
             let Ok(shader) = Shader::from_file_or_pink(&key, &path) else { continue };
             self.shader_times.insert(key, time);

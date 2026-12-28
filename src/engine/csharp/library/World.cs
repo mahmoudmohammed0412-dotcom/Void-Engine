@@ -263,6 +263,10 @@ public static class Camera
     public static float speed { get => part.Get("speed"); set => part.Set("speed", value); }
     public static float sensitivity { get => part.Get("sensitivity"); set => part.Set("sensitivity", value); }
     public static float fov { get => part.Get("fov"); set => part.Set("fov", value); }
+    /// <summary>Nothing closer is drawn.</summary>
+    public static float near { get => part.Get("near"); set => part.Set("near", value); }
+    /// <summary>Nothing farther away is drawn.</summary>
+    public static float far { get => part.Get("far"); set => part.Set("far", value); }
     public static bool enabled { get => part.Get("enabled"); set => part.Set("enabled", value); }
     /// <summary>False when it has no place on the screen.</summary>
     public static bool shown { get => part.Get("shown"); set => part.Set("shown", value); }
@@ -312,6 +316,24 @@ public static class Effects
     public static float glow { get => part.Get("glow"); set => part.Set("glow", value); }
     public static float glowThreshold { get => part.Get("glow_threshold"); set => part.Set("glow_threshold", value); }
     public static bool softHighlights { get => part.Get("soft_highlights"); set => part.Set("soft_highlights", value); }
+    /// <summary>1 changes nothing.</summary>
+    public static float contrast { get => part.Get("contrast"); set => part.Set("contrast", value); }
+    /// <summary>1 changes nothing, 0 is gray.</summary>
+    public static float saturation { get => part.Get("saturation"); set => part.Set("saturation", value); }
+    /// <summary>All colors are multiplied by it.</summary>
+    public static Vector3 tint { get => part.Get("tint"); set => part.Set("tint", value); }
+    /// <summary>Darker corners. 0 is none.</summary>
+    public static float vignette { get => part.Get("vignette"); set => part.Set("vignette", value); }
+    /// <summary>Rays of light around the sun. 0 is none.</summary>
+    public static float sunShafts { get => part.Get("sun_shafts"); set => part.Set("sun_shafts", value); }
+    /// <summary>Spots of light in the lens of the camera. 0 is none.</summary>
+    public static float lensFlare { get => part.Get("lens_flare"); set => part.Set("lens_flare", value); }
+    /// <summary>Blurs the edges of the picture away from its middle, for speed. 0 is none.</summary>
+    public static float speedBlur { get => part.Get("speed_blur"); set => part.Set("speed_blur", value); }
+    /// <summary>Colored edges at the sides of the picture. 0 is none.</summary>
+    public static float fringe { get => part.Get("fringe"); set => part.Set("fringe", value); }
+    /// <summary>The noise of film. 0 is none.</summary>
+    public static float grain { get => part.Get("grain"); set => part.Set("grain", value); }
 }
 
 /// <summary>The settings of the player. A finished game remembers them.</summary>

@@ -247,10 +247,18 @@ function EffectPlayerClass:stop() end
 ---@field start_scale number of a mesh or a sprite
 ---@field end_scale number
 
+---Draws the material of its object over the whole picture
+---@class ScreenEffect: Component
+---@field scale number 1 is full size, 0.5 is four times faster
+---@field smoothing number how much of the last picture stays, 0 to 0.98
+---@field order integer a higher one is on top
+
 ---@class ViewCamera: Component
 ---@field projection "Perspective"|"Orthographic"
 ---@field fov number
 ---@field size number
+---@field near number nothing closer is drawn
+---@field far number nothing farther away is drawn
 ---@field target "Screen"|"Texture"
 ---@field texture string the name in the key "camera:name"
 ---@field texture_width integer
@@ -326,6 +334,7 @@ local ObjectClass = {}
 ---@overload fun(self, name: "Portal"): Portal?
 ---@overload fun(self, name: "RectTransform"): RectTransform?
 ---@overload fun(self, name: "UiLayout"): UiLayout?
+---@overload fun(self, name: "ScreenEffect"): ScreenEffect?
 ---@overload fun(self, name: "UiText"): UiText?
 ---@overload fun(self, name: "UiImage"): UiImage?
 ---@param name string
@@ -371,6 +380,8 @@ function Ref(name) end
 ---@field projection "Perspective"|"Orthographic"
 ---@field size number
 ---@field fov number
+---@field near number nothing closer is drawn
+---@field far number nothing farther away is drawn
 ---@field speed number
 ---@field sensitivity number
 ---@field enabled boolean
@@ -410,6 +421,15 @@ global_light = nil
 ---@field glow number 0 is none
 ---@field glow_threshold number how bright a thing must be to glow, 1 is white
 ---@field soft_highlights boolean false keeps the exact colors
+---@field contrast number 1 changes nothing
+---@field saturation number 1 changes nothing, 0 is gray
+---@field tint vector all colors are multiplied by it
+---@field vignette number darker corners, 0 is none
+---@field sun_shafts number rays around the sun, 0 is none
+---@field lens_flare number 0 is none
+---@field speed_blur number blurs the sides, 0 is none
+---@field fringe number colored edges, 0 is none
+---@field grain number the noise of film, 0 is none
 ---@type Effects
 effects = nil
 

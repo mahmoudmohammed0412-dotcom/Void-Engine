@@ -6,6 +6,7 @@ mod lamp_list;
 mod particle_updates;
 mod physics_system;
 mod render_system;
+mod screen_effects;
 mod sprite_system;
 mod sun_view;
 mod transform_system;

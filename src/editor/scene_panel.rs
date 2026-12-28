@@ -519,6 +519,8 @@ impl EditorPanel for ScenePanel {
         if window.is_some() {
             let (scene, camera) = (&mut *ctx.scene, &mut ctx.camera.view);
             picture = show_picture(ui, ctx.engine, |engine, size| {
+                // a big world is as far away as in the game
+                (camera.near, camera.far) = (scene.camera.near, scene.camera.far);
                 self.picture.draw(scene, camera, engine, size)
             });
         }

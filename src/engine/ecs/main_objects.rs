@@ -35,6 +35,8 @@ struct CameraState {
 struct CameraSettings {
     projection: Projection,
     fov: f32,
+    near: f32,
+    far: f32,
     size: f32,
     output: CameraOutput,
     fly: bool,
@@ -51,6 +53,8 @@ impl From<&ECamera> for CameraState {
             settings: CameraSettings {
                 projection: camera.projection,
                 fov: camera.fov(),
+                near: camera.near,
+                far: camera.far,
                 size: camera.size,
                 output: camera.output,
                 fly: camera.enabled,
@@ -65,6 +69,7 @@ impl CameraSettings {
     fn put_into(&self, camera: &mut ViewCamera) {
         camera.projection = self.projection;
         camera.fov = self.fov;
+        (camera.near, camera.far) = (self.near, self.far);
         camera.size = self.size;
         camera.output = self.output;
         camera.fly = self.fly;
@@ -228,6 +233,7 @@ impl Scene {
             let camera = &mut self.camera;
             camera.projection = settings.projection;
             camera.set_fov(settings.fov.clamp(1.0, 175.0));
+            (camera.near, camera.far) = (settings.near, settings.far);
             camera.size = settings.size;
             camera.output = settings.output;
             camera.enabled = settings.fly;

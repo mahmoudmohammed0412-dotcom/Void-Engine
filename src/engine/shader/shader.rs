@@ -1,10 +1,10 @@
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use super::{Uniform, UniformData, parse_uniforms, vertex_code};
 use crate::EngineError;
-use crate::assets::asset_path;
+use crate::assets::{asset_file, asset_path};
 use crate::render::ShadowKind;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -176,6 +176,7 @@ impl Shader {
     fn from_parts(name: &str, path: &Path, source: &str) -> Result<Self, EngineError> {
         let (vertex, fragment) = split_parts(source)
             .map_err(|reason| EngineError::ShaderFormat { path: path.to_path_buf(), reason })?;
+        let (vertex, fragment) = (add_included(&vertex, 0)?, add_included(&fragment, 0)?);
         let blend = read_blend(source)
             .map_err(|reason| EngineError::ShaderFormat { path: path.to_path_buf(), reason })?;
         let mut shader = Self::from_source(name, &vertex, &fragment)?;
@@ -260,6 +261,61 @@ impl Shader {
     pub fn uniforms_parsed(&self) -> &BTreeMap<String, UniformData> {
         &self.uniforms_parsed
     }
+}
+
+/// The name in a line such as `#include "Shaders/Sky.glsl"`.
+fn included_name(line: &str) -> Option<&str> {
+    line.trim().strip_prefix("#include")?.trim().strip_prefix('"')?.strip_suffix('"')
+}
+
+/// The names of the files that this code includes.
+pub fn included_names(code: &str) -> Vec<String> {
+    code.lines().filter_map(included_name).map(str::to_string).collect()
+}
+
+/// The files that a shader file includes, also the ones inside of those.
+pub(crate) fn included_files(path: &Path) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut waiting = vec![path.to_path_buf()];
+    while let Some(file) = waiting.pop() {
+        let bytes = std::fs::read(file).unwrap_or_default();
+        for name in included_names(&String::from_utf8_lossy(&bytes)) {
+            let file = asset_file(&name);
+            if !found.contains(&file) {
+                waiting.push(file.clone());
+                found.push(file);
+            }
+        }
+    }
+    found
+}
+
+/// Puts the code of the included files in the place of their lines. Their names count from the
+/// assets folder.
+fn add_included(code: &str, depth: usize) -> Result<String, EngineError> {
+    /// Two files that include each other would never end.
+    const DEEPEST: usize = 8;
+    if !code.contains("#include") || depth == DEEPEST {
+        return Ok(code.to_string());
+    }
+    let mut result = String::with_capacity(code.len());
+    let mut number = 1;
+    for line in code.lines() {
+        if let Some(start) = line.strip_prefix("#line ") {
+            number = start.trim().parse::<usize>().unwrap_or(1) - 1;
+        }
+        if let Some(name) = included_name(line) {
+            let included = read_source(&asset_file(name))?;
+            result.push_str("#line 1\n");
+            result.push_str(&add_included(&included, depth + 1)?);
+            result.push_str(&format!("\n#line {}\n", number + 1));
+        } else {
+            result.push_str(line);
+            result.push('\n');
+        }
+        number += 1;
+    }
+    Ok(result.trim_end().to_string())
 }
 
 fn read_blend(source: &str) -> Result<Blend, &'static str> {
@@ -350,6 +406,16 @@ mod tests {
         assert!(split_parts("#vertex\nA").is_err());
         assert!(split_parts("#vertex\n#fragment\nB").is_err());
         assert!(split_parts(crate::shader::TEMPLATE).is_ok());
+    }
+
+    #[test]
+    fn included_code_keeps_the_line_numbers() {
+        assert_eq!(included_name("  #include \"Shaders/Sky.glsl\" "), Some("Shaders/Sky.glsl"));
+        assert_eq!(included_name("#include Sky"), None);
+        assert_eq!(included_name("// #include \"a\""), None);
+        let code = "#version 330 core\n#line 4\nA\nB";
+        assert_eq!(add_included(code, 0).unwrap(), code);
+        assert!(add_included("#include \"Shaders/not_there.glsl\"", 0).is_err());
     }
 
     #[test]

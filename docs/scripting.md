@@ -800,6 +800,7 @@ moves the object, and moving the object changes it.
 | `front()`, `right()`, `up()` | Its directions |
 | `projection` | `Projection::Perspective`, or `Projection::Orthographic` for 2D |
 | `fov()`, `set_fov(70.0)` | The angle it sees, in degrees. For a perspective |
+| `near`, `far` | Nothing closer or farther away is drawn. Keep `near` as big as you can when `far` is big |
 | `size` | From the middle of an orthographic picture to its top, in units of the world |
 | `speed`, `sensitivity` | For the built-in movement |
 | `enabled` | `false` switches the built-in W A S D and mouse movement off |
@@ -866,6 +867,19 @@ ctx.scene.effects.glow_threshold = 1.0; // how bright a thing must be to glow, 1
 ctx.scene.effects.soft_highlights = false; // exact colors, as in a new 2D scene
 ```
 
+These make the picture look like a film. Without a change they do nothing:
+
+| Field of `effects` | What it does |
+|---|---|
+| `contrast`, `saturation` | 1.0 changes nothing. `saturation` 0.0 is gray |
+| `tint` | A `Vec3`. All colors are multiplied by it |
+| `vignette` | Darker corners |
+| `sun_shafts` | Rays of light around the sun, where nothing covers it |
+| `lens_flare` | Spots of light in the lens |
+| `speed_blur` | Blurs the sides of the picture, as when moving fast |
+| `fringe` | Colored edges at the sides, as in a real lens |
+| `grain` | The noise of film |
+
 Only things brighter than white glow. To make one, give a `Lit` material an **Emission** color and an
 **Emission Strength** above 1, or a sprite a color above 1.0. In your own shader, write a color above
 1.0 to `FragColor`:
@@ -875,6 +889,55 @@ FragColor = vec4(color * 2.0, 1.0);
 ```
 
 Keep the alpha between 0 and 1. Values above 8 count as 8.
+
+### Effects over the whole picture
+
+A `ScreenEffect` draws the shader of its object over the whole picture, and the shader knows how far
+away everything is. Use it for clouds, haze, rain on the camera or a scan. Add a `Material` and a
+`ScreenEffect` to an empty object:
+
+| Field of `ScreenEffect` | What it is |
+|---|---|
+| `scale` | The size of its own picture. 0.5 is four times faster than 1 and less sharp |
+| `smoothing` | How much of the last picture stays, from 0 to 0.98. It hides the noise of a fast shader |
+| `order` | A higher one is on top |
+
+This shader puts haze over far places:
+
+```glsl
+#vertex
+#version 330 core
+out vec2 place;
+void main()
+{
+    place = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    gl_Position = vec4(place * 2.0 - 1.0, 0.0, 1.0);
+}
+
+#fragment
+#version 330 core
+in vec2 place;
+out vec4 FragColor;
+
+uniform sampler2D _Depth; // how far away the pixels are
+uniform mat4 _ToWorld;    // from the picture to a place, seen from the camera
+uniform vec3 color = vec3(0.6, 0.7, 0.8);
+uniform float thickness = 0.01;
+
+void main()
+{
+    vec4 found = _ToWorld * vec4(place * 2.0 - 1.0, texture(_Depth, place).r * 2.0 - 1.0, 1.0);
+    float away = length(found.xyz / found.w);
+    FragColor = vec4(color, 1.0 - exp(-away * thickness));
+}
+```
+
+`_Frame` is an `int` that counts the pictures while `smoothing` is on. Shift your noise with it.
+
+### Shared shader code
+
+`#include "Shaders/Sky.glsl"` on its own line puts that file there. The name counts from `Assits`. Save
+the shared file, and all shaders that use it change. **Build Game** finds these files too.
 
 ### Shadows
 
@@ -962,7 +1025,7 @@ player follows the player. Cameras share the screen, or draw into a texture.
 
 | Field of `ViewCamera` | What it is |
 |---|---|
-| `projection`, `fov`, `size` | The same as for the main camera |
+| `projection`, `fov`, `size`, `near`, `far` | The same as for the main camera |
 | `main` | `ctx.scene.camera` is this one. When several are on, it is the first |
 | `fly`, `speed`, `sensitivity` | W A S D and the mouse move the main camera |
 | `target` | `ViewTarget::Screen` or `ViewTarget::Texture` |

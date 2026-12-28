@@ -9,14 +9,17 @@ use serde_json::Value;
 use super::lua_files::texts_of;
 use super::script_files::structs_of;
 use VOID::assets::{
-    CSHARP_EXTENSION, LUA_EXTENSION, RUST_EXTENSION, SCENE_EXTENSION, SCENE_FOLDER, material_files,
+    CSHARP_EXTENSION, LUA_EXTENSION, RUST_EXTENSION, SCENE_EXTENSION, SCENE_FOLDER,
+    SHADER_EXTENSION, material_files,
 };
 use VOID::model::{EXTENSIONS, Model, ModelTexture};
-use VOID::shader::ShaderManager;
+use VOID::shader::{ShaderManager, included_names};
 use VOID::skybox::SkyBox;
 
 const ASSETS: &str = "Assits";
 const SHADERS: &str = "ShadersFiles";
+/// Shaders include these files.
+const SHADER_CODE: &str = "glsl";
 /// Everything in this folder of the assets is always in the game.
 const ALWAYS: &str = "assits/resources/";
 
@@ -196,6 +199,12 @@ impl Search {
             self.read_scene("", &scene);
         } else if EXTENSIONS.contains(&extension) {
             self.read_model(&path)?;
+        } else if extension == SHADER_EXTENSION || extension == SHADER_CODE {
+            for name in included_names(&std::fs::read_to_string(&path).unwrap_or_default()) {
+                if !self.add_text(&name) {
+                    report!(Warning, "[Build] {key} includes {name}, which is missing");
+                }
+            }
         } else if extension == LUA_EXTENSION {
             for text in texts_of(&std::fs::read_to_string(&path).unwrap_or_default()) {
                 self.add_code_text(&text);
@@ -497,7 +506,10 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
                 ("Assits/Scenes/cave1.scene", "{}"),
                 ("Assits/Textures/sword.png", ""),
                 ("Assits/Textures/key.png", ""),
-                ("Assits/Shaders/Glass.shader", ""),
+                ("Assits/Shaders/Glass.shader", "#include \"Shaders/Light.glsl\"\n#vertex"),
+                ("Assits/Shaders/Light.glsl", "  #include \"Shaders/Sun.glsl\""),
+                ("Assits/Shaders/Sun.glsl", ""),
+                ("Assits/Shaders/Moon.glsl", ""),
                 ("Assits/Shaders/Old.shader", ""),
                 ("Assits/Textures/sky.png", ""),
                 ("Assits/Textures/gun.png", ""),
@@ -535,14 +547,15 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
                 "Scenes/three.scene",
                 "Scripts/Shield.cs",
                 "Scripts/Unused.lua",
+                "Shaders/Moon.glsl",
                 "Shaders/Old.shader",
                 "Sounds/a.wav",
                 "Textures/comment.png",
                 "Textures/other.png"
             ]
         );
-        // the engine, 5 scenes, 2 Lua scripts, a shader, 7 pictures and one that is always there
-        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 1 + 7 + 1);
+        // the engine, 5 scenes, 2 Lua scripts, a shader with 2 files, 7 pictures and one that is always there
+        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 3 + 7 + 1);
         assert!(files.rust);
         assert_eq!(files.csharp, ["Scripts/Hero.cs", "Scripts/Sword.cs"]);
         assert!(!files.used.iter().any(|(name, _)| name == "ShadersFiles/OldShader"));

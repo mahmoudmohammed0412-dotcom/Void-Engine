@@ -7,7 +7,7 @@ use image::RgbImage;
 
 /// The last picture of the video, for the start window.
 pub(super) const PICTURE: &[u8] = include_bytes!("pictures/title.jpg");
-/// JPEG pictures, each one after its size in 4 bytes. `pictures/make.ps1` makes them.
+/// JPEG pictures, each one after its size in 4 bytes. `pictures/make.py` makes them.
 const VIDEO: &[u8] = include_bytes!("pictures/splash.video");
 const FRAME_TIME: Duration = Duration::from_nanos(1_000_000_000 / 30);
 

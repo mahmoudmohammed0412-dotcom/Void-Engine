@@ -2,9 +2,9 @@ use std::rc::Rc;
 
 use super::PortalViews;
 use crate::EngineContext;
-use crate::camera::ECamera;
+use crate::camera::{Camera, ECamera};
 use crate::ecs::Scene;
-use crate::render::{FrameBuffer, ScenePicture};
+use crate::render::{FrameBuffer, Moment, ScenePicture, SunSpot};
 use crate::texture::Texture;
 
 /// The finished picture of one camera, with the portals it sees.
@@ -28,7 +28,11 @@ impl CameraView {
         let pixels = engine.graphics.picture_size(size);
         self.portals.prepare(scene, camera, engine, pixels);
         let effects = scene.effects;
-        let picture = self.picture.draw(engine, size, &effects, |engine, aspect| {
+        let to_sun = scene.light.source().normalize_or_zero().extend(0.0);
+        let place = camera.projection_matrix() * camera.view_matrix() * to_sun;
+        let sun = SunSpot::new(place).filter(|_| scene.light.enabled && !camera.is_orthographic());
+        let moment = Moment { sun, time: engine.time.total() };
+        let picture = self.picture.draw(engine, size, &effects, moment, |engine, aspect| {
             scene.render_from(camera, engine, aspect);
         });
         scene.portal_pictures.clear();

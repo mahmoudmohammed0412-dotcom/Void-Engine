@@ -31,6 +31,10 @@ pub struct ViewCamera {
     pub projection: Projection,
     /// The angle it sees, in degrees.
     pub fov: f32,
+    /// Nothing closer and nothing farther away is drawn. A far one needs a near side that is not
+    /// too close, or surfaces in the distance flicker.
+    pub near: f32,
+    pub far: f32,
     /// From the middle of an orthographic picture to its top, in units of the world.
     pub size: f32,
     pub output: CameraOutput,
@@ -54,6 +58,8 @@ impl Default for ViewCamera {
         Self {
             projection: Projection::Perspective,
             fov: 70.0,
+            near: ECamera::DEFAULT_NEAR,
+            far: ECamera::DEFAULT_FAR,
             size: ECamera::DEFAULT_SIZE,
             output: CameraOutput { order: 1, show_ui: false, ..Default::default() },
             target: ViewTarget::Screen,
@@ -95,6 +101,7 @@ impl ViewCamera {
         let mut camera = ECamera::new(1.0);
         camera.projection = self.projection;
         camera.set_fov(self.fov.clamp(1.0, 175.0));
+        (camera.near, camera.far) = (self.near, self.far);
         camera.size = self.size;
         camera.output = self.output;
         camera.enabled = false;

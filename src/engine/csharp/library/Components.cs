@@ -276,6 +276,10 @@ public sealed class ViewCamera : Component
 {
     public Projection projection { get => GetChoice<Projection>("projection"); set => Set("projection", value.ToString()); }
     public float fov { get => Get("fov"); set => Set("fov", value); }
+    /// <summary>Nothing closer is drawn.</summary>
+    public float near { get => Get("near"); set => Set("near", value); }
+    /// <summary>Nothing farther away is drawn.</summary>
+    public float far { get => Get("far"); set => Set("far", value); }
     public float size { get => Get("size"); set => Set("size", value); }
     public ViewTarget target { get => GetChoice<ViewTarget>("target"); set => Set("target", value.ToString()); }
     public string texture { get => Get("texture"); set => Set("texture", value); }
@@ -302,6 +306,17 @@ public sealed class Portal : Component
 {
     /// <summary>The name of the other object.</summary>
     public string exit { get => Get("exit"); set => Set("exit", value); }
+}
+
+/// <summary>Draws the material of its object over the whole picture, for clouds and haze.</summary>
+public sealed class ScreenEffect : Component
+{
+    /// <summary>1 is full size, 0.5 is four times faster and less sharp.</summary>
+    public float scale { get => Get("scale"); set => Set("scale", value); }
+    /// <summary>How much of the last picture stays, from 0 to 0.98.</summary>
+    public float smoothing { get => Get("smoothing"); set => Set("smoothing", value); }
+    /// <summary>A higher one is on top.</summary>
+    public int order { get => Get("order"); set => Set("order", value); }
 }
 
 public sealed class Rigidbody : Component

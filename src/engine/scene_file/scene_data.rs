@@ -22,7 +22,7 @@ use crate::light::{GlobalLight, Light, looking_along};
 use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
-use crate::render::Effects;
+use crate::render::{Effects, ScreenEffect};
 use crate::scripting::{FileScript, FileScripts};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
@@ -144,6 +144,8 @@ pub struct ObjectData {
     pub camera: Option<Saved<ViewCamera>>,
     #[serde(default)]
     pub portal: Option<Saved<Portal>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen_effect: Option<Saved<ScreenEffect>>,
     pub scripts: Vec<ScriptData>,
     /// The name is the key of the file. There are only the fields that were changed.
     #[serde(default)]
@@ -186,6 +188,7 @@ impl ObjectData {
             effect_part: None,
             camera: None,
             portal: None,
+            screen_effect: None,
             scripts: Vec::new(),
             lua: Vec::new(),
             rigidbody: None,
@@ -240,6 +243,9 @@ impl ObjectData {
         if !is("Portal") {
             self.portal = None;
         }
+        if !is("ScreenEffect") {
+            self.screen_effect = None;
+        }
         if !is("Rigidbody") {
             self.rigidbody = None;
         }
@@ -282,6 +288,7 @@ impl ObjectData {
             || self.effect_part.is_some()
             || self.camera.is_some()
             || self.portal.is_some()
+            || self.screen_effect.is_some()
             || self.rigidbody.is_some()
             || self.collider.is_some()
             || self.rigidbody_2d.is_some()
@@ -632,6 +639,7 @@ pub(super) fn capture_alone(
         effect_part: capture_component(scene, object),
         camera: capture_component(scene, object),
         portal: capture_component(scene, object),
+        screen_effect: capture_component(scene, object),
         scripts,
         lua: capture_lua(scene, object),
         rigidbody: capture_component(scene, object),
@@ -862,6 +870,7 @@ impl Builder<'_> {
         add_saved(scene, object, &data.effect_part);
         add_saved(scene, object, &data.camera);
         add_saved(scene, object, &data.portal);
+        add_saved(scene, object, &data.screen_effect);
         add_saved(scene, object, &data.rigidbody);
         add_saved(scene, object, &data.collider);
         add_saved(scene, object, &data.rigidbody_2d);
@@ -1220,6 +1229,10 @@ impl SceneData {
             }),
             camera: Some(Saved { active: true, value: ViewCamera::default() }),
             portal: Some(Saved { active: true, value: Portal { exit: "b".into() } }),
+            screen_effect: Some(Saved {
+                active: false,
+                value: ScreenEffect { scale: 0.5, smoothing: 0.9, order: 2 },
+            }),
             scripts: vec![ScriptData {
                 name: "Script".into(),
                 active: true,

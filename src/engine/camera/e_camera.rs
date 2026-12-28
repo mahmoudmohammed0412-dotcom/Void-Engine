@@ -16,8 +16,9 @@ pub struct ECamera {
     pub size: f32,
     fov: f32,
     aspect: f32,
-    near: f32,
-    far: f32,
+    /// Nothing closer and nothing farther away is drawn.
+    pub near: f32,
+    pub far: f32,
     pub speed: f32,
     pub sensitivity: f32,
     /// False when the keys and the mouse must not move it.
@@ -35,6 +36,8 @@ pub struct ECamera {
 
 impl ECamera {
     pub const DEFAULT_SIZE: f32 = 5.0;
+    pub const DEFAULT_NEAR: f32 = 0.01;
+    pub const DEFAULT_FAR: f32 = 1000.0;
 
     pub fn new(aspect: f32) -> Self {
         Self {
@@ -43,8 +46,8 @@ impl ECamera {
             size: Self::DEFAULT_SIZE,
             fov: 70.0,
             aspect,
-            near: 0.01,
-            far: 1000.0,
+            near: Self::DEFAULT_NEAR,
+            far: Self::DEFAULT_FAR,
             speed: 5.0,
             sensitivity: 0.1,
             enabled: true,
@@ -109,8 +112,16 @@ impl ECamera {
         self.projection == Projection::Orthographic
     }
 
+    /// The near and the far side, also when the numbers make no sense.
+    fn sides(&self) -> (f32, f32) {
+        let near = if self.near > 0.0 { self.near.min(1e6) } else { Self::DEFAULT_NEAR };
+        let far = if self.far.is_finite() { self.far } else { Self::DEFAULT_FAR };
+        (near, far.max(near * 1.01))
+    }
+
     fn perspective(&self) -> Mat4 {
-        opengl::perspective(self.fov.to_radians(), self.aspect, self.near, self.far)
+        let (near, far) = self.sides();
+        opengl::perspective(self.fov.to_radians(), self.aspect, near, far)
     }
 
     /// The sky is endlessly far away, so it always needs a perspective.
@@ -206,7 +217,8 @@ impl Camera for ECamera {
             Projection::Orthographic => {
                 let y = self.size.max(0.001);
                 let x = y * self.aspect;
-                opengl::orthographic(-x, x, -y, y, self.near, self.far)
+                let (near, far) = self.sides();
+                opengl::orthographic(-x, x, -y, y, near, far)
             }
         }
     }

@@ -483,7 +483,7 @@ end
 
 - `camera` is the main camera, a normal object with a `ViewCamera` whose `main` is on. A change here moves
   the object, and moving the object changes it. It has `position`, `rotation`, `projection` (`"Perspective"` or `"Orthographic"`), `size`,
-  `fov`, `speed`, `sensitivity`, `enabled`, and to read `forward`, `right` and `up`.
+  `fov`, `near`, `far`, `speed`, `sensitivity`, `enabled`, and to read `forward`, `right` and `up`.
 - `light` is the sun, an object with a `Lamp` of the kind `"Directional"`. It has `position`,
   `rotation`, `color`, `intensity`, `enabled` and `shadow_strength`: 1 is dark shadows, 0 is none. It
   shines where it looks, or from its place when `from_position` of the lamp is true.
@@ -496,6 +496,11 @@ end
 - `effects` changes the finished picture, while **HDR and Glow** is on: `exposure` (1 changes
   nothing), `glow` (0 is none), `glow_threshold` (1 is white) and `soft_highlights`. Give a `Lit`
   material an `emissionStrength` above 1, or a sprite a color above 1, to make it glow.
+  It also has `contrast`, `saturation`, `tint`, `vignette`, `sun_shafts`, `lens_flare`, `speed_blur`,
+  `fringe` and `grain`. The [Rust guide](scripting.md#effects) explains them.
+- `object:add("ScreenEffect")` draws the material of the object over the whole picture, for clouds and
+  haze, with `scale`, `smoothing` and `order`. See the
+  [Rust guide](scripting.md#effects-over-the-whole-picture).
 - `object:get("MeshRender").cast_shadows = false` turns off the shadow of one object.
 - `scene.set_background(vec3(0.1, 0.2, 0.3))` shows a color, and `scene.set_background("Sky")` the
   sky.
@@ -576,7 +581,7 @@ end
 ### More cameras and portals
 
 `object:add("ViewCamera")` adds a camera. It looks where the object looks. `target` is `"Screen"`
-or `"Texture"`, and it has `projection`, `fov` and `size` as the main camera. The other names also work
+or `"Texture"`, and it has `projection`, `fov`, `size`, `near` and `far` as the main camera. The other names also work
 for `camera`, the main one. `camera.shown = false` takes that one off the screen.
 
 | Name | What it is |

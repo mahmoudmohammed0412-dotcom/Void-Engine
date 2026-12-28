@@ -18,7 +18,7 @@ pub struct ShaderGlobalContext {
 
 impl ShaderGlobalContext {
     /// These names never belong to a material.
-    pub const NAMES: [&'static str; 8] = [
+    pub const NAMES: [&'static str; 11] = [
         "model",
         "view",
         "projection",
@@ -27,6 +27,10 @@ impl ShaderGlobalContext {
         "lightColor",
         "lightIntensity",
         "_Time",
+        // of a ScreenEffect
+        "_Depth",
+        "_ToWorld",
+        "_Frame",
     ];
 
     pub fn upload_globals(&self, uniforms: &Uniform) {

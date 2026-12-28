@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use super::post::Post;
+use super::post::{Moment, Post};
 use super::{Effects, FrameBuffer};
 use crate::texture::{Texture, TextureFormat};
 use crate::{EngineContext, EngineError};
@@ -61,11 +61,12 @@ impl ScenePicture {
 
     /// `size` is the place on the screen in pixels, and `render` gets its shape.
     /// None when the graphics card can not make the picture, then `render` did not run.
-    pub fn draw(
+    pub(crate) fn draw(
         &mut self,
         engine: &mut EngineContext,
         size: (u32, u32),
         effects: &Effects,
+        moment: Moment,
         render: impl FnOnce(&mut EngineContext, f32),
     ) -> Option<Rc<Texture>> {
         self.update(engine, size);
@@ -73,7 +74,7 @@ impl ScenePicture {
         let aspect = size.0 as f32 / size.1.max(1) as f32;
         buffers.scene.render(engine.size(), || render(engine, aspect));
         if let Some(post) = &buffers.post {
-            post.apply(buffers.scene.color(), effects, engine.size());
+            post.apply(buffers.scene.color(), effects, moment, engine.size());
         }
         Some(buffers.finished().shared_color())
     }

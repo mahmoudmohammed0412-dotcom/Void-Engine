@@ -140,7 +140,8 @@ if (body.enabled)
 | `Material` | `color`, and all values of the shader with `Get("name")` and `Set("name", value)` |
 | `MeshRender` | `castShadows` |
 | `SpriteRender` | `texture`, `color`, `size`, `layer`, `flipX`, `flipY`, `pixelArt`, `columns`, `rows`, `frame` |
-| `ViewCamera` | `projection`, `fov`, `size`, `target`, `texture`, `textureWidth`, `textureHeight`, `main`, `fly`, `speed`, `sensitivity`, and what is in **More cameras** |
+| `ViewCamera` | `projection`, `fov`, `size`, `near`, `far`, `target`, `texture`, `textureWidth`, `textureHeight`, `main`, `fly`, `speed`, `sensitivity`, and what is in **More cameras** |
+| `ScreenEffect` | `scale`, `smoothing`, `order`. See the [Rust guide](scripting.md#effects-over-the-whole-picture) |
 | `Portal` | `exit`, the name of the other object |
 | `Lamp` | `kind`, `color`, `intensity`, `range`, `angle`, `softness`, `shadowStrength`, `fromPosition` |
 | `ParticleSystem` | `Play()`, `Stop()`, `Clear()`, `Emit(20)`, `UsePreset(ParticlePreset.Fire)`, and what is in **Particles** |
@@ -427,8 +428,10 @@ if (Input.IsKeyPressed(KeyCode.Escape))
 
 `Camera` is the main camera, a normal object with a `ViewCamera` whose `main` is on. `SceneLight` is the
 sun, an object with a `Lamp` of the kind `Directional`. A change here also changes the object, and the
-other way around. `Camera` also has `size`, `speed`, `sensitivity`, `enabled`, `forward`,
-`right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold` and `softHighlights`.
+other way around. `Camera` also has `size`, `near`, `far`, `speed`, `sensitivity`, `enabled`, `forward`,
+`right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold`,
+`softHighlights`, `contrast`, `saturation`, `tint`, `vignette`, `sunShafts`, `lensFlare`, `speedBlur`,
+`fringe` and `grain`. The [Rust guide](scripting.md#effects) explains them.
 
 ### Particles
 

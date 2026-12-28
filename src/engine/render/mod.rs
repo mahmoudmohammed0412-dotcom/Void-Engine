@@ -1,4 +1,5 @@
 mod areas;
+mod depth_copy;
 mod effects;
 mod element_buffer;
 mod frame_buffer;
@@ -8,6 +9,7 @@ mod post;
 #[allow(clippy::module_inception)]
 mod render;
 mod scene_picture;
+mod screen_effect;
 mod shadow_map;
 mod sync_mode;
 mod vertex_array;
@@ -17,12 +19,15 @@ mod vertex_layout;
 use glam::Vec3;
 
 pub(crate) use areas::Areas;
+pub(crate) use depth_copy::DepthCopy;
 pub use effects::Effects;
 pub use element_buffer::ElementBuffer;
 pub use frame_buffer::FrameBuffer;
 pub(crate) use mesh_cache::{LEVELS, MeshCache, level_errors};
+pub(crate) use post::{Moment, SunSpot};
 pub use render::{App, Render};
 pub use scene_picture::ScenePicture;
+pub use screen_effect::ScreenEffect;
 pub(crate) use shadow_map::{CASCADES, ShadowKind, ShadowMap};
 pub use sync_mode::SyncMode;
 pub use vertex_array::VertexArray;

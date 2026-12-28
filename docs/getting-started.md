@@ -2,6 +2,10 @@
 
 From the download to a cube that falls and turns red when it lands.
 
+The easy way is the ready app from [Releases](https://github.com/mahmoudmohammed0412-dotcom/Void-Engine/releases): unpack it, open
+`Void Engine.exe` and go on with [step 3](#3-make-a-project). Steps 1 and 2 are for building the engine
+from its code.
+
 ## 1. Install what it needs
 
 - Windows 10 or 11, 64 bit, with a graphics driver that has OpenGL

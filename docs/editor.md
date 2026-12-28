@@ -137,6 +137,12 @@ The scene `ui_layout.scene` shows all of it.
 Material component, and the picture changes when you save the file. If the shader has a mistake, the
 Console shows the line.
 
+Shared code goes in a `.glsl` file, and `#include "Shaders/Name.glsl"` puts it into a shader.
+
+A **Screen Effect** component draws the shader of its object over the whole picture, for clouds and haze.
+The [Rust guide](scripting.md#effects-over-the-whole-picture) has an example. Contrast, vignette, sun
+shafts, lens flare and more are with the other effects of the scene in the Inspector.
+
 ![Water, a toon ball and lightning, all made with shader files](images/water.png)
 
 ## Graphics and style
