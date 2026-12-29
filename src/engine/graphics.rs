@@ -37,12 +37,12 @@ impl Quality {
         }
     }
 
-    /// Anti-aliasing, texture sharpness, shadows, HDR and render scale.
-    fn values(self) -> (u32, u32, u32, bool, f32) {
+    /// Anti-aliasing, texture sharpness, shadows, HDR, render scale and ambient occlusion.
+    fn values(self) -> (u32, u32, u32, bool, f32, bool) {
         match self {
-            Self::Low => (0, 1, 0, false, 0.75),
-            Self::Medium => (2, 4, 1024, true, 1.0),
-            Self::High => (4, 16, 2048, true, 1.0),
+            Self::Low => (0, 1, 0, false, 0.75, false),
+            Self::Medium => (2, 4, 1024, true, 1.0, true),
+            Self::High => (4, 16, 2048, true, 1.0, true),
         }
     }
 }
@@ -64,6 +64,8 @@ pub struct Graphics {
     pub hdr: bool,
     /// The size of the picture of the scene. 0.5 is half as wide and high, and faster.
     pub render_scale: f32,
+    /// Darker corners, where the scene has them. See `Effects::ambient_occlusion`.
+    pub ambient_occlusion: bool,
     /// Waits for the screen, so the picture has no torn lines.
     pub vsync: bool,
     /// 0 is no limit.
@@ -74,7 +76,8 @@ pub struct Graphics {
 
 impl Default for Graphics {
     fn default() -> Self {
-        let (anti_aliasing, texture_sharpness, shadows, hdr, render_scale) = Quality::High.values();
+        let (anti_aliasing, texture_sharpness, shadows, hdr, render_scale, ambient_occlusion) =
+            Quality::High.values();
         Self {
             anti_aliasing,
             texture_sharpness,
@@ -82,6 +85,7 @@ impl Default for Graphics {
             shadow_distance: 60.0,
             hdr,
             render_scale,
+            ambient_occlusion,
             vsync: true,
             fps_limit: 0,
             card: GraphicsCard::Automatic,
@@ -92,15 +96,27 @@ impl Default for Graphics {
 impl Graphics {
     /// None when the values are not the ones of a preset.
     pub fn quality(&self) -> Option<Quality> {
-        let values =
-            (self.anti_aliasing, self.texture_sharpness, self.shadows, self.hdr, self.render_scale);
+        let values = (
+            self.anti_aliasing,
+            self.texture_sharpness,
+            self.shadows,
+            self.hdr,
+            self.render_scale,
+            self.ambient_occlusion,
+        );
         Quality::ALL.into_iter().find(|quality| quality.values() == values)
     }
 
     /// Leaves the shadow distance, VSync, the FPS limit and the card as they are.
     pub fn set_quality(&mut self, quality: Quality) {
-        (self.anti_aliasing, self.texture_sharpness, self.shadows, self.hdr, self.render_scale) =
-            quality.values();
+        (
+            self.anti_aliasing,
+            self.texture_sharpness,
+            self.shadows,
+            self.hdr,
+            self.render_scale,
+            self.ambient_occlusion,
+        ) = quality.values();
     }
 
     /// Only what the graphics card can do. 0 is off.

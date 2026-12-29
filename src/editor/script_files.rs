@@ -30,10 +30,10 @@ impl Behaviour for NAME {
 
 /// The first file that the compiler reads. It is new each time, from the files in the assets.
 pub(super) const LIST_FILE: &str = "Scripts.rs";
-const ASSETS: &str = "Assits";
+const ASSETS: &str = "Assets";
 
 const LIST_START: &str = "\
-// Made by the editor from the Rust files in Assits. Changes here are lost.
+// Made by the editor from the Rust files in Assets. Changes here are lost.
 #![allow(unused_imports)]
 
 // every script can use `log!`, `warn!` and `error!`
@@ -199,15 +199,15 @@ mod tests {
     fn the_list_has_all_scripts() {
         let script = |name: &str| format!("pub struct {name};\nimpl Behaviour for {name} {{\n}}\n");
         let files = [
-            ("Assits/Enemies/gun.rs", script("Gun")),
-            ("Assits/Player/gun.rs", script("BigGun") + "// impl Behaviour for Nothing {"),
-            ("Assits/2 fast.rs", "pub fn help() {}".to_string()),
-            ("Assits/mod.rs", String::new()),
+            ("Assets/Enemies/gun.rs", script("Gun")),
+            ("Assets/Player/gun.rs", script("BigGun") + "// impl Behaviour for Nothing {"),
+            ("Assets/2 fast.rs", "pub fn help() {}".to_string()),
+            ("Assets/mod.rs", String::new()),
         ];
         let list = list_of(&files.map(|(file, source)| (file.to_string(), source)));
         for line in [
-            "#[path = \"Assits/Enemies/gun.rs\"]\nmod gun;\npub use gun::*;",
-            "#[path = \"Assits/Player/gun.rs\"]\nmod gun_2;",
+            "#[path = \"Assets/Enemies/gun.rs\"]\nmod gun;\npub use gun::*;",
+            "#[path = \"Assets/Player/gun.rs\"]\nmod gun_2;",
             "mod script_2_fast;",
             "mod script_mod;",
             "register::<gun::Gun>();\n    registry.register::<gun_2::BigGun>();\n}",

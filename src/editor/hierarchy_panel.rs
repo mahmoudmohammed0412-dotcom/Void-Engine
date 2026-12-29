@@ -1,11 +1,12 @@
 use imgui::{DragDropFlags, MouseButton, StyleColor, StyleStackToken, StyleVar, TreeNodeFlags, Ui};
 
-use super::actions::{CameraKind, UiKind, draw_camera_menu, draw_lamp_menu};
+use super::actions::{CameraKind, UiKind, LightKind, draw_camera_menu, draw_light_menu};
 use super::effects::{NewEffect, draw_effects_menu};
 use super::icons::{self, Icon};
+use super::prefabs::copy_with;
 use super::project_panel::accept_asset;
 use super::style::{self, px};
-use super::{EditorContext, EditorPanel, Selection, motion, widgets};
+use super::{EditorContext, EditorPanel, Request, Selection, motion, widgets};
 use VOID::assets::AssetKind;
 use VOID::audio::AudioSource;
 use VOID::camera::ViewCamera;
@@ -16,6 +17,8 @@ use VOID::geometry::Primitive;
 use VOID::imgui::{symbols, text_box, visual};
 use VOID::lamp::{Lamp, LampKind};
 use VOID::particle::ParticleSystem;
+use VOID::render::ReflectionProbe;
+use VOID::scene_file::PrefabLink;
 use VOID::sprite::SpriteRender;
 use VOID::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use VOID::vfx::EffectPlayer;
@@ -35,7 +38,7 @@ enum Action {
     CreateSprite(Option<String>, Option<EngineObject>),
     CreateUi(UiKind, EngineObject),
     CreateSound(Option<String>, Option<EngineObject>),
-    CreateLamp(LampKind, EngineObject),
+    CreateLight(LightKind, EngineObject),
     CreateEffect(NewEffect, EngineObject),
     CreateCamera(CameraKind, EngineObject),
     Rename(EngineObject),
@@ -45,6 +48,8 @@ enum Action {
     Move(EngineObject, i32),
     SetParent(EngineObject, Option<EngineObject>),
     AddModel(String, Option<EngineObject>),
+    AddPrefab(String, Option<EngineObject>),
+    CreatePrefab(EngineObject),
     Focus,
 }
 
@@ -141,7 +146,11 @@ impl HierarchyPanel {
         flags.set(TreeNodeFlags::LEAF, children.is_empty());
 
         let text_color = if ctx.scene.is_active(object) {
-            ui.style_color(StyleColor::Text)
+            // a copy of a prefab has another color, as in Unity
+            match copy_with(ctx.scene, object) {
+                Some(_) => style::get().icons.blue.array(),
+                None => ui.style_color(StyleColor::Text),
+            }
         } else {
             ui.style_color(StyleColor::TextDisabled)
         };
@@ -185,6 +194,9 @@ impl HierarchyPanel {
         }
         match accept_asset(ui, ctx.assets) {
             Some((key, AssetKind::Model)) => actions.push(Action::AddModel(key, Some(object))),
+            Some((key, AssetKind::Prefab)) => {
+                actions.push(Action::AddPrefab(key, Some(object)));
+            }
             Some((key, AssetKind::Texture)) => {
                 actions.push(Action::CreateSprite(Some(key), Some(object)));
             }
@@ -239,6 +251,7 @@ impl HierarchyPanel {
         }
         match accept_asset(ui, ctx.assets) {
             Some((key, AssetKind::Model)) => actions.push(Action::AddModel(key, None)),
+            Some((key, AssetKind::Prefab)) => actions.push(Action::AddPrefab(key, None)),
             Some((key, AssetKind::Texture)) => {
                 actions.push(Action::CreateSprite(Some(key), None));
             }
@@ -279,7 +292,7 @@ impl HierarchyPanel {
             Action::Create(primitive, parent) => ctx.create_object(primitive, Some(parent)),
             Action::CreateSprite(picture, parent) => ctx.create_sprite(picture.as_deref(), parent),
             Action::CreateSound(key, parent) => ctx.create_sound(key.as_deref(), parent),
-            Action::CreateLamp(kind, parent) => ctx.create_lamp(kind, Some(parent)),
+            Action::CreateLight(kind, parent) => ctx.create_light(kind, Some(parent)),
             Action::CreateEffect(effect, parent) => ctx.create_effect(effect, Some(parent)),
             Action::CreateCamera(kind, parent) => ctx.create_camera(kind, Some(parent)),
             Action::CreateUi(kind, parent) => ctx.create_ui(kind, Some(parent)),
@@ -292,6 +305,10 @@ impl HierarchyPanel {
             Action::Move(object, step) => ctx.move_child(object, step),
             Action::SetParent(object, parent) => ctx.scene.set_parent(object, parent),
             Action::AddModel(key, parent) => ctx.add_model(&key, parent),
+            Action::AddPrefab(key, parent) => ctx.add_prefab(&key, parent),
+            Action::CreatePrefab(object) => {
+                ctx.requests.push(Request::NewPrefab(Some(object), String::new()));
+            }
             Action::Focus => ctx.focus_selection(),
         }
     }
@@ -326,6 +343,10 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, has_parent: bool, actions: &
     if ui.menu_item_config("Delete").shortcut("Del").build() {
         actions.push(Action::Delete(object));
     }
+    ui.separator();
+    if ui.menu_item("Create Prefab") {
+        actions.push(Action::CreatePrefab(object));
+    }
     if has_parent {
         ui.separator();
         for (label, step) in [("Move Up", -1), ("Move Down", 1)] {
@@ -350,8 +371,8 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, has_parent: bool, actions: &
     {
         actions.push(Action::CreateSprite(None, Some(object)));
     }
-    if let Some(kind) = draw_lamp_menu(ui) {
-        actions.push(Action::CreateLamp(kind, object));
+    if let Some(kind) = draw_light_menu(ui) {
+        actions.push(Action::CreateLight(kind, object));
     }
     if ui.menu_item("Audio Source") {
         actions.push(Action::CreateSound(None, Some(object)));
@@ -369,6 +390,9 @@ fn draw_context_menu(ui: &Ui, object: EngineObject, has_parent: bool, actions: &
 
 /// Models are blue, as in Unity.
 pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
+    if ctx.scene.get_component::<PrefabLink>(object).is_some() {
+        return Icon::Prefab;
+    }
     if ctx.scene.get_component::<RectTransform>(object).is_some() {
         return if ctx.scene.get_component::<UiButton>(object).is_some() {
             Icon::UiButton
@@ -393,6 +417,9 @@ pub(super) fn icon_of(ctx: &EditorContext, object: EngineObject) -> Icon {
         None if lamp == Some(LampKind::Sun) => Icon::Light,
         None if lamp.is_some() => Icon::Lamp,
         None if ctx.scene.get_component::<ParticleSystem>(object).is_some() => Icon::Particles,
+        None if ctx.scene.get_component::<ReflectionProbe>(object).is_some() => {
+            Icon::ReflectionProbe
+        }
         None if ctx.scene.get_component::<EffectPlayer>(object).is_some() => Icon::Effect,
         None if ctx.scene.get_component::<AudioSource>(object).is_some() => Icon::Sound,
         Some(MeshSource::Model { .. }) => Icon::Model,

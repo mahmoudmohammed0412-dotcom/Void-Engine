@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use super::{Uniform, UniformData, parse_uniforms, vertex_code};
 use crate::EngineError;
 use crate::assets::{asset_file, asset_path};
-use crate::render::ShadowKind;
+use crate::render::{PROBES, ShadowKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u32)]
@@ -39,6 +39,13 @@ pub enum Blend {
 const SHADOW: &str = include_str!("shadow.glsl");
 /// The functions `lampLight` and `lampShine`.
 const LAMP: &str = include_str!("lamp.glsl");
+/// The function `worldReflection`.
+const REFLECTION: &str = include_str!("reflection.glsl");
+
+/// The probes are before the shadow maps, at the end of the slots.
+pub(crate) fn probe_slot(index: usize) -> u32 {
+    ShadowKind::Spot.slot() - (PROBES - index) as u32
+}
 
 /// A compiled shader on the graphics card.
 pub(crate) struct Program {
@@ -59,7 +66,12 @@ impl Program {
 
         let has_shadows = vertex_code::wants_shadows(fragment);
         let has_lamps = vertex_code::wants_lamps(fragment);
-        let parts = [(has_shadows, "lightShadow", SHADOW), (has_lamps, "lampLight", LAMP)];
+        let has_reflections = vertex_code::wants_reflections(fragment);
+        let parts = [
+            (has_shadows, "lightShadow", SHADOW),
+            (has_lamps, "lampLight", LAMP),
+            (has_reflections, "worldReflection", REFLECTION),
+        ];
         // the code of the engine always compiles
         let parts = parts
             .into_iter()
@@ -88,20 +100,26 @@ impl Program {
             let log = read_log(id, gl::GetProgramiv, gl::GetProgramInfoLog);
             return Err(EngineError::ShaderLink { name: name.to_string(), log });
         }
-        if has_shadows || has_lamps {
-            program.set_shadow_slots();
+        if has_shadows || has_lamps || has_reflections {
+            program.set_engine_slots();
         }
         Ok(program)
     }
 
     /// Two kinds of textures in the same slot are an error, also when the shadows are off.
-    fn set_shadow_slots(&self) {
+    fn set_engine_slots(&self) {
         let mut before = 0;
         unsafe { gl::GetIntegerv(gl::CURRENT_PROGRAM, &mut before) };
         self.bind();
         for kind in ShadowKind::ALL {
             if self.uniforms.has_uniform(kind.uniform()) {
                 self.uniforms.set_int(kind.uniform(), kind.slot() as i32);
+            }
+        }
+        for index in 0..PROBES {
+            let name = format!("_Probe{index}");
+            if self.uniforms.has_uniform(&name) {
+                self.uniforms.set_int(&name, probe_slot(index) as i32);
             }
         }
         unsafe { gl::UseProgram(before as u32) };

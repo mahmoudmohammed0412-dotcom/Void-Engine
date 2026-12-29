@@ -32,6 +32,8 @@ pub struct ECamera {
     pub(crate) clip: Option<Vec4>,
     /// This object is not drawn.
     pub(crate) hidden: Option<EngineObject>,
+    /// It takes the picture of a reflection probe, which has no fine details.
+    pub(crate) for_probe: bool,
 }
 
 impl ECamera {
@@ -56,6 +58,7 @@ impl ECamera {
             view: None,
             clip: None,
             hidden: None,
+            for_probe: false,
         }
     }
 

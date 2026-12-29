@@ -70,7 +70,7 @@ impl Navigation {
         let direction = direction(ctx);
         let is_new = direction != self.direction;
         self.direction = direction;
-        self.wait = if is_new { FIRST_WAIT } else { self.wait - ctx.time.delta() };
+        self.wait = if is_new { FIRST_WAIT } else { self.wait - ctx.time.real_delta() };
         let repeats = self.wait <= 0.0;
         if repeats {
             self.wait = NEXT_WAIT;

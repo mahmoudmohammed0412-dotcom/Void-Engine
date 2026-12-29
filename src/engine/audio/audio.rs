@@ -60,7 +60,7 @@ struct Shot {
     settings: VoiceSettings,
 }
 
-/// Plays the sound files of the `Assits` folder. Its speakers open with the first sound.
+/// Plays the sound files of the `Assets` folder. Its speakers open with the first sound.
 pub struct Audio {
     /// Of everything, from 0 to 1.
     pub volume: f32,

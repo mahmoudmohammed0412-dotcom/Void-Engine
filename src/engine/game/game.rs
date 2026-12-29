@@ -12,6 +12,7 @@ use crate::ecs::Scene;
 use crate::graphics_card::GraphicsCard;
 use crate::render::enable_depth_test;
 use crate::scene_file::SceneData;
+use crate::scripting::run_scene;
 use crate::ui::{Layer, PlayerView, View};
 use crate::view::{GameView, TextureViews};
 use crate::{EngineContext, EngineError};
@@ -89,7 +90,7 @@ impl Game {
     }
 
     pub fn render(&mut self, ctx: &mut EngineContext, ui: &Ui) {
-        self.scene.update(ctx);
+        run_scene(&mut self.scene, ctx, &mut self.registry, &mut self.assets);
         self.textures.update(&mut self.scene, ctx);
         if self.view.draw(&mut self.scene, ctx, ctx.size()).is_some() {
             self.view.show(ctx);

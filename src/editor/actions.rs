@@ -4,7 +4,8 @@ use glam::{Mat4, Quat, Vec2, Vec3, Vec4};
 use imgui::Ui;
 
 use super::effects::draw_effects_menu;
-use super::game_panel::Tab;
+use super::game_panel::{GameState, Tab};
+use super::scene_camera::SceneCamera;
 use super::script_files::structs_of;
 use super::{EditorContext, Request, Selection};
 use VOID::EngineContext;
@@ -16,6 +17,7 @@ use VOID::geometry::Primitive;
 use VOID::lamp::{Lamp, LampKind};
 use VOID::model::{Model, ModelMaterial, ModelPart, ModelTexture};
 use VOID::physics::Collider;
+use VOID::render::ReflectionProbe;
 use VOID::scene_file::{
     Builder, MaterialData, MeshData, ObjectData, ParentData, UniformData, capture_object,
 };
@@ -70,13 +72,20 @@ impl UiKind {
 }
 
 /// The items of the Light menu.
-pub(super) fn draw_lamp_menu(ui: &Ui) -> Option<LampKind> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LightKind {
+    Lamp(LampKind),
+    Probe,
+}
+
+pub(super) fn draw_light_menu(ui: &Ui) -> Option<LightKind> {
     let _menu = ui.begin_menu("Light")?;
     let mut picked = None;
     for (label, kind) in [
-        ("Lamp", LampKind::Point),
-        ("Spotlight", LampKind::Spot),
-        ("Directional Light", LampKind::Sun),
+        ("Lamp", LightKind::Lamp(LampKind::Point)),
+        ("Spotlight", LightKind::Lamp(LampKind::Spot)),
+        ("Directional Light", LightKind::Lamp(LampKind::Sun)),
+        ("Reflection Probe", LightKind::Probe),
     ] {
         if ui.menu_item(label) {
             picked = Some(kind);
@@ -134,6 +143,22 @@ fn find_corners(scene: &Scene, object: EngineObject, space: Mat4) -> Option<[Vec
         }
     }
     corners
+}
+
+/// An element on the screen is in the Game tab, everything else in the middle of the view.
+pub(super) fn focus(
+    scene: &Scene,
+    camera: &mut SceneCamera,
+    game: &mut GameState,
+    object: EngineObject,
+) {
+    if scene.get_component::<RectTransform>(object).is_some() {
+        game.open = Some(Tab::Game);
+        return;
+    }
+    let place = || (scene.transform(object).world_matrix().w_axis.truncate(), 0.0);
+    let (target, radius) = find_bounds(scene, object).unwrap_or_else(place);
+    camera.focus(target, CREATE_DISTANCE.max(radius * 2.5));
 }
 
 /// The middle and the size of an object with its children, in the world.
@@ -239,6 +264,19 @@ impl EditorContext<'_> {
         self.scene.add_component(object, sprite);
         self.place_new(object, parent);
         *self.selection = Selection::Object(object);
+    }
+
+    pub fn create_light(&mut self, kind: LightKind, parent: Option<EngineObject>) {
+        match kind {
+            LightKind::Lamp(kind) => self.create_lamp(kind, parent),
+            LightKind::Probe => {
+                let name = self.scene.unique_name("Reflection Probe");
+                let object = self.scene.create_engine_object(&name);
+                self.scene.add_component(object, ReflectionProbe::default());
+                self.place_new(object, parent);
+                *self.selection = Selection::Object(object);
+            }
+        }
     }
 
     pub fn create_lamp(&mut self, kind: LampKind, parent: Option<EngineObject>) {
@@ -380,7 +418,7 @@ impl EditorContext<'_> {
         self.game.open = Some(Tab::Game);
     }
 
-    fn add_objects(
+    pub(super) fn add_objects(
         &mut self,
         objects: &[ObjectData],
         parent: Option<Parent>,
@@ -464,18 +502,9 @@ impl EditorContext<'_> {
 
     /// Moves the camera until the selection is in the middle of the view.
     pub fn focus_selection(&mut self) {
-        let object = self.selection.object();
-        if object.is_some_and(|o| self.scene.get_component::<RectTransform>(o).is_some()) {
-            self.game.open = Some(Tab::Game);
-            return;
+        if let Some(object) = self.selection.object() {
+            focus(self.scene, self.camera, self.game, object);
         }
-        let (target, radius) = match *self.selection {
-            Selection::Object(object) => find_bounds(self.scene, object).unwrap_or_else(|| {
-                (self.scene.transform(object).world_matrix().w_axis.truncate(), 0.0)
-            }),
-            Selection::World | Selection::None => return,
-        };
-        self.camera.focus(target, CREATE_DISTANCE.max(radius * 2.5));
     }
 
     /// The selected camera, or the main one, then shows what the Scene tab shows.
@@ -527,8 +556,8 @@ impl EditorContext<'_> {
         {
             self.create_sprite(None, parent);
         }
-        if let Some(kind) = draw_lamp_menu(ui) {
-            self.create_lamp(kind, parent);
+        if let Some(kind) = draw_light_menu(ui) {
+            self.create_light(kind, parent);
         }
         if ui.menu_item("Audio Source") {
             self.create_sound(None, parent);

@@ -49,7 +49,7 @@ const PROJECT: &str = "\
     <NoWarn>$(NoWarn);CS0649;IDE0051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include=\"Assits/**/*.cs\" />
+    <Compile Include=\"Assets/**/*.cs\" />
     <Compile Include=\"HELP/*.cs\" />
   </ItemGroup>
   <Import Project=\"Sdk.targets\" Sdk=\"Microsoft.NET.Sdk\" />

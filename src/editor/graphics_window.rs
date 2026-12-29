@@ -80,7 +80,7 @@ pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing
         .opened(open)
         .position([width / 2.0, height / 2.0], Condition::FirstUseEver)
         .position_pivot([0.5, 0.5])
-        .size([430.0, 455.0], Condition::FirstUseEver)
+        .size([430.0, 480.0], Condition::FirstUseEver)
         .collapsible(false)
         .begin();
     let Some(_window) = window else { return };
@@ -108,6 +108,8 @@ pub(super) fn draw(ui: &Ui, engine: &mut EngineContext, open: &mut bool, playing
     }
     widgets::checkbox(ui, "HDR and Glow", &mut graphics.hdr);
     explain(ui, "Bright things glow. How strong is set in the World of each scene");
+    widgets::checkbox(ui, "Ambient Occlusion", &mut graphics.ambient_occlusion);
+    explain(ui, "Darker corners. How dark is set in the World of each scene");
     let mut percent = (graphics.render_scale * 100.0).round() as u32;
     if widgets::count(ui, "Render Scale %", &mut percent, 25, 200) {
         graphics.render_scale = percent as f32 / 100.0;

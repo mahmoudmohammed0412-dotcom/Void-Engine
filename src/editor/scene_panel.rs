@@ -25,6 +25,7 @@ use VOID::imgui::{Color, symbols};
 use VOID::lamp::{Lamp, LampKind};
 use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D};
+use VOID::render::ReflectionProbe;
 use VOID::sprite::SpriteRender;
 use VOID::ui::RectTransform;
 use VOID::view::{CameraView, Portal};
@@ -127,7 +128,10 @@ fn hit_mesh(mesh: &Mesh, origin: Vec3, direction: Vec3) -> Option<f32> {
 /// The 12 edges of the box around the selected object, on the screen.
 fn selection_lines(scene: &Scene, object: EngineObject, view: View) -> Vec<[Vec2; 2]> {
     let Some(bounds) = object_bounds(scene, object) else { return Vec::new() };
-    let world = scene.transform(object).world_matrix();
+    box_lines(bounds, scene.transform(object).world_matrix(), view)
+}
+
+fn box_lines(bounds: [Vec3; 2], world: Mat4, view: View) -> Vec<[Vec2; 2]> {
     let corner = |index: usize| {
         let side = |axis: usize| bounds[index >> axis & 1][axis];
         view.to_screen(world.transform_point3(Vec3::new(side(0), side(1), side(2))))
@@ -211,6 +215,13 @@ fn draw_selection(ui: &Ui, ctx: &EditorContext, view: View) {
             if let (Some(a), Some(b)) = (view.to_screen(a), view.to_screen(b)) {
                 draw_list.add_line(a.to_array(), b.to_array(), color).build();
             }
+        }
+    }
+    if let Some(probe) = ctx.scene.get_component::<ReflectionProbe>(object) {
+        let world = ctx.scene.transform(object).world_matrix();
+        let color = style::get().scene.portal.array();
+        for [a, b] in box_lines([-probe.size / 2.0, probe.size / 2.0], world, view) {
+            draw_list.add_line(a.to_array(), b.to_array(), color).build();
         }
     }
     if let Some(source) = ctx.scene.get_component::<AudioSource>(object).filter(|s| s.in_3d) {
@@ -356,6 +367,19 @@ fn draw_icons(ui: &Ui, ctx: &EditorContext, view: View) -> Vec<(Selection, Vec2)
         let selection = Selection::Object(object);
         let active = ctx.scene.is_component_active(object, TypeId::of::<AudioSource>());
         draw_badge(&draw_list, ui, Icon::Sound, place, Badge { ring: color(selection), active });
+        icons.push((selection, place));
+    }
+
+    for (object, _) in ctx.scene.components_of::<ReflectionProbe>() {
+        if !ctx.scene.is_active(object) || ctx.scene.get_component::<Mesh>(object).is_some() {
+            continue;
+        }
+        let position = ctx.scene.transform(object).world_matrix().w_axis.truncate();
+        let Some(place) = view.to_screen(position) else { continue };
+        let selection = Selection::Object(object);
+        let active = ctx.scene.is_component_active(object, TypeId::of::<ReflectionProbe>());
+        let badge = Badge { ring: color(selection), active };
+        draw_badge(&draw_list, ui, Icon::ReflectionProbe, place, badge);
         icons.push((selection, place));
     }
 
@@ -562,6 +586,11 @@ impl EditorPanel for ScenePanel {
                 Some(object) => ctx.set_sound(object, key),
                 None => ctx.create_sound(Some(key), None),
             }
+        }
+        if let Some((key, AssetKind::Prefab)) = &dropped {
+            let mouse = view.ray(Vec2::from(ui.io().mouse_pos));
+            ctx.add_prefab(key, None);
+            ctx.place_selection(mouse);
         }
         if let Some((key, AssetKind::Texture)) = &dropped {
             let mouse = view.ray(Vec2::from(ui.io().mouse_pos));

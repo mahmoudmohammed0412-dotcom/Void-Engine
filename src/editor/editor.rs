@@ -5,6 +5,7 @@ use std::time::Instant;
 use glam::Vec2;
 use imgui::{Condition, MouseButton, StyleColor, StyleVar, Ui, WindowFlags, sys};
 
+use super::actions::focus;
 use super::asset_files::{create_file, folder_of, is_sky, name_in, recycle, rename_word, users_of};
 use super::build_job::{self, BuildJob};
 use super::code_editor::{CodePlace, open_code};
@@ -20,6 +21,7 @@ use super::history::History;
 use super::inspector_panel::InspectorPanel;
 use super::lua_files::create_lua;
 use super::physics_2d::convert_sprites;
+use super::prefabs::{self, is_prefab};
 use super::profiler_panel::ProfilerPanel;
 use super::project::{project_folder, source_folder};
 use super::project_panel::{Files, ProjectPanel};
@@ -37,15 +39,15 @@ use VOID::component::ComponentRegistry;
 use VOID::component::Material;
 use VOID::context::GameRequest;
 use VOID::core::KeyCode;
-use VOID::ecs::Scene;
+use VOID::ecs::{EngineObject, Scene};
 use VOID::game::GameConfig;
 use VOID::graphics::Graphics;
 use VOID::imgui::{symbols, visual};
 use VOID::log::{self, Level, Place};
 use VOID::profiler::Section;
 use VOID::render::enable_depth_test;
-use VOID::scene_file::SceneData;
-use VOID::scripting::{extension_of, script_name};
+use VOID::scene_file::{ObjectData, PrefabData, PrefabLink, SceneData, capture_object};
+use VOID::scripting::{extension_of, run_scene, script_name};
 use VOID::shader;
 use VOID::view::TextureViews;
 
@@ -93,8 +95,10 @@ pub struct Editor {
     /// The game ran in the last frame, so its graphics settings may still be in use.
     was_playing: bool,
     show_graphics: bool,
-    /// The key of the open scene file.
+    /// The key of the open scene file, or of the prefab that is changed alone.
     file: Option<String>,
+    /// The scene that was open before the prefab.
+    scene_before: Option<String>,
     /// The scene of the last time. It opens when the scripts are ready.
     last_scene: Option<String>,
     dialog: Option<Dialog>,
@@ -147,6 +151,7 @@ impl Editor {
             was_playing: false,
             show_graphics: false,
             file: None,
+            scene_before: None,
             last_scene: projects::last_scene(),
             dialog: None,
             message: None,
@@ -172,6 +177,7 @@ impl Editor {
             Some(data) => {
                 self.scene.set_playing(false);
                 ctx.gamepads.stop_all_vibrations();
+                ctx.network.stop();
                 self.apply(&data, ctx);
                 self.game.open = Some(Tab::Scene);
                 ctx.mouse.show_cursor();
@@ -216,7 +222,7 @@ impl Editor {
             self.selection = Selection::None;
         }
         if let Some((_, time)) = &mut self.message {
-            *time -= ctx.time.delta();
+            *time -= ctx.time.real_delta();
             self.message.take_if(|(_, time)| *time <= 0.0);
         }
 
@@ -267,6 +273,9 @@ impl Editor {
                 Request::NewFolder(folder) => {
                     self.dialog = Some(Dialog::NewFolder { name: "New Folder".into(), folder });
                 }
+                Request::NewPrefab(object, folder) => self.create_prefab(object, &folder),
+                Request::ApplyPrefab(object) => self.apply_prefab(object, ctx),
+                Request::RevertPrefab(object) => self.revert_prefab(object, ctx),
                 Request::Rename(key) => {
                     let name = name_in(&key);
                     let name = if key.ends_with('/') { name } else { script_name(name) };
@@ -300,6 +309,7 @@ impl Editor {
         }
         if was_playing {
             ctx.graphics = self.graphics.clone();
+            ctx.time.scale = 1.0;
         }
         if ctx.graphics != self.graphics && !ui.is_any_item_active() {
             self.graphics = ctx.graphics.clone();
@@ -336,7 +346,7 @@ impl Editor {
 
     /// Finds new files, and reads the shader files again when they were saved.
     fn update_files(&mut self, ctx: &mut EngineContext, ui: &Ui) {
-        self.file_time -= ctx.time.delta();
+        self.file_time -= ctx.time.real_delta();
         // a dragged file is known by its place in the list
         if self.file_time > 0.0 || ui.is_mouse_down(MouseButton::Left) {
             return;
@@ -432,9 +442,12 @@ impl Editor {
         }
         self.move_in_scenes(from, to);
         build_job::move_first_scene(from, to);
-        for open in [&mut self.file, &mut self.last_scene].into_iter().flatten() {
+        let open = [&mut self.file, &mut self.last_scene, &mut self.scene_before];
+        for open in open.into_iter().flatten() {
             if let Some(moved) = moved_key(open, from, to) {
-                projects::remember_scene(&moved);
+                if !is_prefab(&moved) {
+                    projects::remember_scene(&moved);
+                }
                 *open = moved;
             }
         }
@@ -471,6 +484,14 @@ impl Editor {
             let result = SceneData::load(&path).and_then(|(data, view)| {
                 data.after_move(from, to).map_or(Ok(()), |data| data.save(view, &path))
             });
+            if let Err(e) = result {
+                report!(Error, "{e}");
+            }
+        }
+        for key in self.assets.files_of(AssetKind::Prefab) {
+            let path = self.assets.path_of(&key);
+            let result = PrefabData::load(&path)
+                .and_then(|data| data.after_move(from, to).map_or(Ok(()), |data| data.save(&path)));
             if let Err(e) = result {
                 report!(Error, "{e}");
             }
@@ -692,7 +713,8 @@ impl Editor {
         }
         let mut config = build_job::load_settings();
         if !scenes.contains(&config.scene) {
-            config.scene = self.file.clone().unwrap_or_else(|| scenes[0].clone());
+            let open = self.file.clone().filter(|file| scenes.contains(file));
+            config.scene = open.unwrap_or_else(|| scenes[0].clone());
         }
         config.lock_mouse = self.game.lock_mouse;
         self.dialog = Some(Dialog::Build { config, scenes });
@@ -709,12 +731,12 @@ impl Editor {
     fn update_scene(&mut self, ctx: &mut EngineContext) {
         self.scene.preview = self.selection.object();
         if self.is_playing() && self.game.focused && !self.camera.is_active() {
-            self.scene.update(ctx);
+            run_scene(&mut self.scene, ctx, &mut self.registry, &mut self.assets);
             return;
         }
         let input = std::mem::take(&mut ctx.input);
         let mouse = std::mem::take(&mut ctx.mouse);
-        self.scene.update(ctx);
+        run_scene(&mut self.scene, ctx, &mut self.registry, &mut self.assets);
         ctx.input = input;
         ctx.mouse = mouse;
     }
@@ -858,6 +880,10 @@ impl Editor {
         }
     }
 
+    fn is_prefab_open(&self) -> bool {
+        self.file.as_deref().is_some_and(is_prefab)
+    }
+
     fn scene_name(&self) -> &str {
         let file = self.file.as_deref().unwrap_or("Untitled");
         let file = file.rsplit('/').next().unwrap_or(file);
@@ -879,6 +905,10 @@ impl Editor {
 
     fn save_as(&mut self, key: String, next: Option<Next>, ctx: &EngineContext) {
         self.commit();
+        if is_prefab(&key) {
+            self.save_prefab(&key, next, ctx);
+            return;
+        }
         let Some(history) = &mut self.history else { return };
         // while playing this is the scene before Play
         if let Err(e) =
@@ -891,10 +921,150 @@ impl Editor {
         self.assets.refresh();
         self.show_message(format!("Saved {key}"));
         projects::remember_scene(&key);
+        self.scene_before = None;
         self.file = Some(key);
         if let Some(next) = next {
             self.run(next, ctx);
         }
+    }
+
+    // prefabs
+
+    /// Of the object, or an empty one. The object is the first copy.
+    fn create_prefab(&mut self, object: Option<EngineObject>, folder: &str) {
+        if self.is_playing() {
+            self.show_message("Stop playing to make a prefab".into());
+            return;
+        }
+        let Some(object) = object.filter(|object| self.scene.contains(*object)) else {
+            let key = prefabs::free_key(&self.assets, folder, "NewPrefab");
+            if self.write_prefab(&key, vec![ObjectData::new("NewPrefab")]) {
+                let name = script_name(name_in(&key)).to_string();
+                self.dialog = Some(Dialog::Rename { key, name });
+            }
+            return;
+        };
+        let objects =
+            capture_object(&mut self.scene, &self.registry, &mut self.assets, object);
+        let key = prefabs::free_key(&self.assets, folder, self.scene.name(object));
+        if self.write_prefab(&key, objects) {
+            self.scene.add_component(object, PrefabLink { key: key.clone() });
+            self.selection = Selection::Object(object);
+            self.touched = true;
+            self.show_message(format!("{key} is ready: drag it into a scene to use it again"));
+        }
+    }
+
+    fn write_prefab(&mut self, key: &str, objects: Vec<ObjectData>) -> bool {
+        let Some(prefab) = PrefabData::new(objects) else { return false };
+        if let Err(e) = prefab.save(&self.assets.path_of(key)) {
+            self.show_message(e.to_string());
+            return false;
+        }
+        self.assets.refresh();
+        // the user wants to see it
+        self.files.folder = folder_of(key).to_string();
+        true
+    }
+
+    /// Writes the prefab and changes all copies of it. False when it did not work.
+    fn change_prefab(&mut self, key: &str, mut new: PrefabData, ctx: &EngineContext) -> bool {
+        let path = self.assets.path_of(key);
+        let result = PrefabData::load(&path).and_then(|old| {
+            new.keep_names_of(&old);
+            new.save(&path).map(|()| old)
+        });
+        let old = match result {
+            Ok(old) => old,
+            Err(e) => {
+                self.show_message(e.to_string());
+                return false;
+            }
+        };
+        let count = prefabs::update_files(&self.assets, key, &old, &new);
+        if let Some(history) = &mut self.history {
+            let before = history.current().clone();
+            // an undo must not bring the old prefab back
+            history.update(|data| {
+                let mut data = data.clone();
+                (data.update_copies(key, &old, &new) > 0).then_some(data)
+            });
+            if *history.current() != before {
+                let data = history.current().clone();
+                self.apply(&data, ctx);
+                // new parts can have other names in this scene
+                let data = self.capture();
+                if let Some(history) = &mut self.history {
+                    history.replace_current(data);
+                }
+            }
+        }
+        let others = match count {
+            0 => String::new(),
+            1 => ", also in 1 other file".to_string(),
+            _ => format!(", also in {count} other files"),
+        };
+        self.show_message(format!("Saved {key} and its copies{others}"));
+        true
+    }
+
+    /// The prefab is open alone: its copy in this scene is the new version.
+    fn save_prefab(&mut self, key: &str, next: Option<Next>, ctx: &EngineContext) {
+        let new = self.history.as_ref().and_then(|history| {
+            let data = history.current();
+            data.prefab_of(data.copy_of(key)?)
+        });
+        let Some(new) = new else {
+            self.show_message("The prefab is not in the scene any more. Undo brings it back".into());
+            return;
+        };
+        if !self.can_use(key, &new) || !self.change_prefab(key, new, ctx) {
+            return;
+        }
+        if let Some(history) = &mut self.history {
+            history.mark_saved();
+        }
+        if let Some(next) = next {
+            self.run(next, ctx);
+        }
+    }
+
+    fn can_use(&mut self, key: &str, new: &PrefabData) -> bool {
+        if new.contains(key) {
+            self.show_message(format!("Not saved: {key} has a copy of itself inside"));
+            return false;
+        }
+        true
+    }
+
+    fn apply_prefab(&mut self, object: EngineObject, ctx: &EngineContext) {
+        self.commit();
+        let Some(link) = self.scene.get_component::<PrefabLink>(object) else { return };
+        let (key, name) = (link.key.clone(), self.scene.name(object).to_string());
+        let current = self.history.as_ref().map(History::current);
+        let Some(new) = current.and_then(|data| data.prefab_of(&name)) else { return };
+        if self.can_use(&key, &new) {
+            self.change_prefab(&key, new, ctx);
+        }
+    }
+
+    fn revert_prefab(&mut self, object: EngineObject, ctx: &EngineContext) {
+        self.commit();
+        let Some(link) = self.scene.get_component::<PrefabLink>(object) else { return };
+        let name = self.scene.name(object).to_string();
+        let prefab = match PrefabData::load(&self.assets.path_of(&link.key)) {
+            Ok(prefab) => prefab,
+            Err(e) => {
+                self.show_message(e.to_string());
+                return;
+            }
+        };
+        let Some(mut data) = self.history.as_ref().map(|history| history.current().clone()) else {
+            return;
+        };
+        data.revert_copy(&name, &prefab);
+        self.apply(&data, ctx);
+        self.commit();
     }
 
     /// Unsaved work needs an answer first.
@@ -924,6 +1094,19 @@ impl Editor {
             return;
         }
         let (data, view, file) = match next {
+            Next::OpenScene(key) if is_prefab(&key) => {
+                match PrefabData::load(&self.assets.path_of(&key)) {
+                    Ok(prefab) => {
+                        let open = self.file.clone().filter(|file| !is_prefab(file));
+                        self.scene_before = open.or(self.scene_before.take());
+                        (SceneData::for_prefab(&prefab, &key), None, Some(key))
+                    }
+                    Err(e) => {
+                        self.show_message(e.to_string());
+                        return;
+                    }
+                }
+            }
             Next::OpenScene(key) => match SceneData::load(&self.assets.path_of(&key)) {
                 Ok((data, view)) => {
                     projects::remember_scene(&key);
@@ -937,6 +1120,9 @@ impl Editor {
             Next::NewScene2d => (SceneData::new_2d(), None, None),
             _ => (SceneData::new_3d(), None, None),
         };
+        if !file.as_deref().is_some_and(is_prefab) {
+            self.scene_before = None;
+        }
         self.before_play = None;
         self.scene.set_playing(false);
         self.selection = Selection::None;
@@ -948,6 +1134,14 @@ impl Editor {
         self.history = Some(History::new(self.capture()));
         self.touched = false;
         self.file = file;
+        // the prefab is what the user wants to see
+        let prefab = self.file.as_deref().filter(|key| is_prefab(key));
+        let copy = prefab.and_then(|key| self.history.as_ref()?.current().copy_of(key));
+        if let Some(object) = copy.and_then(|name| self.scene.find_engine_object(name)) {
+            self.selection = Selection::Object(object);
+            self.scene.update_transforms();
+            focus(&self.scene, &mut self.camera, &mut self.game, object);
+        }
     }
 
     fn draw_dialog(&mut self, ctx: &mut EngineContext, ui: &Ui) {
@@ -1070,7 +1264,9 @@ impl Editor {
         // the name of the scene is in the middle, as in the title of a window
         let star = if self.has_changes() { " *" } else { "" };
         let project = project_folder().map(|project| name_of(&project)).unwrap_or_default();
-        let name = visual(&format!("{project}  -  {}{star}", self.scene_name())).into_owned();
+        let kind = if self.is_prefab_open() { "Prefab " } else { "" };
+        let name = format!("{project}  -  {kind}{}{star}", self.scene_name());
+        let name = visual(&name).into_owned();
         let place = (ui.window_size()[0] - ui.calc_text_size(&name)[0]) / 2.0;
         ui.same_line_with_pos(place.floor());
         ui.text_disabled(name);
@@ -1145,6 +1341,15 @@ impl Editor {
             "2D view of the Scene tab (2)\nDrag with the right button to move, zoom with the wheel";
         if tool_button(ui, "2D", help, true, flat) {
             self.camera.set_flat(!flat);
+        }
+
+        if self.is_prefab_open() {
+            ui.same_line_with_spacing(0.0, px(20.0));
+            if ui.button_with_size("<  Back to the scene", [0.0, button[1]]) {
+                let next = self.scene_before.clone().map_or(Next::NewScene, Next::OpenScene);
+                self.ask_then(next, ctx);
+            }
+            widgets::help(ui, "You change the prefab. Save (Ctrl+S) also changes all its copies");
         }
 
         ui.set_cursor_pos([((width - play_width) / 2.0).floor(), y]);

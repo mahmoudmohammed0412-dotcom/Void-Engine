@@ -15,6 +15,7 @@ use super::hierarchy_panel::{self, accept_object};
 use super::icons::{self, Icon};
 use super::particles;
 use super::physics_2d;
+use super::prefabs;
 use super::project_panel::accept_asset;
 use super::script_files::find_script;
 use super::sounds;
@@ -31,7 +32,7 @@ use VOID::lamp::{Lamp, LampKind};
 use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, ColliderShape, Rigidbody, Rigidbody2D};
 use VOID::reflect::FieldValue;
-use VOID::render::{Effects, ScreenEffect};
+use VOID::render::{Effects, ReflectionProbe, ScreenEffect};
 use VOID::scene_file::{Builder, ComponentCopy};
 use VOID::scripting::{FileScript, FileScripts, FileState, has_component, script_name};
 use VOID::shader::UniformValue;
@@ -119,6 +120,8 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
         draw_view_camera(ui, ctx, object);
     } else if type_id == TypeId::of::<Portal>() {
         draw_portal(ui, ctx, object);
+    } else if type_id == TypeId::of::<ReflectionProbe>() {
+        draw_reflection_probe(ui, ctx, object);
     } else if type_id == TypeId::of::<ScreenEffect>() {
         draw_screen_effect(ui, ctx, object);
     } else if type_id == TypeId::of::<Collider>() {
@@ -147,6 +150,7 @@ fn draw_part(ui: &Ui, ctx: &mut EditorContext, object: EngineObject, part: &Part
 impl InspectorPanel {
     fn draw_object(&mut self, ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
         self.draw_name(ui, ctx, object);
+        prefabs::draw_link(ui, ctx, object);
         draw_layer(ui, ctx, object);
         ui.dummy([0.0, px(2.0)]);
 
@@ -984,6 +988,31 @@ fn draw_portal(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
     }
 }
 
+fn draw_reflection_probe(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
+    let Some(probe) = ctx.scene.get_component_mut::<ReflectionProbe>(object) else { return };
+    widgets::vec3(ui, "Size", &mut probe.size, 10.0, 0.05);
+    probe.size = probe.size.max(Vec3::splat(0.01));
+    widgets::help(ui, "The box in which shiny things reflect what is around the probe");
+    widgets::float(ui, "Intensity", &mut probe.intensity, 0.0, 20.0, 0.01);
+    widgets::float(ui, "Blend", &mut probe.blend, 0.0, 1.0, 0.005);
+    widgets::help(ui, "How soft it changes to the sky at the sides of the box");
+    widgets::checkbox(ui, "Box Projection", &mut probe.box_projection);
+    widgets::help(ui, "For a room. Put the sides of the box on its walls");
+    let sizes = ReflectionProbe::RESOLUTIONS.map(|size| size.to_string());
+    let names = sizes.each_ref().map(String::as_str);
+    let current = probe.resolution.to_string();
+    if let Some(index) = widgets::combo(ui, "Resolution", &current, &names) {
+        probe.resolution = ReflectionProbe::RESOLUTIONS[index];
+    }
+    widgets::checkbox(ui, "Realtime", &mut probe.realtime);
+    widgets::help(
+        ui,
+        "Takes the picture again and again while playing, for things that move.\n\
+         Off: it is taken once, which costs nothing later",
+    );
+    ui.text_disabled("Materials with the shader Lit show it");
+}
+
 fn draw_screen_effect(ui: &Ui, ctx: &mut EditorContext, object: EngineObject) {
     let has_material = ctx.scene.get_component::<Material>(object).is_some();
     let Some(effect) = ctx.scene.get_component_mut::<ScreenEffect>(object) else { return };
@@ -1330,6 +1359,13 @@ fn draw_effects(ui: &Ui, effects: &mut Effects, hdr: bool) {
     explain("Colored edges at the sides, as in a real lens");
     widgets::float(ui, "Grain", &mut effects.grain, 0.0, 5.0, 0.01);
     explain("The noise of film");
+    widgets::float(ui, "Dark Corners", &mut effects.ambient_occlusion, 0.0, 4.0, 0.01);
+    explain("Less light in corners and under things (SSAO). 0 is none, 1 is natural");
+    if effects.ambient_occlusion > 0.0 {
+        let radius = &mut effects.ambient_occlusion_radius;
+        widgets::float(ui, "Corner Size", radius, 0.01, 100.0, 0.01);
+        explain("How far away a thing can be to make a place darker");
+    }
 }
 
 /// What the scene has without any object.

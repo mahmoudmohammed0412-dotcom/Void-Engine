@@ -33,7 +33,7 @@ impl BlockGame {
     pub fn new(ctx: &mut EngineContext, position: Vec3, far: f32) -> Result<Self, EngineError> {
         let shader = Shader::from_files("min", "ShadersFiles/Mvertex", "ShadersFiles/Mfragment")?;
         let texture =
-            Texture::load("Assits/BlocksTexture.png", TextureSettings::pixel_art(), false)?;
+            Texture::load("Assets/BlocksTexture.png", TextureSettings::pixel_art(), false)?;
         let mut camera = FPSCamera::new(ctx, position, 5.0);
         camera.set_perspective(90.0, 0.1, far);
         enable_depth_test();

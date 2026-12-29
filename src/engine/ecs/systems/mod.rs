@@ -1,3 +1,4 @@
+mod ambient_occlusion;
 mod audio_updates;
 mod behaviour_system;
 mod draw_list;
@@ -5,6 +6,7 @@ mod effect_updates;
 mod lamp_list;
 mod particle_updates;
 mod physics_system;
+mod probe_list;
 mod render_system;
 mod screen_effects;
 mod sprite_system;

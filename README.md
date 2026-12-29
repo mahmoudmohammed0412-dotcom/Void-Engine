@@ -30,6 +30,7 @@
 **Editor**
 - Hierarchy, Inspector, Scene, Game, Project, Console and Profiler panels that you can move
 - Handles to move, turn and scale objects, undo and redo, play and stop
+- Prefabs: use an object many times, and change all copies at once
 - Every project has its own folder with its assets, scripts and finished games
 - Scripts and shaders open in the [Zed](https://zed.dev) code editor
 
@@ -39,6 +40,7 @@
 
 **Graphics** (OpenGL)
 - Materials, your own shader files, 3D models from `.fbx` and `.obj`
+- Realistic materials (PBR), reflection probes, soft shadows in corners (SSAO)
 - Shadows, point lamps and spotlights, HDR, glow, smooth edges
 - Film look: contrast, tint, vignette, sun shafts, lens flare, speed blur, grain
 - Screen effects: your own shader over the whole picture, for volumetric clouds and haze
@@ -50,6 +52,7 @@
 - Skips what the camera can't see, and draws equal objects together
 
 **Games**
+- Playing with others: one player hosts and up to 8 can join, from Rust, Lua and C#
 - Sound: music and effects from `.wav`, `.mp3`, `.ogg` and `.flac`, also from a place in the world
 - Keyboard, mouse, and gamepads for up to four players, with vibration and menus
 - Physics with [Rapier](https://rapier.rs): bodies, colliders, touching, raycasts.
@@ -66,16 +69,17 @@ need to install them. The [Zed](https://zed.dev) editor is recommended for writi
 
 Windows may warn before the first start, because the program is not signed.
 
-### New in v0.0.3
+### New in v0.0.4
 
-- **Screen effects:** your own shader over the whole picture, with the depth of the scene. Volumetric
-  clouds and haze are made this way
-- **Film look:** contrast, tint, vignette, sun shafts, lens flare, speed blur and grain
-- **Sound and gamepads:** music and effects, vibration, and menus that work without a mouse
-- **UI layout:** rows, columns and grids that arrange themselves
-- **Particles and effects:** fire, smoke, explosions and more, with several parts on one timeline
-- **Choice of the graphics card**, for the editor and for finished games
-- A new logo and a new loading screen
+- **Prefabs:** make one from any object, use it in every scene, and change all copies at once. Scripts can
+  make copies while the game runs
+- **Playing with others:** one player hosts and up to 8 can join, from Rust, C# and Lua
+- **Better realistic materials** (PBR), with pictures for dark gaps and repeated textures
+- **Reflection probes:** shiny things reflect the room around them
+- **Soft shadows in corners** (SSAO)
+- **Speed of time:** scripts can slow the game down or stop it, for a pause menu
+- The folder of a project is now called `Assets`. Projects of older versions are changed when you open
+  them, and then older versions can't open them
 
 ## Screenshots
 
@@ -183,7 +187,7 @@ engine in Java and was written again in Rust.
 license.
 
 The engine itself has no license yet: you can read the code here, but please ask before you use it in
-your own project. The sky and the metal picture in `Assits` are samples from others.
+your own project. The sky and the metal picture in `Assets` are samples from others.
 
 The jet in the pictures of Stormwing is based on
 ["McDonnell Douglas F-15 Eagle Fighter Jet"](https://sketchfab.com/3d-models/mcdonnell-douglas-f-15-eagle-fighter-jet-703a300c4e0546429a9f9038b3344a5d)

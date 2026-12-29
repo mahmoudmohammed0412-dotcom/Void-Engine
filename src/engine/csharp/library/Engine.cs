@@ -15,12 +15,12 @@ internal enum Function
 {
     Get, Set,
     HasComponent, AddComponent, RemoveComponent, IsEnabled, SetEnabled,
-    Push, Particles, Effect, Source, PlaySound, Gamepad, Vibrate, LookAt,
+    Push, Particles, Effect, Source, PlaySound, Gamepad, Vibrate, Network, LookAt,
     Exists, GetName, SetName, IsActive, SetActive, GetLayer, SetLayer, GetParent, SetParent, Children, Destroy, Copy,
     FindScript, AddScript, RemoveScript,
-    Find, Create, Objects, LoadScene, Quit, SetBackground, SelectedButton, SelectButton, Raycast, Raycast2D,
+    Find, Create, Spawn, Objects, LoadScene, Quit, SetBackground, SelectedButton, SelectButton, Raycast, Raycast2D,
     Key, AnyKey, MouseButton, MousePlace, ShowCursor, IsCursorVisible,
-    DeltaTime, TotalTime,
+    DeltaTime, TotalTime, RealDeltaTime, TimeScale, SetTimeScale,
     Log,
     AddType, AddField, Fail, ForgetScript,
 }

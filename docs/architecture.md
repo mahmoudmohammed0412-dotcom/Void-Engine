@@ -24,7 +24,7 @@ A finished game is `src/bin/game.rs` with the engine, and nothing of the editor.
 | `physics` | Rapier: bodies, colliders, touching and raycasts |
 | `scripting`, `lua`, `csharp`, `live_scripts.rs` | Running scripts, and loading new ones while the engine is open |
 | `camera`, `view`, `sprite`, `skybox`, `ui` | Cameras, 2D, the sky and the UI of games |
-| `scene_file`, `assets`, `game` | Saving scenes, finding files, and starting a finished game |
+| `scene_file`, `assets`, `game` | Saving scenes and prefabs, finding files, and starting a finished game |
 
 ## Objects and components
 
@@ -62,6 +62,6 @@ The tests also compile and run the examples of the guides for scripts, so the gu
 |---|---|
 | `thirdparty` | All libraries, so a build needs no internet |
 | `ShadersFiles` | The built-in shaders |
-| `Assits` | The sample scenes, and the sky of new projects |
+| `Assets` | The sample scenes, and the sky of new projects |
 | `src/scripts` | The Rust scripts of the samples |
 | `src/mincraft` | A small block game from the time of the Java engine. It needs a picture with blocks that is not in this repository |

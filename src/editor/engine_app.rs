@@ -9,7 +9,7 @@ use VOID::csharp::{self, Sdk};
 pub(super) const NAME: &str = "Void Engine";
 /// What the app gets from the project, besides the programs.
 const PROJECT_FILES: [&str; 9] = [
-    "Assits",
+    "Assets",
     "style.json",
     "src/scripts",
     "ShadersFiles",
@@ -72,7 +72,7 @@ mod tests {
     fn the_app_has_its_programs_and_no_source_code() {
         let root = std::env::temp_dir().join(format!("opengl-app-{}", std::process::id()));
         let project = root.join("project");
-        for name in ["Assits/a.png", "ShadersFiles/Lit", "docs/lua/engine.lua", "Cargo.toml"]
+        for name in ["Assets/a.png", "ShadersFiles/Lit", "docs/lua/engine.lua", "Cargo.toml"]
             .into_iter()
             .chain(["docs/scripting-lua.md", "docs/scripting-csharp.md", ".luarc.json"])
             .chain([
@@ -95,7 +95,7 @@ mod tests {
         let program = |name: &str| project.join(name);
         pack(&project, &program("editor.exe"), &program("game.exe"), &rust, &app).unwrap();
         let has = |name: &str| app.join(name).is_file();
-        assert!(has("Void Engine.exe") && has(APP_GAME) && has("Assits/a.png"));
+        assert!(has("Void Engine.exe") && has(APP_GAME) && has("Assets/a.png"));
         assert!(has("src/scripts/gun.rs") && has("Rust/bin/rustc.exe") && has("style.json"));
         assert!(!has("old.txt") && !has("Cargo.toml") && !app.join("src/engine").exists());
         std::fs::remove_dir_all(&root).unwrap();

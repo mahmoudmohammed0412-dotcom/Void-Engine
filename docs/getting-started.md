@@ -43,7 +43,7 @@ looks like this:
 My Game/
   project.json     a folder with this file is a project
   build.json       the name, first scene and window of the finished game
-  Assits/          everything your game uses, also the scripts
+  Assets/          everything your game uses, also the scripts
     Models/  Scenes/  Scripts/  Shaders/  Textures/  skybox/
   Builds/          the finished games
 ```

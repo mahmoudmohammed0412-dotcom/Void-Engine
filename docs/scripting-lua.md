@@ -24,7 +24,7 @@ editor stays open and also while the game plays. Nothing has to compile.
 ## A first script
 
 Right click in the Project panel, choose **Create > Lua Script** and give it a name. The editor makes the
-file in the open folder and opens it in Zed. You can move it to any other folder of `Assits` later.
+file in the open folder and opens it in Zed. You can move it to any other folder of `Assets` later.
 
 ```lua
 -- degrees per second
@@ -175,6 +175,8 @@ end
 | Name | What it is |
 |---|---|
 | `time.delta()`, `time.total()` | Seconds since the last frame, and since the start |
+| `time.set_scale(0)`, `time.scale()` | 0 pauses the game, 0.5 is slow motion, 1 is normal. Then `dt` is 0 in a pause, so do not divide by it |
+| `time.real_delta()` | Like `delta`, but it also goes on in a pause, for menus |
 | `input.is_key_down("W")` | True as long as the key is held |
 | `input.is_key_pressed("Space")` | True only in the frame when it goes down |
 | `input.is_key_released("E")` | True only in the frame when it goes up |
@@ -187,6 +189,58 @@ end
 
 The names of the keys are `A` to `Z`, `0` to `9`, `Space`, `Enter`, `Escape`, `Tab`, `Left`,
 `Right`, `Up`, `Down`, `LeftShift`, `LeftControl`, `LeftAlt`, `F1`...
+
+## Playing with others
+
+One player hosts and is number 1. The others connect to the address of the host. Every script and every player has
+its own copy of the game, so a game sends what the others must know: where its player is, and what it did.
+
+| Lua | What it does |
+|---|---|
+| `network.host(port, players)` | Opens a game. Returns `true`, or `nil` and the reason |
+| `network.join(address, port)` | Starts to connect |
+| `network.stop()` | Leaves. The host ends the game for everybody |
+| `network.state()` | `"off"`, `"joining"`, `"hosting"` or `"joined"` |
+| `network.is_host()`, `network.id()` | The number of this player, 0 without a connection |
+| `network.players()` | The numbers of all players |
+| `network.addresses()` | The addresses of this computer that others can join |
+| `network.send(text, player)` | Always arrives, in the right order. Without a player it is for all the others |
+| `network.send_fast(text, player)` | Faster, but some get lost. For what comes again soon, such as a place |
+| `network.receive()` | The next event, or `nil` when there is none |
+
+An event has a `kind`, a `player` and a `text`. The kinds are `"joined"`, `"left"`, `"message"` and `"closed"`. The
+text of `"closed"` is the reason.
+
+```lua
+local others = {}
+
+function update()
+    local p = object.transform.position
+    network.send_fast(string.format("%.2f %.2f %.2f", p.x, p.y, p.z))
+
+    local event = network.receive()
+    while event do
+        if event.kind == "message" then
+            local x, y, z = event.text:match("(%S+) (%S+) (%S+)")
+            others[event.player] = others[event.player] or scene.find("Other Player"):clone("Player " .. event.player)
+            others[event.player].transform.position = vec3(tonumber(x), tonumber(y), tonumber(z))
+        elseif event.kind == "left" and others[event.player] then
+            others[event.player]:destroy()
+            others[event.player] = nil
+        end
+        event = network.receive()
+    end
+end
+```
+
+- Let one player decide each thing, for example the host moves the enemies and everybody moves only themselves.
+  The others show what they are told.
+- A message can have up to 60,000 bytes. A fast one should stay under 1,200, or it gets lost more often.
+- On the same Wi-Fi the address of the host is enough. Over the internet, all players use the same VPN, such as
+  Radmin VPN or Tailscale, or the host opens the port for TCP and UDP on the router.
+- Windows asks the host once if the game may use the network. The answer must be yes.
+- The connection stays when another scene loads. It ends when you stop the game in the editor.
+- Nothing is encrypted, and a player can send anything. Check what arrives before you use it.
 
 ## Gamepad
 
@@ -243,7 +297,7 @@ For a button that shows while the player moves, switch off **Navigation** in the
 
 ## Sound
 
-Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assets/Sounds`.
 
 | Name | What it does |
 |---|---|
@@ -277,6 +331,7 @@ and `far`, and to read `is_playing` and `time`. The [Rust guide](scripting.md#so
 |---|---|
 | `object` | The object of this script |
 | `scene.create("Name")` | A new empty object |
+| `scene.spawn("Enemy", vec3(0, 1, 0))` | A copy of a prefab, see below |
 | `scene.create("Name", "Sphere")` | One with a shape, a material and a collider. Also `Cube`, `Capsule` and `Plane` |
 | `scene.find("Name")` | An object by its name, or `nil` |
 | `scene.objects()` | A list of all objects |
@@ -328,6 +383,20 @@ An object that is destroyed can not be used any more. When you keep one for late
 
 A new Lua script on an object starts in the next frame. When a script adds another one to its own
 object, `add` returns `nil`, because the new one is not there yet.
+
+### Prefabs
+
+A prefab is an object that is saved in a file, with its children, components and scripts. Make one in the
+editor, see [Prefabs](editor.md#prefabs), and a script can make copies of it:
+
+```lua
+local enemy = scene.spawn("Enemy", vec3(0, 1, 5))    -- Assets/Prefabs/Enemy.prefab
+local other = scene.spawn("Prefabs/Enemy.prefab")    -- the same, at 0, 0, 0
+enemy.transform.rotation.y = 90
+```
+
+A prefab in another folder needs its whole name, such as `"Enemies/Bat.prefab"`. A missing file stops the
+script with an error in the Console.
 
 ## Physics
 
@@ -496,8 +565,11 @@ end
 - `effects` changes the finished picture, while **HDR and Glow** is on: `exposure` (1 changes
   nothing), `glow` (0 is none), `glow_threshold` (1 is white) and `soft_highlights`. Give a `Lit`
   material an `emissionStrength` above 1, or a sprite a color above 1, to make it glow.
-  It also has `contrast`, `saturation`, `tint`, `vignette`, `sun_shafts`, `lens_flare`, `speed_blur`,
+  `ambient_occlusion` (0 is off, 1 is normal) and `ambient_occlusion_radius` are soft shadows in
+  corners. It also has `contrast`, `saturation`, `tint`, `vignette`, `sun_shafts`, `lens_flare`, `speed_blur`,
   `fringe` and `grain`. The [Rust guide](scripting.md#effects) explains them.
+- A `ReflectionProbe` gives `Lit` materials near it a reflection of the room: `size`, `intensity`, `blend`,
+  `box_projection`, `resolution` and `realtime`. See the [Rust guide](scripting.md#reflection-probes).
 - `object:add("ScreenEffect")` draws the material of the object over the whole picture, for clouds and
   haze, with `scale`, `smoothing` and `order`. See the
   [Rust guide](scripting.md#effects-over-the-whole-picture).
@@ -627,11 +699,12 @@ through, your script changes the position.
 
 | `graphics` | What it is |
 |---|---|
-| `quality` | `"Low"`, `"Medium"` or `"High"`. Sets the next five. Reads `"Custom"` for other values |
+| `quality` | `"Low"`, `"Medium"` or `"High"`. Sets the next six. Reads `"Custom"` for other values |
 | `anti_aliasing` | Smooth edges: 0 is off, or 2, 4 or 8 |
 | `texture_sharpness` | From 1 (off) to 16 |
 | `shadows` | 0 is off, or 1024, 2048 or 4096 for sharper ones |
 | `hdr` | True lets light be brighter than white, and bright things glow |
+| `ambient_occlusion` | True allows soft shadows in corners |
 | `render_scale` | 1 is full size, 0.5 is faster and less sharp. From 0.25 to 2 |
 | `shadow_distance` | How far from the camera there are shadows. Less makes them sharper |
 | `vsync` | True waits for the screen |

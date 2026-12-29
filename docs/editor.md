@@ -8,7 +8,7 @@
 | **Scene** | Your world, with its own camera. Click objects to select them |
 | **Game** | What the player sees |
 | **Hierarchy** | All objects, also the cameras and lights. Drag one on another to make it a child. The globe button shows the **World** |
-| **Project** | The files in `Assits`. Right click to create, rename and delete |
+| **Project** | The files in `Assets`. Right click to create, rename and delete |
 | **Console** | Messages of scripts and errors. A click opens the line |
 | **Profiler** | Where the time of a frame goes |
 
@@ -61,6 +61,29 @@ In the 2D view the right button slides too.
 - The globe button in the Hierarchy shows the **World**: the background, the **Global Light** that is
   everywhere, and the effects.
 - Scenes of older versions open with their camera and light as objects, and look the same.
+- **GameObject > Light > Reflection Probe** makes shiny things reflect the room around them, not only the
+  sky. Make its box as big as the room.
+- **Dark Corners** in the effects of the World are soft shadows where things touch.
+
+## Prefabs
+
+A prefab is an object that you use many times: an enemy, a tree, a lamp. Change the prefab, and every copy
+in every scene changes too.
+
+- **Make one:** drag an object from the Hierarchy into the Project panel. Or right click there and choose
+  **Create > Prefab of ...**, or **Empty Prefab** for a new one. Right click on an object has **Create
+  Prefab** too.
+- **Use it:** drag it into the Scene or the Hierarchy. Copies are green with a blue name.
+- **Change it:** double click the prefab. It opens alone, and **Save** (Ctrl+S) changes all copies. **Back to
+  the scene** brings you back.
+- **Or change a copy** and click **Apply** in the Inspector to give the changes to all others. **Revert** makes
+  the copy the same as the prefab again, and **Unpack** makes it a normal object.
+
+What you changed in one copy stays, such as its color, when the prefab changes something else. The place,
+the turn and the name always belong to the copy. A prefab can have other prefabs inside.
+
+Scripts make copies while the game runs, see the guides for [Rust](scripting.md#prefabs),
+[C#](scripting-csharp.md#prefabs) and [Lua](scripting-lua.md#prefabs).
 
 ## Particles
 
@@ -96,7 +119,7 @@ time. **Effect with Parts** is an empty one. Select it to see its **timeline** i
 ## Sound
 
 Drop `.wav`, `.mp3`, `.ogg` or `.flac` files on the editor, as with pictures. They go to the
-folder that is open in the Project panel, or to `Assits/Sounds`.
+folder that is open in the Project panel, or to `Assets/Sounds`.
 
 - **Double-click** a sound in the Project panel to hear it, and again to stop it.
 - **Drag it on an object**, and the object gets an **Audio Source** with this sound. In an empty place it
@@ -147,8 +170,8 @@ shafts, lens flare and more are with the other effects of the scene in the Inspe
 
 ## Graphics and style
 
-- **Edit > Graphics Settings** has smooth edges, sharp textures, shadows, HDR, render scale and the frame
-  limit. Finished games use the same settings, and scripts can change them.
+- **Edit > Graphics Settings** has smooth edges, sharp textures, shadows, HDR, ambient occlusion, render
+  scale and the frame limit. Finished games use the same settings, and scripts can change them.
 - On a computer with two graphics cards, such as many laptops, choose one there. **Game Card** is for the
   finished game, and **Editor Card** for the editor, from the next time you open it. Below them is the
   card that draws now. It is the same choice as in the graphics settings of Windows, and what a player

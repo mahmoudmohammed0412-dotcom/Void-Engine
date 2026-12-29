@@ -8,6 +8,7 @@ use super::asset_files::{folder_of, name_in};
 use super::build_job::show_in_explorer;
 use super::code_editor::CodePlace;
 use super::dialog::Language;
+use super::hierarchy_panel::accept_object;
 use super::icons::{self, Icon};
 use super::style::{self, px};
 use super::thumbnails::Thumbnails;
@@ -19,7 +20,7 @@ use VOID::imgui::{symbols, visual};
 const PAYLOAD: &str = "EDITOR_ASSET";
 /// Folders and scenes. Only this panel takes them.
 const MOVE_PAYLOAD: &str = "EDITOR_ASSET_MOVE";
-const HINT: &str = "  right click to create, drag files on a folder to move them";
+const HINT: &str = "  right click to create, drop an object here to make a prefab";
 
 const SLIDER_WIDTH: f32 = 110.0;
 const LIST_SIZE: f32 = 32.0;
@@ -72,7 +73,7 @@ pub(super) fn accept_asset(ui: &Ui, assets: &AssetLibrary) -> Option<(String, As
 fn use_asset(ctx: &mut EditorContext, key: &str, kind: AssetKind) {
     match kind {
         AssetKind::Model => ctx.add_model(key, None),
-        AssetKind::Scene => ctx.requests.push(Request::OpenScene(key.to_string())),
+        AssetKind::Scene | AssetKind::Prefab => ctx.requests.push(Request::OpenScene(key.to_string())),
         AssetKind::Shader | AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript => {
             let place = CodePlace::start_of(ctx.assets.path_of(key));
             ctx.requests.push(Request::Edit(place));
@@ -108,7 +109,17 @@ fn draw_create_menu(ui: &Ui, ctx: &mut EditorContext, folder: &str) {
     }
     ui.separator();
     if ui.menu_item("Shader") {
-        ctx.requests.push(Request::NewShader(folder));
+        ctx.requests.push(Request::NewShader(folder.clone()));
+    }
+    ui.separator();
+    if let Some(object) = ctx.selection.object() {
+        let name = widgets::fitted(ui, ctx.scene.name(object), px(160.0));
+        if ui.menu_item(format!("Prefab of {}", visual(&name))) {
+            ctx.requests.push(Request::NewPrefab(Some(object), folder.clone()));
+        }
+    }
+    if ui.menu_item("Empty Prefab") {
+        ctx.requests.push(Request::NewPrefab(None, folder));
     }
 }
 
@@ -122,7 +133,7 @@ impl ProjectPanel {
     /// Click a part of the path to go there, or drop a file on it.
     fn draw_path(&mut self, ui: &Ui, ctx: &mut EditorContext) {
         let open = ctx.files.folder.clone();
-        let mut target = ui.small_button("Assits").then(String::new);
+        let mut target = ui.small_button("Assets").then(String::new);
         self.accept_move(ui, ctx, "");
         let mut folder = String::new();
         for name in open.split_terminator('/') {
@@ -140,8 +151,13 @@ impl ProjectPanel {
         }
     }
 
-    /// The last item is a folder: a file that is dropped on it moves there.
+    /// The last item is a folder: a file that is dropped on it moves there, and an object
+    /// becomes a prefab.
     fn accept_move(&mut self, ui: &Ui, ctx: &mut EditorContext, folder: &str) {
+        if let Some(object) = accept_object(ui) {
+            ctx.requests.push(Request::NewPrefab(Some(object), folder.to_string()));
+            return;
+        }
         let Some(target) = ui.drag_drop_target() else { return };
         let is_file = target.accept_payload::<usize, _>(PAYLOAD, DragDropFlags::empty()).is_some();
         let is_dropped = is_file
@@ -229,7 +245,7 @@ impl ProjectPanel {
         if ui.button(format!("{}  Create", symbols::ADD)) {
             ui.open_popup("create");
         }
-        widgets::help(ui, "Make a folder, a script or a shader in the open folder");
+        widgets::help(ui, "Make a folder, a script, a shader or a prefab in the open folder");
         let fade = motion::popup(ui, "create");
         if let Some(_popup) = ui.begin_popup("create") {
             let folder = ctx.files.folder.clone();
@@ -362,6 +378,7 @@ impl ProjectPanel {
             let help = match kind {
                 AssetKind::Model => "Double click, or drag it into the scene",
                 AssetKind::Scene => "Double click to open",
+                AssetKind::Prefab => "Double click to change it, or drag it into the scene",
                 AssetKind::Texture => "Drag it to a texture in the Inspector",
                 AssetKind::Sound => "Double click to hear it, or drag it on an object",
                 AssetKind::Shader => {
@@ -430,6 +447,10 @@ impl EditorPanel for ProjectPanel {
                 self.selected = None;
             }
             self.draw_folder_menu(ui, ctx);
+        }
+        // anywhere between the files
+        if let Some(object) = accept_object(ui) {
+            ctx.requests.push(Request::NewPrefab(Some(object), open));
         }
         self.handle_keys(ui, ctx);
     }

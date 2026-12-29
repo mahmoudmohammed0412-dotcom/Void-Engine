@@ -2,8 +2,10 @@ use std::any::TypeId;
 use std::time::Instant;
 
 use super::SystemBase;
+use super::ambient_occlusion::AmbientOcclusion;
 use super::draw_list::{Batch, DrawList, Eye};
 use super::lamp_list::LampList;
+use super::probe_list::ProbeList;
 use super::screen_effects::ScreenEffects;
 use super::sun_view::{LightView, SunView};
 use crate::EngineContext;
@@ -99,6 +101,8 @@ pub struct RenderSystem {
     sun_map: MapPlace,
     spot_map: MapPlace,
     lamps: LampList,
+    probes: ProbeList,
+    ambient_occlusion: AmbientOcclusion,
     screen_effects: ScreenEffects,
 }
 
@@ -183,6 +187,7 @@ impl RenderSystem {
                         None => SunView::switch_off(program.uniforms()),
                     }
                     self.lamps.upload(program.uniforms());
+                    self.probes.upload(program.uniforms());
                     ready = Some((program.id(), slot));
                     slot
                 }
@@ -345,12 +350,14 @@ impl SystemBase for RenderSystem {
         };
         let frustum = Frustum::new(eye.view_projection);
         self.lamps.update(scene, &frustum, eye.position, ctx.graphics.spot_shadow_size());
+        self.probes.update(scene, eye.position);
         self.meshes.remove_unused();
         self.list.update(scene, std::mem::take(&mut self.added));
         let mut shadow_counts = DrawCounts::default();
         let frame = Frame { scene, globals: &globals, eye: &eye, ctx };
         let sun = self.draw_sun_shadows(&frame, &mut shadow_counts);
         self.draw_spot_shadows(&frame, &mut shadow_counts);
+        self.probes.bind();
         let batches = self.list.visible(&eye);
         let mut counts = DrawCounts::default();
         let is_solid = |batch: &Batch| {
@@ -360,6 +367,7 @@ impl SystemBase for RenderSystem {
         // the see-through ones are at the end
         let (solid, blended) = batches.split_at(batches.partition_point(is_solid));
         self.draw(solid, scene, &globals, sun.as_ref(), ctx, &mut counts);
+        self.ambient_occlusion.draw(scene, &globals, ctx.graphics.ambient_occlusion);
         self.screen_effects.draw(scene, &globals, ctx, &mut counts);
         self.draw(blended, scene, &globals, sun.as_ref(), ctx, &mut counts);
         counts.hidden = self.list.len() - counts.objects;

@@ -2,6 +2,7 @@ use std::any::TypeId;
 use std::collections::HashMap;
 
 use super::PortalViews;
+use super::probe_views::ProbeViews;
 use crate::EngineContext;
 use crate::camera::{ViewCamera, ViewTarget};
 use crate::ecs::{EngineObject, Scene};
@@ -15,15 +16,18 @@ struct TextureView {
     failed: bool,
 }
 
-/// Draws the cameras that show in a texture, such as a mirror or a screen in the world.
+/// Draws the cameras that show in a texture, such as a mirror or a screen in the world, and the
+/// pictures of the reflection probes.
 #[derive(Default)]
 pub struct TextureViews {
     views: HashMap<EngineObject, TextureView>,
+    probes: ProbeViews,
 }
 
 impl TextureViews {
     /// Call it once per frame, before the pictures on the screen.
     pub fn update(&mut self, scene: &mut Scene, engine: &mut EngineContext) {
+        self.probes.update(scene, engine);
         let cameras: Vec<_> = scene
             .components_of::<ViewCamera>()
             .filter(|(object, camera)| {

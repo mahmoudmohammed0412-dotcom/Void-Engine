@@ -248,6 +248,14 @@ function EffectPlayerClass:stop() end
 ---@field end_scale number
 
 ---Draws the material of its object over the whole picture
+---@class ReflectionProbe: Component
+---@field size vector the box in which it works
+---@field intensity number 1 changes nothing
+---@field blend number how soft it changes to the sky at the sides, from 0 to 1
+---@field box_projection boolean the sides of the box are the walls of a room
+---@field resolution integer 64, 128, 256, 512 or 1024
+---@field realtime boolean takes the picture again and again, for things that move
+
 ---@class ScreenEffect: Component
 ---@field scale number 1 is full size, 0.5 is four times faster
 ---@field smoothing number how much of the last picture stays, 0 to 0.98
@@ -335,6 +343,7 @@ local ObjectClass = {}
 ---@overload fun(self, name: "RectTransform"): RectTransform?
 ---@overload fun(self, name: "UiLayout"): UiLayout?
 ---@overload fun(self, name: "ScreenEffect"): ScreenEffect?
+---@overload fun(self, name: "ReflectionProbe"): ReflectionProbe?
 ---@overload fun(self, name: "UiText"): UiText?
 ---@overload fun(self, name: "UiImage"): UiImage?
 ---@param name string
@@ -430,6 +439,8 @@ global_light = nil
 ---@field speed_blur number blurs the sides, 0 is none
 ---@field fringe number colored edges, 0 is none
 ---@field grain number the noise of film, 0 is none
+---@field ambient_occlusion number darker corners and places under things, 0 is none, 1 is natural
+---@field ambient_occlusion_radius number how far away a thing can be to make a place darker
 ---@type Effects
 effects = nil
 
@@ -441,6 +452,7 @@ effects = nil
 ---@field shadow_distance number how far from the camera
 ---@field hdr boolean brighter than white, and glow
 ---@field render_scale number 1 is full size
+---@field ambient_occlusion boolean darker corners, where the scene has them
 ---@field vsync boolean
 ---@field fps_limit integer 0 is no limit
 ---@field card "Automatic"|"Power Saving"|"Fast" from the next start of the game on
@@ -544,6 +556,49 @@ function gamepad.set_vibration(strength) end
 ---@return number
 function gamepad.vibration() end
 
+---@class NetworkEvent
+---@field kind "joined"|"left"|"message"|"closed"
+---@field player integer who joined, left or sent it
+---@field text string the message, or why the connection closed
+
+network = {}
+---Opens a game for others. This player is number 1
+---@param port integer
+---@param players integer? how many can play, 8 without it
+---@return boolean? opened
+---@return string? reason why it did not work
+function network.host(port, players) end
+---Starts to connect. Then the state is "joined", or there is a "closed" event
+---@param address string such as "192.168.1.5"
+---@param port integer
+function network.join(address, port) end
+---Leaves the game. The host ends it for everybody
+function network.stop() end
+---@return "off"|"joining"|"hosting"|"joined"
+function network.state() end
+---@return boolean
+function network.is_host() end
+---The number of this player, 0 without a connection
+---@return integer
+function network.id() end
+---The numbers of all players, also of this one
+---@return integer[]
+function network.players() end
+---The addresses of this computer that others can join
+---@return string[]
+function network.addresses() end
+---Always arrives, and in the right order
+---@param text string
+---@param player integer? without it, it is for all the others
+function network.send(text, player) end
+---Faster, but some get lost. For what comes again soon, such as the place of a player
+---@param text string
+---@param player integer? without it, it is for all the others
+function network.send_fast(text, player) end
+---The next thing that happened. Call it until it returns nil
+---@return NetworkEvent?
+function network.receive() end
+
 audio = {}
 ---Plays a file once
 ---@param sound string such as "Sounds/jump.wav"
@@ -566,9 +621,18 @@ time = {}
 ---Seconds since the last frame
 ---@return number
 function time.delta() end
----Seconds since the start
+---Seconds since the start, without the pauses
 ---@return number
 function time.total() end
+---Like delta, but it also goes on in a pause
+---@return number
+function time.real_delta() end
+---How fast the game runs
+---@return number
+function time.scale() end
+---0 is a pause, 0.5 is slow motion
+---@param scale number
+function time.set_scale(scale) end
 
 scene = {}
 ---@param name string
@@ -578,6 +642,11 @@ function scene.find(name) end
 ---@param shape? "Cube"|"Sphere"|"Capsule"|"Plane"
 ---@return Object
 function scene.create(name, shape) end
+---A copy of a prefab, such as "Enemy" for Prefabs/Enemy.prefab
+---@param prefab string
+---@param position vector? a vec3
+---@return Object
+function scene.spawn(prefab, position) end
 ---@return Object[]
 function scene.objects() end
 ---The button that Enter and A of a gamepad click, nil while the player uses the mouse

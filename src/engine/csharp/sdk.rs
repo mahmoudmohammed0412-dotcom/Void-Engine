@@ -308,7 +308,7 @@ impl Sdk {
     }
 }
 
-/// `Assits\Scripts\A.cs(3,5): error CS1002: ; expected`.
+/// `Assets\Scripts\A.cs(3,5): error CS1002: ; expected`.
 fn read_error(line: &str) -> Option<CompileError> {
     let (start, text) = line.split_once("error ")?;
     let (code, text) = text.split_once(": ")?;

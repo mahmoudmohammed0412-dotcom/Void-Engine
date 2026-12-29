@@ -16,7 +16,7 @@ use crate::texture::{Texture, TextureFormat};
 use crate::{EngineContext, EngineError};
 
 /// `depth` is where the triangle is, for the depth test.
-const VERTEX: &str = "#version 330 core
+pub(super) const VERTEX: &str = "#version 330 core
 uniform float depth;
 out vec2 place;
 void main()
@@ -105,7 +105,7 @@ void main()
 }";
 
 /// Pictures that nobody used for so many draws are deleted.
-const MOST_IDLE: u32 = 60;
+pub(super) const MOST_IDLE: u32 = 60;
 
 /// The pictures of one effect.
 struct Layer {
@@ -370,7 +370,7 @@ fn put(
 
 /// The distance is `y / (depth + x)`, with a depth from -1 to 1. An orthographic picture has another
 /// formula, but there it only has to be different for different depths.
-fn distance_line(projection: &Mat4) -> Vec2 {
+pub(super) fn distance_line(projection: &Mat4) -> Vec2 {
     if projection.z_axis.w == 0.0 {
         return Vec2::new(-1.5, -1.0);
     }

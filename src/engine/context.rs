@@ -7,8 +7,9 @@ use crate::camera::CameraPictures;
 use crate::graphics::{Graphics, GraphicsLimits};
 use crate::imgui::TextSizes;
 use crate::input::{Gamepads, Input, Mouse};
+use crate::network::Network;
 use crate::profiler::Profiler;
-use crate::scripting::{ScriptHost, ScriptHosts};
+use crate::scripting::{Prefabs, ScriptHost, ScriptHosts};
 use crate::shader::{ShaderGlobalOverride, ShaderManager};
 use crate::time::Time;
 
@@ -29,6 +30,8 @@ pub struct EngineContext {
     pub gamepads: Gamepads,
     /// Plays sounds that belong to no object. For the others there is `AudioSource`.
     pub audio: Audio,
+    /// The other players. It stays connected when another scene opens.
+    pub network: Network,
     pub shaders: ShaderManager,
     pub globals: ShaderGlobalOverride,
     pub profiler: Profiler,
@@ -37,6 +40,8 @@ pub struct EngineContext {
     pub graphics_limits: GraphicsLimits,
     /// Runs the scripts in Lua and C#.
     pub scripts: Rc<dyn ScriptHost>,
+    /// For the scripts, see `ScriptContext::spawn`.
+    pub(crate) prefabs: Prefabs,
     /// What the cameras draw that do not show on the screen.
     pub camera_pictures: CameraPictures,
     /// The files that were dropped on the window in this frame.
@@ -77,12 +82,14 @@ impl EngineContext {
             mouse: Mouse::default(),
             gamepads: Gamepads::default(),
             audio: Audio::default(),
+            network: Network::default(),
             shaders,
             globals: ShaderGlobalOverride::default(),
             profiler: Profiler::default(),
             graphics: Graphics::default(),
             graphics_limits,
             scripts: Rc::new(ScriptHosts::new().expect("Lua always starts")),
+            prefabs: Prefabs::default(),
             camera_pictures: CameraPictures::default(),
             dropped_files: Vec::new(),
             ui_text: TextSizes::default(),

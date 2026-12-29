@@ -5,7 +5,8 @@ use glam::Vec3;
 
 use super::Sdk;
 use crate::EngineContext;
-use crate::component::{Behaviour, ScriptContext, Transform};
+use crate::assets::AssetLibrary;
+use crate::component::{Behaviour, ComponentRegistry, ScriptContext, Transform};
 use crate::core::KeyCode;
 use crate::ecs::{EngineObject, Scene};
 use crate::input::GamepadState;
@@ -26,6 +27,7 @@ struct Rig {
     sdk: Sdk,
     folder: PathBuf,
     files: Vec<(PathBuf, String)>,
+    prefabs: (ComponentRegistry, AssetLibrary),
     _lock: MutexGuard<'static, ()>,
 }
 
@@ -36,8 +38,9 @@ impl Rig {
         let sdk = Sdk::find().ok()?;
         let folder = target().join(name);
         std::fs::create_dir_all(folder.join("Scripts")).unwrap();
-        let ctx = EngineContext::for_tests();
-        Some(Self { scene: Scene::for_tests(), ctx, sdk, folder, files: Vec::new(), _lock: lock })
+        let (scene, ctx) = (Scene::for_tests(), EngineContext::for_tests());
+        let prefabs = write_enemy(&folder);
+        Some(Self { scene, ctx, sdk, folder, files: Vec::new(), prefabs, _lock: lock })
     }
 
     fn try_load(&mut self, scripts: &[(&str, &str)]) -> Result<(), Vec<super::CompileError>> {
@@ -72,7 +75,8 @@ impl Rig {
 
     fn update(&mut self) {
         self.ctx.time.advance(0.5);
-        self.scene.update(&mut self.ctx);
+        let (registry, assets) = &mut self.prefabs;
+        run_scene(&mut self.scene, &mut self.ctx, registry, assets);
     }
 
     fn field(&self, object: EngineObject, name: &str) -> FieldValue {
@@ -382,6 +386,10 @@ fn scripts_use_the_whole_engine() {
                     Is(Gamepad.LeftTrigger() == 0 && Gamepad.RightTrigger() == 1);
                     Gamepad.deadZone = 0.25f; Is(Gamepad.deadZone == 0.25f);
                     Is(!Gamepad.CanVibrate() && Gamepad.vibration == 1);
+                    Is(Network.state == "off" && Network.id == 0 && Network.players.Length == 0);
+                    Network.Host(0, 4); Is(Network.isHost && Network.players[0] == 1 && Network.addresses != null);
+                    Network.Send("hi"); Network.SendFast("hi", 2); Is(!Network.Receive(out var _)); Network.Stop();
+                    Is(Network.state == "off");
                     Gamepad.vibration = 0.5f; Gamepad.Vibrate(1, 0.5f, 60); Gamepad.Vibrate(1, 1, 60, 2); Gamepad.StopVibration(2);
                     UiButton pick = Scene.Create("pick").AddComponent<UiButton>();
                     Is(pick.navigation); pick.navigation = false; Is(!pick.navigation);
@@ -535,6 +543,28 @@ fn a_game_gets_only_what_it_needs() {
     assert!(files.iter().all(|(_, path)| path.is_file()));
     let size: u64 = files.iter().map(|(_, path)| path.metadata().unwrap().len()).sum();
     assert!(size < 45_000_000, "{size}");
+}
+
+#[test]
+fn scripts_make_copies_of_prefabs() {
+    let mut rig = rig!("prefabs");
+    rig.load(&[(
+        "Spawner",
+        "class Spawner : Behaviour {
+            void Start() {
+                var enemy = Scene.Spawn(\"Enemy\", new Vector3(1, 2, 3));
+                enemy.name = \"First\";
+                Instantiate(\"Prefabs/Enemy.prefab\");
+                Scene.Spawn(\"Nobody\");
+            }
+        }",
+    )]);
+    rig.object("csharp_spawner", &["Spawner"]);
+    rig.update();
+    let find = |name: &str| rig.scene.find_engine_object(name).unwrap();
+    assert_eq!(rig.position(find("First")), Vec3::new(1.0, 2.0, 3.0));
+    assert_eq!(rig.position(find("Enemy")), Vec3::ZERO);
+    assert_eq!(rig.messages("csharp_spawner stopped").len(), 1);
 }
 
 /// The examples of the guide. One without a class is put into the `Start` of its own.

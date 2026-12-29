@@ -198,6 +198,16 @@ impl FrameBuffer {
         self.copy(&self.picture, target.picture.renderer_id, sides, filter);
     }
 
+    /// Fills a part of the texture that is in use, such as one side of a cube.
+    pub(crate) fn copy_to_bound(&self, target: u32) {
+        let (width, height) = (self.color.width() as i32, self.color.height() as i32);
+        unsafe {
+            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, self.picture.renderer_id);
+            gl::CopyTexSubImage2D(target, 0, 0, 0, 0, 0, width, height);
+            gl::BindFramebuffer(gl::READ_FRAMEBUFFER, 0);
+        }
+    }
+
     pub(crate) fn copy_to_texture(&self, texture: &Texture) {
         unsafe { gl::BindFramebuffer(gl::READ_FRAMEBUFFER, self.picture.renderer_id) }
         texture.copy_frame(self.color.settings().format, (self.color.width(), self.color.height()));

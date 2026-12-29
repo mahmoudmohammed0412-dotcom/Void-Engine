@@ -99,6 +99,60 @@ public static class Gamepad
     public static float vibration { get => part.Get("vibration"); set => part.Set("vibration", value); }
 }
 
+/// <summary>What happened in the network, see Network.Receive.</summary>
+public struct NetworkEvent
+{
+    /// <summary>"joined", "left", "message", or "closed" when the connection to the host ended.</summary>
+    public string kind;
+    /// <summary>Who joined, left or sent the message.</summary>
+    public int player;
+    /// <summary>The message, or why the connection ended.</summary>
+    public string text;
+}
+
+/// <summary>
+/// Connects games on several computers. One player hosts and has the number 1, and the others join.
+/// It stays connected when another scene opens.
+/// </summary>
+public static class Network
+{
+    /// <summary>"off", "joining", "hosting" or "joined".</summary>
+    public static string state => Engine.Call(Function.Network, "state");
+    public static bool isHost => state == "hosting";
+    /// <summary>The number of this player: 1 for the host, 0 without a connection.</summary>
+    public static int id => Engine.Call(Function.Network, "id");
+    /// <summary>The numbers of all players, also of this one.</summary>
+    public static int[] players => System.Array.ConvertAll(Words("players"), int.Parse);
+    /// <summary>The addresses of this computer that others can join.</summary>
+    public static string[] addresses => Words("addresses");
+
+    private static string[] Words(string what) =>
+        ((string)Engine.Call(Function.Network, what)).Split(' ', System.StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>Opens a game for others. Throws an EngineException when another program uses the port.</summary>
+    public static void Host(int port, int mostPlayers = 8) => Engine.Call(Function.Network, "host", mostPlayers, port);
+    /// <summary>Starts to connect. Then the state is "joined", or there is a "closed" event.</summary>
+    public static void Join(string address, int port) => Engine.Call(Function.Network, "join", address, port);
+    /// <summary>Leaves the game. The host ends it for everybody.</summary>
+    public static void Stop() => Engine.Call(Function.Network, "stop");
+
+    /// <summary>Always arrives, and in the right order. Without a player it is for all the others.</summary>
+    public static void Send(string text, int player = 0) => Engine.Call(Function.Network, "send", text, player);
+    /// <summary>Faster, but some get lost. For what comes again soon, such as the place of a player.</summary>
+    public static void SendFast(string text, int player = 0) => Engine.Call(Function.Network, "send_fast", text, player);
+
+    /// <summary>The next thing that happened. Call it until it returns false.</summary>
+    public static bool Receive(out NetworkEvent found)
+    {
+        Value[] values = Engine.CallMany(Function.Network, "receive");
+        found = default;
+        if (values[0].isNone)
+            return false;
+        found = new NetworkEvent { kind = values[0], player = values[1], text = values[2] };
+        return true;
+    }
+}
+
 /// <summary>Sounds that belong to no object. For the others there is AudioSource.</summary>
 public static class Audio
 {
@@ -122,6 +176,10 @@ public static class Time
     public static float deltaTime => Engine.Call(Function.DeltaTime);
     /// <summary>The time since the program started, in seconds.</summary>
     public static float time => Engine.Call(Function.TotalTime);
+    /// <summary>Like deltaTime, but it also goes on in a pause.</summary>
+    public static float unscaledDeltaTime => Engine.Call(Function.RealDeltaTime);
+    /// <summary>How fast the game runs: 0 is a pause, 0.5 is slow motion.</summary>
+    public static float timeScale { get => Engine.Call(Function.TimeScale); set => Engine.Call(Function.SetTimeScale, value); }
 }
 
 public enum Shape { Cube, Sphere, Capsule, Plane }
@@ -133,6 +191,10 @@ public static class Scene
 
     /// <summary>A new empty object.</summary>
     public static EngineObject Create(string name) => Engine.Call(Function.Create, name, default(Value));
+
+    /// <summary>A copy of a prefab, such as "Enemy" for Prefabs/Enemy.prefab.</summary>
+    public static EngineObject Spawn(string prefab) => Engine.Call(Function.Spawn, prefab, default(Value));
+    public static EngineObject Spawn(string prefab, Vector3 position) => Engine.Call(Function.Spawn, prefab, position);
 
     /// <summary>A new object that you can see, with a Collider.</summary>
     public static EngineObject Create(string name, Shape shape) =>
@@ -334,6 +396,10 @@ public static class Effects
     public static float fringe { get => part.Get("fringe"); set => part.Set("fringe", value); }
     /// <summary>The noise of film. 0 is none.</summary>
     public static float grain { get => part.Get("grain"); set => part.Set("grain", value); }
+    /// <summary>Darker corners and places under things. 0 is none, 1 is natural.</summary>
+    public static float ambientOcclusion { get => part.Get("ambient_occlusion"); set => part.Set("ambient_occlusion", value); }
+    /// <summary>How far away a thing can be to make a place darker.</summary>
+    public static float ambientOcclusionRadius { get => part.Get("ambient_occlusion_radius"); set => part.Set("ambient_occlusion_radius", value); }
 }
 
 /// <summary>The settings of the player. A finished game remembers them.</summary>
@@ -348,6 +414,7 @@ public static class Graphics
     public static int fpsLimit { get => part.Get("fps_limit"); set => part.Set("fps_limit", value); }
     public static float shadowDistance { get => part.Get("shadow_distance"); set => part.Set("shadow_distance", value); }
     public static float renderScale { get => part.Get("render_scale"); set => part.Set("render_scale", value); }
+    public static bool ambientOcclusion { get => part.Get("ambient_occlusion"); set => part.Set("ambient_occlusion", value); }
     public static bool hdr { get => part.Get("hdr"); set => part.Set("hdr", value); }
     /// <summary>The game uses it from its next start on.</summary>
     public static GraphicsCard card { get => part.GetChoice<GraphicsCard>("card"); set => part.Set("card", value.ToString()); }

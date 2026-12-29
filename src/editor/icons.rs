@@ -16,6 +16,7 @@ pub(super) enum Icon {
     Folder,
     Texture,
     Model,
+    Prefab,
     Scene,
     /// An object without a mesh.
     Empty,
@@ -23,6 +24,7 @@ pub(super) enum Icon {
     Camera,
     Light,
     Lamp,
+    ReflectionProbe,
     Sound,
     Particles,
     Effect,
@@ -52,6 +54,7 @@ impl From<AssetKind> for Icon {
             AssetKind::Sound => Self::Sound,
             AssetKind::Model => Self::Model,
             AssetKind::Scene => Self::Scene,
+            AssetKind::Prefab => Self::Prefab,
             AssetKind::Shader => Self::Shader,
             AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript => Self::Script,
         }
@@ -206,6 +209,10 @@ impl Pen {
                 self.line(&[(0.02, 0.1), (0.2, -0.0), (0.42, 0.2)], green);
             }
             Icon::Model => self.cube(blue, true),
+            Icon::Prefab => {
+                self.cube(green, true);
+                self.dot((0.0, 0.0), 0.1, green);
+            }
             Icon::Cube => self.cube(gray, true),
             Icon::Empty => self.cube(gray, false),
             Icon::Scene => self.landscape(),
@@ -256,6 +263,12 @@ impl Pen {
                 self.shape(&bulb, yellow);
                 self.line(&[(-0.12, 0.36), (0.12, 0.36)], gray);
                 self.line(&[(-0.05, 0.46), (0.05, 0.46)], gray);
+            }
+            Icon::ReflectionProbe => {
+                // a mirror ball
+                self.circle((0.0, 0.0), 0.42, blue);
+                self.line(&[(-0.24, -0.02), (-0.16, -0.18), (-0.02, -0.25)], blue);
+                self.dot((0.16, 0.16), 0.07, blue);
             }
             Icon::Particles => {
                 // sparks that fly up from one place

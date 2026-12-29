@@ -61,6 +61,17 @@ impl Texture {
         Self::create(image.width(), image.height(), settings, Some(&image))
     }
 
+    /// Not on the graphics card.
+    #[cfg(test)]
+    pub(crate) fn for_tests() -> Self {
+        Self {
+            texture_id: 0,
+            size: Cell::new((1, 1)),
+            settings: TextureSettings::default(),
+            sharpness: Cell::new(1),
+        }
+    }
+
     /// One byte per pixel, shown as gray.
     pub fn from_gray(bytes: &[u8], width: u32, height: u32, filter: FilterMode) -> Self {
         let settings = TextureSettings {
@@ -186,6 +197,10 @@ impl Texture {
 
 impl Drop for Texture {
     fn drop(&mut self) {
+        // the one of a test
+        if self.texture_id == 0 {
+            return;
+        }
         unsafe { gl::DeleteTextures(1, &self.texture_id) }
     }
 }

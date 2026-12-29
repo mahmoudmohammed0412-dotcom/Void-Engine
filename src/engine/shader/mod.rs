@@ -8,8 +8,7 @@ mod uniform;
 mod uniform_value;
 mod vertex_code;
 
-pub(crate) use shader::Program;
-pub(crate) use shader::included_files;
+pub(crate) use shader::{Program, included_files, probe_slot};
 pub use shader::{Blend, Shader, ShaderType, included_names};
 pub use shader_global_context::ShaderGlobalContext;
 pub use shader_global_override::ShaderGlobalOverride;

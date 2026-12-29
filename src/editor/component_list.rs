@@ -13,8 +13,8 @@ use VOID::geometry::Primitive;
 use VOID::lamp::Lamp;
 use VOID::particle::ParticleSystem;
 use VOID::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
-use VOID::render::ScreenEffect;
-use VOID::scene_file::{ComponentOrder, MissingScripts};
+use VOID::render::{ReflectionProbe, ScreenEffect};
+use VOID::scene_file::{ComponentOrder, MissingScripts, PrefabLink};
 use VOID::scripting::{FileScript, FileScripts, script_name};
 use VOID::sprite::SpriteRender;
 use VOID::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
@@ -40,13 +40,14 @@ pub(super) struct Part {
 }
 
 /// The same order as Unity.
-fn known_types() -> [TypeId; 21] {
+fn known_types() -> [TypeId; 22] {
     [
         TypeId::of::<Mesh>(),
         TypeId::of::<MeshRender>(),
         TypeId::of::<Material>(),
         TypeId::of::<SpriteRender>(),
         TypeId::of::<Lamp>(),
+        TypeId::of::<ReflectionProbe>(),
         TypeId::of::<AudioSource>(),
         TypeId::of::<EffectPlayer>(),
         TypeId::of::<EffectPart>(),
@@ -79,7 +80,12 @@ impl Part {
         types.sort_by_key(|id| known.iter().position(|other| other == id).unwrap_or(known.len()));
         let mut parts = Vec::new();
         for type_id in types {
-            if [TypeId::of::<Transform>(), TypeId::of::<ComponentOrder>()].contains(&type_id) {
+            let hidden = [
+                TypeId::of::<Transform>(),
+                TypeId::of::<ComponentOrder>(),
+                TypeId::of::<PrefabLink>(),
+            ];
+            if hidden.contains(&type_id) {
                 continue;
             }
             if let Some(scripts) = ctx.scene.get_component::<FileScripts>(object)
@@ -153,12 +159,14 @@ impl Part {
             Icon::Material,
             Icon::Texture,
             Icon::Lamp,
+            Icon::ReflectionProbe,
             Icon::Sound,
             Icon::Effect,
             Icon::EffectPart,
             Icon::Particles,
             Icon::Camera,
             Icon::Camera,
+            Icon::Render,
             Icon::Collider,
             Icon::Rigidbody,
             Icon::Collider2D,
@@ -169,7 +177,7 @@ impl Part {
             Icon::UiText,
             Icon::UiButton,
         ];
-        let known = known_types().into_iter().zip(icons);
+        let known: [(TypeId, Icon); 22] = std::array::from_fn(|i| (known_types()[i], icons[i]));
         known.into_iter().find(|(other, _)| *other == type_id).map_or(Icon::Script, |(_, i)| i)
     }
 
@@ -270,6 +278,8 @@ fn add_new(ctx: &mut EditorContext, object: EngineObject, type_id: TypeId) {
         ctx.scene.add_component(object, camera);
     } else if is(TypeId::of::<Portal>()) {
         ctx.scene.add_component(object, Portal::default());
+    } else if is(TypeId::of::<ReflectionProbe>()) {
+        ctx.scene.add_component(object, ReflectionProbe::default());
     } else if is(TypeId::of::<ScreenEffect>()) {
         ctx.scene.add_component(object, ScreenEffect::default());
     } else if is(TypeId::of::<Collider>()) {
@@ -325,6 +335,7 @@ impl Addable {
             of_type("", TypeId::of::<Material>(), "Material"),
             of_type("", TypeId::of::<SpriteRender>(), "SpriteRender"),
             of_type("", TypeId::of::<Lamp>(), "Lamp"),
+            of_type("", TypeId::of::<ReflectionProbe>(), "ReflectionProbe"),
             of_type("", TypeId::of::<AudioSource>(), "AudioSource"),
             of_type("", TypeId::of::<ParticleSystem>(), "ParticleSystem"),
             of_type("", TypeId::of::<EffectPlayer>(), "EffectPlayer"),
@@ -344,7 +355,7 @@ impl Addable {
         let is_sprite = ctx.scene.get_component::<SpriteRender>(object).is_some();
         if is_sprite {
             // a sprite mostly wants the 2D ones
-            all[12..16].rotate_left(2);
+            all[13..17].rotate_left(2);
         }
         let (has_3d, has_2d) = (has_3d(ctx.scene, object), has_2d(ctx.scene, object));
         for addable in &mut all {

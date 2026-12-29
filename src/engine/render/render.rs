@@ -129,6 +129,7 @@ impl Render {
             self.ctx.mouse.update();
             self.ctx.input.update();
             self.ctx.gamepads.update();
+            self.ctx.network.update();
             self.ctx.dropped_files.clear();
             self.update();
             self.ctx.profiler.end_frame(gpu);

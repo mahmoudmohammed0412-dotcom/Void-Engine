@@ -11,7 +11,8 @@ use crate::lamp::Lamp;
 use crate::lua::api::Kind;
 use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
-use crate::render::ScreenEffect;
+use crate::render::{ReflectionProbe, ScreenEffect};
+use crate::scene_file::PrefabLink;
 use crate::scripting::FileScripts;
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
@@ -65,6 +66,7 @@ pub(crate) fn add_component(scene: &mut Scene, object: EngineObject, kind: Kind)
         Kind::ViewCamera => scene.add_component(object, ViewCamera::default()),
         Kind::Portal => scene.add_component(object, Portal::default()),
         Kind::ScreenEffect => scene.add_component(object, ScreenEffect::default()),
+        Kind::ReflectionProbe => scene.add_component(object, ReflectionProbe::default()),
         Kind::Rigidbody => {
             let is_sprite = scene.get_component::<SpriteRender>(object).is_some();
             let body = if is_sprite { Rigidbody::flat() } else { Rigidbody::default() };
@@ -118,6 +120,7 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         ViewCamera,
         Portal,
         ScreenEffect,
+        ReflectionProbe,
         Rigidbody,
         Collider,
         Rigidbody2D,
@@ -127,7 +130,8 @@ fn copy_components(scene: &mut Scene, from: EngineObject, to: EngineObject) {
         UiImage,
         UiButton,
         UiLayout,
-        FileScripts
+        FileScripts,
+        PrefabLink
     );
     if let Some(render) = scene.get_component::<MeshRender>(from).cloned() {
         let active = scene.is_component_active(from, TypeId::of::<MeshRender>());

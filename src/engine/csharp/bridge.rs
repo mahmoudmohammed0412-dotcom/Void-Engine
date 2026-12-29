@@ -12,11 +12,13 @@ use crate::core::{KeyCode, MouseCode};
 use crate::ecs::{Background, EngineObject};
 use crate::log::{self, Level, Place};
 use crate::lua::api::{
-    Kind, Part, Prop, ask_effect, ask_gamepad, ask_particles, ask_source, look, vibrate,
+    Kind, MOST_PLAYERS, Part, Prop, ask_effect, ask_gamepad, ask_particles, ask_source, look,
+    player_of, vibrate,
 };
+use crate::network::Network;
 use crate::particle::ParticleSystem;
 use crate::physics::{Rigidbody, Rigidbody2D};
-use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer};
+use crate::scripting::{add_component, copy_tree, create_object, parent_of, set_layer, spawn};
 use crate::vfx::EffectPlayer;
 
 /// The same as in `library/Engine.cs`.
@@ -73,6 +75,7 @@ functions!(
     PlaySound,
     Gamepad,
     Vibrate,
+    Network,
     LookAt,
     Exists,
     GetName,
@@ -91,6 +94,7 @@ functions!(
     RemoveScript,
     Find,
     Create,
+    Spawn,
     Objects,
     LoadScene,
     Quit,
@@ -107,6 +111,9 @@ functions!(
     IsCursorVisible,
     DeltaTime,
     TotalTime,
+    RealDeltaTime,
+    TimeScale,
+    SetTimeScale,
     Log,
     AddType,
     AddField,
@@ -527,6 +534,7 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
             let shake = [number(1) as f32, number(2) as f32, number(3) as f32];
             with(|ctx| vibrate(&mut ctx.engine.gamepads, player, shake))?.map(done)
         }
+        Function::Network => ask_network(arguments),
         Function::SelectedButton => with(|ctx| ctx.scene.selected_button()).map(maybe),
         Function::SelectButton => {
             let button = object().ok();
@@ -621,6 +629,10 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
             with(|ctx| create_object(ctx, &name, shape.as_deref()))?
                 .map(|object| maybe(Some(object)))
         }
+        Function::Spawn => {
+            let (name, position) = (text(0)?, arguments.vec3(1).ok());
+            with(|ctx| spawn(ctx, &name, position))?.map(|object| maybe(Some(object)))
+        }
         Function::Objects => with(|ctx| ctx.scene.objects()).map(Answer::Objects),
         Function::LoadScene => {
             let name = text(0)?;
@@ -681,6 +693,11 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
         Function::IsCursorVisible => with(|ctx| ctx.engine.mouse.is_cursor_visible()).map(yes),
         Function::DeltaTime => with(|ctx| Prop::Number(ctx.engine.time.delta().into()).into()),
         Function::TotalTime => with(|ctx| Prop::Number(ctx.engine.time.total().into()).into()),
+        Function::RealDeltaTime => {
+            with(|ctx| Prop::Number(ctx.engine.time.real_delta().into()).into())
+        }
+        Function::TimeScale => with(|ctx| Prop::Number(ctx.engine.time.scale.into()).into()),
+        Function::SetTimeScale => with(|ctx| ctx.engine.time.scale = number(0) as f32).map(done),
 
         // also works in a constructor and in another thread
         Function::Log => {
@@ -708,6 +725,55 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
             host()?.forget_script(object()?, &text(1)?);
             Ok(done(()))
         }
+    }
+}
+
+/// The first value says what, as in the functions of `Network` in `library/World.cs`.
+fn ask_network(arguments: &Arguments) -> Result<Answer> {
+    let what = arguments.text(0)?;
+    let done = |()| Prop::Nil.into();
+    let port = arguments.number(2) as u16;
+    let whole = |value: usize| Prop::Whole(value as i64).into();
+    let text = |text: &str| Prop::Text(text.to_string());
+    match what.as_str() {
+        "host" => {
+            let players = arguments.number(1).max(0.0) as usize;
+            let players = if players == 0 { MOST_PLAYERS } else { players };
+            with(|ctx| ctx.engine.network.host(port, players))?.map(done)
+        }
+        "join" => {
+            let address = arguments.text(1)?;
+            with(|ctx| ctx.engine.network.join(&address, port)).map(done)
+        }
+        "stop" => with(|ctx| ctx.engine.network.stop()).map(done),
+        "state" => with(|ctx| text(ctx.engine.network.state().name()).into()),
+        "id" => with(|ctx| whole(ctx.engine.network.id().into())),
+        "players" => {
+            let players = with(|ctx| ctx.engine.network.players())?;
+            let players: Vec<_> = players.iter().map(u8::to_string).collect();
+            Ok(text(&players.join(" ")).into())
+        }
+        "addresses" => Ok(text(&Network::addresses().join(" ")).into()),
+        "send" | "send_fast" => {
+            let message = arguments.text(1)?;
+            let player = match arguments.number(2) {
+                0.0 => None,
+                player => Some(player_of(player)?),
+            };
+            with(|ctx| match what.as_str() {
+                "send" => ctx.engine.network.send(&message, player),
+                _ => ctx.engine.network.send_fast(&message, player),
+            })?
+            .map(done)
+        }
+        "receive" => with(|ctx| match ctx.engine.network.receive() {
+            Some(event) => {
+                let player = Prop::Whole(event.player().into());
+                Answer::Many([text(event.name()), player, text(event.text()), Prop::Nil])
+            }
+            None => Prop::Nil.into(),
+        }),
+        _ => Err(format!("the network has no {what}")),
     }
 }
 

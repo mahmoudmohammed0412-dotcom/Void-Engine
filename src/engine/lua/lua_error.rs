@@ -6,10 +6,10 @@ use crate::scripting::script_name;
 
 /// The path of a script file from the project folder, as Lua and the Console show it.
 pub(super) fn chunk_name(file: &str) -> String {
-    format!("Assits/{file}")
+    format!("Assets/{file}")
 }
 
-/// `Assits/Scripts/Player.lua:12: text` is the file, the line and the text.
+/// `Assets/Scripts/Player.lua:12: text` is the file, the line and the text.
 fn split_place(line: &str) -> Option<(&str, u32, &str)> {
     let end = line.find(".lua:")? + ".lua".len();
     let (number, text) = line[end + 1..].split_once(':')?;

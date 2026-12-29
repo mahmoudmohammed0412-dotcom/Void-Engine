@@ -20,6 +20,8 @@ static OUTPUT: LazyLock<Regex> = LazyLock::new(|| regex(r"\bgl_Position\b([^;]*)
 static SHADOW: LazyLock<Regex> = LazyLock::new(|| regex(r"\bfloat\s+lightShadow\s*\([^)]*\)\s*;"));
 static LAMP: LazyLock<Regex> =
     LazyLock::new(|| regex(r"\bvec3\s+lamp(Light|Shine)\s*\([^)]*\)\s*;"));
+static REFLECTION: LazyLock<Regex> =
+    LazyLock::new(|| regex(r"\bvec3\s+worldReflection\s*\([^)]*\)\s*;"));
 static DISCARD: LazyLock<Regex> = LazyLock::new(|| regex(r"\bdiscard\b"));
 
 /// The same code with one `model` for each object of a group instead of one for all.
@@ -42,6 +44,11 @@ pub(super) fn wants_shadows(fragment: &str) -> bool {
 /// True when the fragment code asks for `lampLight` or `lampShine`, but does not have its own.
 pub(super) fn wants_lamps(fragment: &str) -> bool {
     LAMP.is_match(&COMMENT.replace_all(fragment, ""))
+}
+
+/// True when the fragment code asks for `worldReflection`, but does not have its own.
+pub(super) fn wants_reflections(fragment: &str) -> bool {
+    REFLECTION.is_match(&COMMENT.replace_all(fragment, ""))
 }
 
 /// True when some pixels of a triangle can be missing.
@@ -101,9 +108,9 @@ mod tests {
             ("ShadersFiles/LitShader", true),
             ("ShadersFiles/ReflectShader", true),
             ("ShadersFiles/funtest/wavVertex", false),
-            ("Assits/Shaders/Lighting.shader", true),
-            ("Assits/Shaders/Water.shader", false),
-            ("Assits/Shaders/Lightning.shader", false),
+            ("Assets/Shaders/Lighting.shader", true),
+            ("Assets/Shaders/Water.shader", false),
+            ("Assets/Shaders/Lightning.shader", false),
         ] {
             let vertex = vertex_of(file);
             assert_eq!(keeps_shape(&vertex), keeps, "{file}");
@@ -138,6 +145,8 @@ mod tests {
         assert!(wants_lamps("vec3 lampLight(vec3 position, vec3 normal);"));
         assert!(wants_lamps("vec3 lampShine(vec3 p, vec3 n, vec3 toEye, float sharpness);"));
         assert!(!wants_lamps("// vec3 lampLight(vec3 position, vec3 normal);"));
+        let asks = "vec3 worldReflection(vec3 position, vec3 direction, float roughness);";
+        assert!(wants_reflections(asks) && !wants_reflections(&format!("// {asks}")));
         assert!(has_holes("if (a < 0.5) discard;") && !has_holes("// discard"));
     }
 

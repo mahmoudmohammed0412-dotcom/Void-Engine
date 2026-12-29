@@ -1,6 +1,9 @@
+use glam::Vec3;
+
 use super::{Component, Transform};
 use crate::EngineContext;
 use crate::ecs::{EngineObject, Scene};
+use crate::scripting::spawn;
 
 /// A script. `start` runs once, before the first `update`.
 pub trait Behaviour: Component {
@@ -41,5 +44,11 @@ impl ScriptContext<'_> {
     /// Replaces the component of the same type, if there is one.
     pub fn add_component<T: Component>(&mut self, component: T) {
         self.scene.add_component(self.object, component);
+    }
+
+    /// Makes a copy of a prefab. `Enemy` is the same as `Prefabs/Enemy.prefab`.
+    /// None when it can not be read, and the Console says why.
+    pub fn spawn(&mut self, prefab: &str, position: Vec3) -> Option<EngineObject> {
+        spawn(self, prefab, Some(position)).inspect_err(|e| report!(Error, "{e}")).ok()
     }
 }

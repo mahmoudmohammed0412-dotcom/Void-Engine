@@ -4,8 +4,8 @@ mod asset_library;
 
 use asset_library::FOLDER;
 pub use asset_library::{
-    AssetKind, AssetLibrary, CSHARP_EXTENSION, LUA_EXTENSION, RUST_EXTENSION, SCENE_EXTENSION,
-    SCENE_FOLDER, SCRIPT_FOLDER, SHADER_EXTENSION, SHADER_FOLDER, material_files, moved_key,
+    AssetKind, AssetLibrary, CSHARP_EXTENSION, LUA_EXTENSION, PREFAB_EXTENSION, PREFAB_FOLDER,
+    RUST_EXTENSION, SCENE_EXTENSION, SCENE_FOLDER, SCRIPT_FOLDER, SHADER_EXTENSION, SHADER_FOLDER, material_files, moved_key,
 };
 
 /// The settings of a built game. Its folder has all the files of the game.

@@ -8,7 +8,7 @@ use glam::{Quat, Vec2, Vec3, Vec4};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::{ComponentOrder, SceneView};
+use super::{ComponentOrder, PrefabLink, SceneView};
 use crate::assets::{AssetLibrary, SCENE_EXTENSION, SCENE_FOLDER, moved_key};
 use crate::audio::AudioSource;
 use crate::camera::{CameraOutput, ECamera, Projection, ViewCamera};
@@ -22,7 +22,7 @@ use crate::light::{GlobalLight, Light, looking_along};
 use crate::particle::ParticleSystem;
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
 use crate::reflect::FieldValue;
-use crate::render::{Effects, ScreenEffect};
+use crate::render::{Effects, ReflectionProbe, ScreenEffect};
 use crate::scripting::{FileScript, FileScripts};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
@@ -36,8 +36,9 @@ use crate::{EngineContext, EngineError};
 /// 7 added sprites, 8 added scripts in Lua, 9 added shadows,
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
 /// 13 has the camera and the light as objects, a global light and 2D physics,
-/// 14 added particles, 15 added effects with parts, 16 added layouts, 17 added sounds.
-const VERSION: u32 = 17;
+/// 14 added particles, 15 added effects with parts, 16 added layouts, 17 added sounds,
+/// 18 added reflection probes and prefabs.
+pub(super) const VERSION: u32 = 18;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -46,7 +47,7 @@ pub fn short_scene_name(key: &str) -> Option<&str> {
 }
 
 /// Changes all texts that name the file. True when there was one.
-fn move_keys(value: &mut Value, from: &str, to: &str) -> bool {
+pub(super) fn move_keys(value: &mut Value, from: &str, to: &str) -> bool {
     match value {
         Value::String(text) => {
             let Some(moved) = moved_key(text, from, to) else { return false };
@@ -88,7 +89,7 @@ pub struct SceneData {
     #[serde(default)]
     effects: Option<Effects>,
     /// A parent is always before its children. The undo steps share the ones that are the same.
-    objects: Vec<Rc<ObjectData>>,
+    pub(super) objects: Vec<Rc<ObjectData>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -146,6 +147,8 @@ pub struct ObjectData {
     pub portal: Option<Saved<Portal>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub screen_effect: Option<Saved<ScreenEffect>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reflection_probe: Option<Saved<ReflectionProbe>>,
     pub scripts: Vec<ScriptData>,
     /// The name is the key of the file. There are only the fields that were changed.
     #[serde(default)]
@@ -163,6 +166,9 @@ pub struct ObjectData {
     /// Of the components in the Inspector. Empty is the normal order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub order: Vec<String>,
+    /// The key of the prefab that this object is a copy of, with everything below it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefab: Option<String>,
 }
 
 impl ObjectData {
@@ -189,6 +195,7 @@ impl ObjectData {
             camera: None,
             portal: None,
             screen_effect: None,
+            reflection_probe: None,
             scripts: Vec::new(),
             lua: Vec::new(),
             rigidbody: None,
@@ -197,6 +204,7 @@ impl ObjectData {
             collider_2d: None,
             ui: UiData::default(),
             order: Vec::new(),
+            prefab: None,
         }
     }
 
@@ -246,6 +254,9 @@ impl ObjectData {
         if !is("ScreenEffect") {
             self.screen_effect = None;
         }
+        if !is("ReflectionProbe") {
+            self.reflection_probe = None;
+        }
         if !is("Rigidbody") {
             self.rigidbody = None;
         }
@@ -289,6 +300,7 @@ impl ObjectData {
             || self.camera.is_some()
             || self.portal.is_some()
             || self.screen_effect.is_some()
+            || self.reflection_probe.is_some()
             || self.rigidbody.is_some()
             || self.collider.is_some()
             || self.rigidbody_2d.is_some()
@@ -476,6 +488,24 @@ pub struct Builder<'a> {
     pub assets: &'a mut AssetLibrary,
 }
 
+// files
+
+pub(super) fn read_text(path: &Path) -> Result<String, EngineError> {
+    std::fs::read_to_string(path)
+        .map_err(|source| EngineError::File { path: path.to_path_buf(), source })
+}
+
+/// The old file stays whole if the disk is full.
+pub(super) fn write_whole(path: &Path, text: &str) -> Result<(), EngineError> {
+    let temporary = path.with_extension("tmp");
+    let write = || {
+        std::fs::create_dir_all(path.parent().unwrap_or(Path::new("")))?;
+        std::fs::write(&temporary, text)?;
+        std::fs::rename(&temporary, path)
+    };
+    write().map_err(|source| EngineError::File { path: path.to_path_buf(), source })
+}
+
 // from the scene
 
 fn capture_mesh(mesh: &Mesh) -> MeshData {
@@ -640,6 +670,7 @@ pub(super) fn capture_alone(
         camera: capture_component(scene, object),
         portal: capture_component(scene, object),
         screen_effect: capture_component(scene, object),
+        reflection_probe: capture_component(scene, object),
         scripts,
         lua: capture_lua(scene, object),
         rigidbody: capture_component(scene, object),
@@ -654,6 +685,7 @@ pub(super) fn capture_alone(
             layout: capture_component(scene, object),
         },
         order,
+        prefab: scene.get_component::<PrefabLink>(object).map(|link| link.key.clone()),
     }
 }
 
@@ -871,6 +903,7 @@ impl Builder<'_> {
         add_saved(scene, object, &data.camera);
         add_saved(scene, object, &data.portal);
         add_saved(scene, object, &data.screen_effect);
+        add_saved(scene, object, &data.reflection_probe);
         add_saved(scene, object, &data.rigidbody);
         add_saved(scene, object, &data.collider);
         add_saved(scene, object, &data.rigidbody_2d);
@@ -915,6 +948,9 @@ impl Builder<'_> {
             if !data.order.is_empty() {
                 scene.add_component(object, ComponentOrder { names: data.order.clone() });
             }
+            if let Some(key) = &data.prefab {
+                scene.add_component(object, PrefabLink { key: key.clone() });
+            }
             scene.set_active(object, data.active);
             scene.set_layer(object, data.layer);
 
@@ -942,7 +978,7 @@ impl Builder<'_> {
     pub fn add(
         &mut self,
         scene: &mut Scene,
-        objects: &[ObjectData],
+        objects: &[impl Borrow<ObjectData>],
         parent: Option<Parent>,
     ) -> Option<EngineObject> {
         self.build(scene, objects, parent, &mut HashMap::new()).first().copied()
@@ -1013,21 +1049,12 @@ impl SceneData {
         // numbers such as NaN are written but can not be read again
         serde_json::from_str::<SceneFile>(&text)
             .map_err(|e| failed(format!("not saved, a value is not a normal number ({e})")))?;
-
-        // the old file stays whole if the disk is full
-        let temporary = path.with_extension("tmp");
-        let write = || {
-            std::fs::create_dir_all(path.parent().unwrap_or(Path::new("")))?;
-            std::fs::write(&temporary, text)?;
-            std::fs::rename(&temporary, path)
-        };
-        write().map_err(|source| EngineError::File { path: path.to_path_buf(), source })
+        write_whole(path, &text)
     }
 
     /// Reads a scene file. The scene changes with `apply`.
     pub fn load(path: &Path) -> Result<(Self, Option<SceneView>), EngineError> {
-        let text = std::fs::read_to_string(path)
-            .map_err(|source| EngineError::File { path: path.to_path_buf(), source })?;
+        let text = read_text(path)?;
         let failed = |reason: String| EngineError::Scene { path: path.to_path_buf(), reason };
         let file: SceneFile = serde_json::from_str(&text).map_err(|e| failed(e.to_string()))?;
         if file.version > VERSION {
@@ -1121,7 +1148,9 @@ impl SceneData {
             ..ObjectData::new("Directional Light")
         };
         let sun = sun.turned(looking_along(-place).unwrap_or_default());
-        Self::with_objects([camera, sun], Background::Sky)
+        let mut data = Self::with_objects([camera, sun], Background::Sky);
+        data.effects = Some(Effects { ambient_occlusion: 1.0, ..Effects::default() });
+        data
     }
 
     fn first_effects(&self) -> Effects {
@@ -1192,6 +1221,7 @@ impl SceneData {
             name: name.to_string(),
             active: true,
             layer: 3,
+            prefab: Some("Prefabs/Car.prefab".into()),
             parent,
             position: Vec3::new(1.0 / 3.0, -2.5e-8, 1.0e7),
             rotation: Vec3::ZERO,
@@ -1232,6 +1262,10 @@ impl SceneData {
             screen_effect: Some(Saved {
                 active: false,
                 value: ScreenEffect { scale: 0.5, smoothing: 0.9, order: 2 },
+            }),
+            reflection_probe: Some(Saved {
+                active: true,
+                value: ReflectionProbe { realtime: true, ..Default::default() },
             }),
             scripts: vec![ScriptData {
                 name: "Script".into(),

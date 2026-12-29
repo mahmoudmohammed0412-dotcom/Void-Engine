@@ -124,9 +124,9 @@ pub(super) fn is_file_name(name: &str) -> bool {
         && !name.contains(|c: char| c.is_control() || "<>:\"/\\|?*".contains(c))
 }
 
-/// What to show for a folder: `Assits/Scripts`.
+/// What to show for a folder: `Assets/Scripts`.
 fn place_of(folder: &str) -> String {
-    format!("Assits/{folder}").trim_end_matches('/').to_string()
+    format!("Assets/{folder}").trim_end_matches('/').to_string()
 }
 
 /// The new key after `name` was typed, or why it can not be used.
@@ -256,7 +256,7 @@ impl Dialog {
                 let (note, label) = if replaces {
                     ("A scene with this name exists.", "Replace")
                 } else {
-                    ("Saved in Assits/Scenes", "Save")
+                    ("Saved in Assets/Scenes", "Save")
                 };
                 match draw_name(ui, name, opened_now, note, label, valid) {
                     Some(true) => Answer::SaveAs(key, next.clone()),
@@ -288,7 +288,7 @@ impl Dialog {
                 let key = script.as_deref().map(|name| language.file(folder, name));
                 let key = key.unwrap_or_default();
                 let taken = taken || (script.is_some() && exists(&key));
-                let place = format!("Saved in Assits/{key}");
+                let place = format!("Saved in Assets/{key}");
                 let note = match (&script, taken) {
                     (None, _) => "Use English letters and numbers, such as EnemyMove.",
                     (_, true) => "A script with this name exists.",

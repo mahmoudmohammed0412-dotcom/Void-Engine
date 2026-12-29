@@ -9,19 +9,19 @@ use serde_json::Value;
 use super::lua_files::texts_of;
 use super::script_files::structs_of;
 use VOID::assets::{
-    CSHARP_EXTENSION, LUA_EXTENSION, RUST_EXTENSION, SCENE_EXTENSION, SCENE_FOLDER,
-    SHADER_EXTENSION, material_files,
+    CSHARP_EXTENSION, LUA_EXTENSION, PREFAB_EXTENSION, PREFAB_FOLDER, RUST_EXTENSION,
+    SCENE_EXTENSION, SCENE_FOLDER, SHADER_EXTENSION, material_files,
 };
 use VOID::model::{EXTENSIONS, Model, ModelTexture};
 use VOID::shader::{ShaderManager, included_names};
 use VOID::skybox::SkyBox;
 
-const ASSETS: &str = "Assits";
+const ASSETS: &str = "Assets";
 const SHADERS: &str = "ShadersFiles";
 /// Shaders include these files.
 const SHADER_CODE: &str = "glsl";
 /// Everything in this folder of the assets is always in the game.
-const ALWAYS: &str = "assits/resources/";
+const ALWAYS: &str = "assets/resources/";
 
 /// Where the files of the project are.
 pub(super) struct Sources {
@@ -29,7 +29,7 @@ pub(super) struct Sources {
     pub shaders: PathBuf,
 }
 
-/// The path in the game, such as `Assits/metal.jpg`, and the file on this computer.
+/// The path in the game, such as `Assets/metal.jpg`, and the file on this computer.
 type File = (String, PathBuf);
 
 pub(super) struct GameFiles {
@@ -146,6 +146,11 @@ impl Search {
         self.add(&key_of(&format!("{ASSETS}/{SCENE_FOLDER}/{name}.{SCENE_EXTENSION}")))
     }
 
+    /// `Enemy` is the same as `Prefabs/Enemy.prefab`.
+    fn add_prefab(&mut self, name: &str) -> bool {
+        self.add(&key_of(&format!("{ASSETS}/{PREFAB_FOLDER}/{name}.{PREFAB_EXTENSION}")))
+    }
+
     /// `Bullet` in `object:add("Bullet")` is the script `Scripts/Bullet.lua`, and in
     /// `AddComponent<Bullet>()` it is `Scripts/Bullet.cs`.
     fn add_file_script(&mut self, name: &str, extension: &str) {
@@ -158,7 +163,7 @@ impl Search {
 
     /// The text of a script can also be a folder, or have holes: `Scenes/level{number}.scene`.
     fn add_code_text(&mut self, text: &str) {
-        if self.add_text(text) | self.add_scene(text) {
+        if self.add_text(text) | self.add_scene(text) | self.add_prefab(text) {
             return;
         }
         let key = key_of(text);
@@ -172,7 +177,9 @@ impl Search {
         }
         let scene = key_of(&format!("{ASSETS}/{SCENE_FOLDER}/{key}.{SCENE_EXTENSION}"));
         let in_assets = key_of(&format!("{ASSETS}/{key}"));
-        let mut patterns = vec![pieces_of(&scene), pieces_of(&in_assets), pieces];
+        let prefab = key_of(&format!("{ASSETS}/{PREFAB_FOLDER}/{key}.{PREFAB_EXTENSION}"));
+        let mut patterns =
+            vec![pieces_of(&scene), pieces_of(&prefab), pieces_of(&in_assets), pieces];
         if !has_holes {
             let folder = format!("{}/", key.trim_end_matches('/'));
             let in_assets = key_of(&format!("{ASSETS}/{folder}"));
@@ -192,7 +199,7 @@ impl Search {
     fn read(&mut self, key: &str) -> Result<(), String> {
         let path = self.files[key].1.clone();
         let extension = key.rsplit('.').next().unwrap_or_default();
-        if extension == SCENE_EXTENSION {
+        if extension == SCENE_EXTENSION || extension == PREFAB_EXTENSION {
             let failed = |e: String| format!("{}: {e}", path.display());
             let text = std::fs::read(&path).map_err(|e| failed(e.to_string()))?;
             let scene: Value = serde_json::from_slice(&text).map_err(|e| failed(e.to_string()))?;
@@ -243,7 +250,8 @@ impl Search {
             Value::String(text) => {
                 // `Text` is a field of a script, it can be the scene that the script opens
                 let is_scene = matches!(name, "LoadScene" | "Text") && self.add_scene(text);
-                if is_scene || self.add_text(text) {
+                let is_prefab = name == "Text" && self.add_prefab(text);
+                if is_scene || is_prefab || self.add_text(text) {
                     return;
                 }
                 if name == "LoadScene" {
@@ -483,58 +491,62 @@ mod tests {
             {"scripts": [{"name": "Gun", "fields": {"next": {"Text": "two"}}}]}]}"#;
         let gun = r##"// "Textures/comment.png"
 pub struct Gun<'a> { quote: char }
-fn shoot() { let c = '"'; Bullet::new(); load("Assits/Textures/gun.png"); r#"a"b"#;
+fn shoot() { let c = '"'; Bullet::new(); load("Assets/Textures/gun.png"); r#"a"b"#;
 format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
         write(
             &root,
             &[
-                ("Assits/Scenes/menu.scene", menu),
-                ("Assits/Scenes/one.scene", r#"{"shader": "Shaders/Glass.shader"}"#),
-                ("Assits/Scenes/two.scene", r#"{"objects": []}"#),
-                ("Assits/Scenes/three.scene", "{}"),
-                ("Assits/Scenes/part7.scene", "{}"),
-                ("Assits/Scripts/Door.lua", "scene.load('part' .. n) object:add('Key')"),
-                ("Assits/Scripts/Key.lua", "icon = 'Textures/key.png'"),
-                ("Assits/Scripts/Unused.lua", "icon = 'Textures/other.png'"),
+                ("Assets/Scenes/menu.scene", menu),
+                ("Assets/Scenes/one.scene", r#"{"shader": "Shaders/Glass.shader"}"#),
+                ("Assets/Scenes/two.scene", r#"{"objects": []}"#),
+                ("Assets/Scenes/three.scene", "{}"),
+                ("Assets/Scenes/part7.scene", "{}"),
+                ("Assets/Scripts/Door.lua", "scene.load('part' .. n) object:add('Key') scene.spawn('Car')"),
+                ("Assets/Prefabs/Car.prefab", r#"{"objects": [{"prefab": "Prefabs/Wheel.prefab"}]}"#),
+                ("Assets/Prefabs/Wheel.prefab", r#"{"map": "Textures/wheel.png"}"#),
+                ("Assets/Prefabs/Boat.prefab", "{}"),
+                ("Assets/Textures/wheel.png", ""),
+                ("Assets/Scripts/Key.lua", "icon = 'Textures/key.png'"),
+                ("Assets/Scripts/Unused.lua", "icon = 'Textures/other.png'"),
                 (
-                    "Assits/Scripts/Hero.cs",
+                    "Assets/Scripts/Hero.cs",
                     "class Hero : Behaviour { void Start() { // \"Textures/comment.png\"\n\
                      Scene.Load($\"cave{n}\"); a.AddComponent<Sword>(); } }",
                 ),
-                ("Assits/Scripts/Sword.cs", "class Sword { string a = \"Textures/sword.png\"; }"),
-                ("Assits/Scripts/Shield.cs", "class Shield { }"),
-                ("Assits/Scenes/cave1.scene", "{}"),
-                ("Assits/Textures/sword.png", ""),
-                ("Assits/Textures/key.png", ""),
-                ("Assits/Shaders/Glass.shader", "#include \"Shaders/Light.glsl\"\n#vertex"),
-                ("Assits/Shaders/Light.glsl", "  #include \"Shaders/Sun.glsl\""),
-                ("Assits/Shaders/Sun.glsl", ""),
-                ("Assits/Shaders/Moon.glsl", ""),
-                ("Assits/Shaders/Old.shader", ""),
-                ("Assits/Textures/sky.png", ""),
-                ("Assits/Textures/gun.png", ""),
-                ("Assits/Textures/hit1.png", ""),
-                ("Assits/Textures/hit2.png", ""),
-                ("Assits/Textures/bullet.png", ""),
-                ("Assits/Textures/comment.png", ""),
-                ("Assits/Textures/other.png", ""),
-                ("Assits/Models/big.fbx", ""),
-                ("Assits/Sounds/a.wav", ""),
-                ("Assits/Resources/always.txt", ""),
+                ("Assets/Scripts/Sword.cs", "class Sword { string a = \"Textures/sword.png\"; }"),
+                ("Assets/Scripts/Shield.cs", "class Shield { }"),
+                ("Assets/Scenes/cave1.scene", "{}"),
+                ("Assets/Textures/sword.png", ""),
+                ("Assets/Textures/key.png", ""),
+                ("Assets/Shaders/Glass.shader", "#include \"Shaders/Light.glsl\"\n#vertex"),
+                ("Assets/Shaders/Light.glsl", "  #include \"Shaders/Sun.glsl\""),
+                ("Assets/Shaders/Sun.glsl", ""),
+                ("Assets/Shaders/Moon.glsl", ""),
+                ("Assets/Shaders/Old.shader", ""),
+                ("Assets/Textures/sky.png", ""),
+                ("Assets/Textures/gun.png", ""),
+                ("Assets/Textures/hit1.png", ""),
+                ("Assets/Textures/hit2.png", ""),
+                ("Assets/Textures/bullet.png", ""),
+                ("Assets/Textures/comment.png", ""),
+                ("Assets/Textures/other.png", ""),
+                ("Assets/Models/big.fbx", ""),
+                ("Assets/Sounds/a.wav", ""),
+                ("Assets/Resources/always.txt", ""),
                 ("ShadersFiles/OldShader", ""),
-                ("Assits/Player/Guns/gun.rs", gun),
+                ("Assets/Player/Guns/gun.rs", gun),
                 (
-                    "Assits/Scripts/bullet.rs",
+                    "Assets/Scripts/bullet.rs",
                     "pub struct Bullet;\nconst A: &str = \"textures\\\\bullet.png\";",
                 ),
                 (
-                    "Assits/Scripts/unused.rs",
+                    "Assets/Scripts/unused.rs",
                     "pub struct Unused;\nconst A: &str = \"Textures/other.png\";",
                 ),
-                ("Assits/Scripts/sounds.rs", "pub struct Sounds;\nconst A: &str = \"Sounds/\";"),
+                ("Assets/Scripts/sounds.rs", "pub struct Sounds;\nconst A: &str = \"Sounds/\";"),
             ],
         );
-        let sources = Sources { assets: root.join("Assits"), shaders: root.join("ShadersFiles") };
+        let sources = Sources { assets: root.join("Assets"), shaders: root.join("ShadersFiles") };
         let find = |scene: &str| GameFiles::find(scene, &sources);
 
         let files = find("Scenes/menu.scene").unwrap();
@@ -544,6 +556,7 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
             unused,
             [
                 "Models/big.fbx",
+                "Prefabs/Boat.prefab",
                 "Scenes/three.scene",
                 "Scripts/Shield.cs",
                 "Scripts/Unused.lua",
@@ -554,31 +567,32 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
                 "Textures/other.png"
             ]
         );
-        // the engine, 5 scenes, 2 Lua scripts, a shader with 2 files, 7 pictures and one that is always there
-        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 3 + 7 + 1);
+        // the engine, 5 scenes, 2 prefabs, 2 Lua scripts, a shader with 2 files, 8 pictures and
+        // one that is always there
+        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 2 + 3 + 8 + 1);
         assert!(files.rust);
         assert_eq!(files.csharp, ["Scripts/Hero.cs", "Scripts/Sword.cs"]);
         assert!(!files.used.iter().any(|(name, _)| name == "ShadersFiles/OldShader"));
 
         // a folder
         let scene = r#"{"objects": [{"scripts": [{"name": "Sounds"}]}]}"#;
-        write(&root, &[("Assits/Scenes/three.scene", scene)]);
+        write(&root, &[("Assets/Scenes/three.scene", scene)]);
         let files = find("Scenes/three.scene").unwrap();
-        assert!(files.used.iter().any(|(name, _)| name == "Assits/Sounds/a.wav"));
+        assert!(files.used.iter().any(|(name, _)| name == "Assets/Sounds/a.wav"));
         assert!(find("Scenes/four.scene").is_err());
 
         // a model brings its material file and its picture
         write(
             &root,
             &[
-                ("Assits/Scenes/three.scene", r#"{"mesh": {"path": "Models/box/box.obj"}}"#),
+                ("Assets/Scenes/three.scene", r#"{"mesh": {"path": "Models/box/box.obj"}}"#),
                 (
-                    "Assits/Models/box/box.obj",
+                    "Assets/Models/box/box.obj",
                     "mtllib box.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nusemtl a\nf 1 2 3\n",
                 ),
-                ("Assits/Models/box/box.mtl", "newmtl a\nmap_Kd wood.png\n"),
-                ("Assits/Models/box/wood.png", ""),
-                ("Assits/Models/box/notes.txt", ""),
+                ("Assets/Models/box/box.mtl", "newmtl a\nmap_Kd wood.png\n"),
+                ("Assets/Models/box/wood.png", ""),
+                ("Assets/Models/box/notes.txt", ""),
             ],
         );
         let files = find("Scenes/three.scene").unwrap();

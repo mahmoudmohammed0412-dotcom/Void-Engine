@@ -12,10 +12,12 @@ use crate::scripting::ScriptHost;
 use crate::shader::{Shader, ShaderManager, included_files};
 use crate::texture::{FilterMode, Texture, TextureSettings};
 
-pub(super) const FOLDER: &str = "Assits";
+pub(super) const FOLDER: &str = "Assets";
 const MODEL_FOLDER: &str = "Models";
 pub const SCENE_FOLDER: &str = "Scenes";
 pub const SCENE_EXTENSION: &str = "scene";
+pub const PREFAB_FOLDER: &str = "Prefabs";
+pub const PREFAB_EXTENSION: &str = "prefab";
 pub const SHADER_FOLDER: &str = "Shaders";
 pub const SHADER_EXTENSION: &str = "shader";
 pub const LUA_EXTENSION: &str = "lua";
@@ -30,6 +32,8 @@ pub enum AssetKind {
     Sound,
     Model,
     Scene,
+    /// An object with everything below it, to use it again.
+    Prefab,
     Shader,
     /// In Rust. The editor compiles it, a game has the result.
     Script,
@@ -46,6 +50,7 @@ impl AssetKind {
             "png" | "jpg" | "jpeg" | "tga" | "bmp" => Some(Self::Texture),
             sound if SOUND_EXTENSIONS.contains(&sound) => Some(Self::Sound),
             SCENE_EXTENSION => Some(Self::Scene),
+            PREFAB_EXTENSION => Some(Self::Prefab),
             SHADER_EXTENSION => Some(Self::Shader),
             LUA_EXTENSION => Some(Self::LuaScript),
             CSHARP_EXTENSION => Some(Self::CSharpScript),
@@ -64,6 +69,7 @@ impl AssetKind {
             Self::Sound => "Sound",
             Self::Model => "Model",
             Self::Scene => "Scene",
+            Self::Prefab => "Prefab",
             Self::Shader => "Shader",
             Self::Script => "Rust Script",
             Self::LuaScript => "Lua Script",
@@ -91,7 +97,7 @@ pub fn moved_key(key: &str, from: &str, to: &str) -> Option<String> {
     (rest.is_empty() || rest.starts_with(['/', '#'])).then(|| format!("{to}{rest}"))
 }
 
-/// The files of the `Assits` folder. A file is loaded the first time it is used.
+/// The files of the `Assets` folder. A file is loaded the first time it is used.
 /// Its key is the path inside the folder, and `car.fbx#paint.png` is a picture inside a model.
 pub struct AssetLibrary {
     root: PathBuf,
@@ -115,19 +121,45 @@ impl Default for AssetLibrary {
 
 impl AssetLibrary {
     pub fn new() -> Self {
+        let white = Texture::from_gray(&[255], 1, 1, FilterMode::Nearest);
+        Self::in_folder(&asset_path(FOLDER), white)
+    }
+
+    /// The files of any folder, without a graphics card.
+    #[cfg(test)]
+    pub(crate) fn for_tests(root: &Path) -> Self {
+        Self::in_folder(root, Texture::for_tests())
+    }
+
+    fn in_folder(root: &Path, white: Texture) -> Self {
         let mut library = Self {
-            root: asset_path(FOLDER),
+            root: root.to_path_buf(),
             files: BTreeMap::new(),
             folders: BTreeSet::new(),
             textures: HashMap::new(),
             texture_keys: HashMap::new(),
             models: BTreeMap::new(),
             shader_times: HashMap::new(),
-            white: Rc::new(Texture::from_gray(&[255], 1, 1, FilterMode::Nearest)),
+            white: Rc::new(white),
             cameras: CameraPictures::default(),
         };
         library.refresh();
         library
+    }
+
+    /// Takes its place while the scene runs and `Prefabs` has the real one.
+    pub(crate) fn stand_in(&self) -> Self {
+        Self {
+            root: self.root.clone(),
+            files: BTreeMap::new(),
+            folders: BTreeSet::new(),
+            textures: HashMap::new(),
+            texture_keys: HashMap::new(),
+            models: BTreeMap::new(),
+            shader_times: HashMap::new(),
+            white: self.white.clone(),
+            cameras: self.cameras.clone(),
+        }
     }
 
     /// `camera:Mirror` is a picture of this list. Call it before the first scene opens.
@@ -354,6 +386,7 @@ impl AssetLibrary {
             AssetKind::Model => MODEL_FOLDER,
             AssetKind::Texture => "Textures",
             AssetKind::Sound => "Sounds",
+            AssetKind::Prefab => PREFAB_FOLDER,
             AssetKind::Scene => SCENE_FOLDER,
             AssetKind::Shader => SHADER_FOLDER,
             AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript => SCRIPT_FOLDER,

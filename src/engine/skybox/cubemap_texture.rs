@@ -44,7 +44,7 @@ impl CubemapTexture {
 
         cubemap.bind(0);
         for (name, value) in [
-            (gl::TEXTURE_MIN_FILTER, gl::LINEAR),
+            (gl::TEXTURE_MIN_FILTER, gl::LINEAR_MIPMAP_LINEAR),
             (gl::TEXTURE_MAG_FILTER, gl::LINEAR),
             (gl::TEXTURE_WRAP_S, gl::CLAMP_TO_EDGE),
             (gl::TEXTURE_WRAP_T, gl::CLAMP_TO_EDGE),
@@ -52,6 +52,8 @@ impl CubemapTexture {
         ] {
             unsafe { gl::TexParameteri(gl::TEXTURE_CUBE_MAP, name, value as i32) };
         }
+        // rough surfaces show the smaller copies, which are blurred
+        unsafe { gl::GenerateMipmap(gl::TEXTURE_CUBE_MAP) };
         cubemap.unbind();
         Ok(cubemap)
     }

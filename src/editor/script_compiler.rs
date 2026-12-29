@@ -218,7 +218,7 @@ fn compile(project: &Path, tools: &mut Option<RustTools>) -> Result<PathBuf, Vec
 fn span_in_script(span: &Value) -> &Value {
     let in_script = |span: &&Value| {
         let file = span["file_name"].as_str().unwrap_or_default();
-        file.replace('\\', "/").starts_with("Assits/")
+        file.replace('\\', "/").starts_with("Assets/")
     };
     std::iter::successors(Some(span), |span| span["expansion"].get("span"))
         .find(in_script)
@@ -254,7 +254,7 @@ mod tests {
     #[test]
     fn errors_know_their_place() {
         let span = serde_json::json!({
-            "file_name": "Assits/Guns/a.rs", "line_start": 7, "column_start": 3,
+            "file_name": "Assets/Guns/a.rs", "line_start": 7, "column_start": 3,
             "is_primary": true, "label": "expected f32",
         });
         let message = |level: &str| {
@@ -266,7 +266,7 @@ mod tests {
         assert_eq!(error.text, "mismatched types: expected f32");
         let place = error.place.unwrap();
         assert_eq!((place.line, place.column), (7, 3));
-        assert_eq!(place.path, Path::new("p").join("Assits/Guns/a.rs"));
+        assert_eq!(place.path, Path::new("p").join("Assets/Guns/a.rs"));
 
         let in_macro = serde_json::json!({"level": "error", "message": "evaluation panicked: no",
             "spans": [{"file_name": "/rustc/panic.rs", "line_start": 61, "column_start": 1,

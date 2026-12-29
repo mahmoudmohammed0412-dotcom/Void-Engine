@@ -8,7 +8,7 @@ use crate::vfx::Live;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AudioSource {
-    /// A file of the `Assits` folder, such as `Sounds/music.ogg`.
+    /// A file of the `Assets` folder, such as `Sounds/music.ogg`.
     pub sound: Option<String>,
     pub play_on_start: bool,
     pub looping: bool,

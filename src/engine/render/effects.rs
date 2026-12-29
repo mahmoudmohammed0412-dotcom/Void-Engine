@@ -2,7 +2,7 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
 /// What happens to the picture of a scene before the player sees it.
-/// It needs `Graphics::hdr`.
+/// Most of it needs `Graphics::hdr`.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Effects {
@@ -32,6 +32,11 @@ pub struct Effects {
     pub fringe: f32,
     /// The noise of film. 0 is none.
     pub grain: f32,
+    /// How dark corners and the places under things are (SSAO). 0 is none, 1 is natural.
+    /// It needs `Graphics::ambient_occlusion`, but not `Graphics::hdr`.
+    pub ambient_occlusion: f32,
+    /// How far away a thing can be to make a place darker.
+    pub ambient_occlusion_radius: f32,
 }
 
 impl Default for Effects {
@@ -50,6 +55,8 @@ impl Default for Effects {
             speed_blur: 0.0,
             fringe: 0.0,
             grain: 0.0,
+            ambient_occlusion: 0.0,
+            ambient_occlusion_radius: 0.6,
         }
     }
 }

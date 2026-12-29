@@ -9,12 +9,12 @@ use crate::{EngineContext, EngineError};
 const SHADER: [&str; 2] =
     ["ShadersFiles/SkyboxShader/vertex", "ShadersFiles/SkyboxShader/fragment"];
 const FACES: [&str; 6] = [
-    "Assits/skybox/right.jpg",
-    "Assits/skybox/left.jpg",
-    "Assits/skybox/top.jpg",
-    "Assits/skybox/bottom.jpg",
-    "Assits/skybox/front.jpg",
-    "Assits/skybox/back.jpg",
+    "Assets/skybox/right.jpg",
+    "Assets/skybox/left.jpg",
+    "Assets/skybox/top.jpg",
+    "Assets/skybox/bottom.jpg",
+    "Assets/skybox/front.jpg",
+    "Assets/skybox/back.jpg",
 ];
 
 pub struct SkyBox {

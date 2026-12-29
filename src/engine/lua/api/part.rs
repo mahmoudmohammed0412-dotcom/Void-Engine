@@ -13,7 +13,7 @@ use crate::lamp::Lamp;
 use crate::lua::lua_host::shared;
 use crate::particle::{ParticlePreset, ParticleSystem};
 use crate::physics::{Collider, Collider2D, Rigidbody, Rigidbody2D};
-use crate::render::ScreenEffect;
+use crate::render::{ReflectionProbe, ScreenEffect};
 use crate::sprite::SpriteRender;
 use crate::ui::{RectTransform, UiButton, UiImage, UiLayout, UiText};
 use crate::vfx::{EffectPart, EffectPlayer};
@@ -69,6 +69,7 @@ kinds!(
     ViewCamera,
     Portal,
     ScreenEffect,
+    ReflectionProbe,
     Rigidbody,
     Collider,
     Rigidbody2D,

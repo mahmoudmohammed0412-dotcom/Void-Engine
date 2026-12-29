@@ -23,7 +23,7 @@ use VOID::live_scripts;
 use VOID::log;
 
 const SHADERS: &str = "ShadersFiles";
-const ASSETS: &str = "Assits";
+const ASSETS: &str = "Assets";
 const BUILDS: &str = "Builds";
 const GAME: [&str; 3] = ["--bin", "game", "--no-default-features"];
 const EDITOR: [&str; 2] = ["--bin", "editor"];
@@ -403,7 +403,7 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         let mut files =
             GameFiles { used: Vec::new(), csharp: Vec::new(), rust: false, unused: Vec::new() };
-        for name in ["Assits/Scenes/a.scene", "ShadersFiles/Lit"] {
+        for name in ["Assets/Scenes/a.scene", "ShadersFiles/Lit"] {
             let path = root.join(name.replace('/', "-"));
             std::fs::write(&path, name).unwrap();
             files.used.push((name.to_string(), path));
@@ -417,12 +417,12 @@ mod tests {
         assert!(folder.join("Test.exe").is_file() && folder.join("ShadersFiles/Lit").is_file());
         assert_eq!(GameConfig::load(&folder.join(GameConfig::FILE)).unwrap(), config);
 
-        assert!(folder.join("Assits/Scenes/a.scene").is_file());
+        assert!(folder.join("Assets/Scenes/a.scene").is_file());
 
         // a file that is not used any more is not in the next build
         files.used.remove(0);
         run(&files).unwrap();
-        assert!(!folder.join("Assits/Scenes/a.scene").exists());
+        assert!(!folder.join("Assets/Scenes/a.scene").exists());
 
         std::fs::remove_file(folder.join(GameConfig::FILE)).unwrap();
         assert!(run(&files).is_err());
@@ -435,15 +435,15 @@ mod tests {
     fn a_zip_file_can_have_an_arabic_name() {
         let root = std::env::temp_dir().join(format!("opengl-zip-{}", std::process::id()));
         let folder = root.join("لعبتي");
-        std::fs::create_dir_all(folder.join("Assits")).unwrap();
-        std::fs::write(folder.join("Assits/صورة.png"), "a").unwrap();
+        std::fs::create_dir_all(folder.join("Assets")).unwrap();
+        std::fs::write(folder.join("Assets/صورة.png"), "a").unwrap();
         // the second one replaces the first
         let path = zip_path(&root, &folder);
         zip(&folder, &path).unwrap();
         zip(&folder, &path).unwrap();
         assert!(path.ends_with("لعبتي.zip"));
         let bytes = std::fs::read(&path).unwrap();
-        let name = "لعبتي/Assits/صورة.png".as_bytes();
+        let name = "لعبتي/Assets/صورة.png".as_bytes();
         assert!(bytes.windows(name.len()).any(|part| part == name));
         std::fs::remove_dir_all(&root).unwrap();
     }

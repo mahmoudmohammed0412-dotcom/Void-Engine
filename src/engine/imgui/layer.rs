@@ -106,7 +106,7 @@ impl ImGuiLayer {
             io.display_framebuffer_scale =
                 [pixel_width as f32 / width as f32, pixel_height as f32 / height as f32];
         }
-        io.update_delta_time(Duration::from_secs_f32(ctx.time.delta().max(1e-6)));
+        io.update_delta_time(Duration::from_secs_f32(ctx.time.real_delta().max(1e-6)));
         // the camera owns the mouse, so the UI must not react to it
         if !ctx.mouse.is_cursor_visible() {
             io.add_mouse_pos_event([-f32::MAX, -f32::MAX]);

@@ -216,7 +216,7 @@ public sealed class ParticleSystem : Component
 /// <summary>Plays a sound file from its object. The main camera hears it.</summary>
 public sealed class AudioSource : Component
 {
-    /// <summary>A file of the Assits folder, such as "Sounds/music.ogg".</summary>
+    /// <summary>A file of the Assets folder, such as "Sounds/music.ogg".</summary>
     public string sound { get => Get("sound"); set => Set("sound", value); }
     public bool playOnStart { get => Get("play_on_start"); set => Set("play_on_start", value); }
     public bool looping { get => Get("looping"); set => Set("looping", value); }
@@ -317,6 +317,22 @@ public sealed class ScreenEffect : Component
     public float smoothing { get => Get("smoothing"); set => Set("smoothing", value); }
     /// <summary>A higher one is on top.</summary>
     public int order { get => Get("order"); set => Set("order", value); }
+}
+
+/// <summary>The shiny things in its box reflect what is around its object, not only the sky.</summary>
+public sealed class ReflectionProbe : Component
+{
+    public Vector3 size { get => Get("size"); set => Set("size", value); }
+    /// <summary>1 changes nothing.</summary>
+    public float intensity { get => Get("intensity"); set => Set("intensity", value); }
+    /// <summary>How soft it changes to the sky at the sides, from 0 to 1.</summary>
+    public float blend { get => Get("blend"); set => Set("blend", value); }
+    /// <summary>The sides of the box are the walls of a room.</summary>
+    public bool boxProjection { get => Get("box_projection"); set => Set("box_projection", value); }
+    /// <summary>64, 128, 256, 512 or 1024 pixels for each side of the picture.</summary>
+    public int resolution { get => Get("resolution"); set => Set("resolution", value); }
+    /// <summary>Takes the picture again and again, for things that move.</summary>
+    public bool realtime { get => Get("realtime"); set => Set("realtime", value); }
 }
 
 public sealed class Rigidbody : Component

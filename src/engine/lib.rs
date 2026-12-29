@@ -30,6 +30,7 @@ pub mod light;
 pub mod live_scripts;
 pub mod lua;
 pub mod model;
+pub mod network;
 pub mod particle;
 pub mod physics;
 pub mod profiler;

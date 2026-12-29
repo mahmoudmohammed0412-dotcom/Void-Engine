@@ -4,7 +4,8 @@ use std::time::{Duration, SystemTime};
 use glam::Vec3;
 
 use crate::EngineContext;
-use crate::component::{Behaviour, Component, ScriptContext, Transform};
+use crate::assets::AssetLibrary;
+use crate::component::{Behaviour, Component, ComponentRegistry, ScriptContext, Transform};
 use crate::ecs::{EngineObject, Scene};
 use crate::input::GamepadState;
 use crate::log::{self, Level, Message};
@@ -21,6 +22,7 @@ struct Rig {
     ctx: EngineContext,
     folder: PathBuf,
     files: Vec<(PathBuf, String)>,
+    prefabs: (ComponentRegistry, AssetLibrary),
     writes: u64,
 }
 
@@ -28,11 +30,13 @@ impl Rig {
     fn new(name: &str) -> Self {
         let folder = std::env::temp_dir().join(format!("lua_test_{name}_{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
+        let prefabs = write_enemy(&folder);
         Self {
             scene: Scene::for_tests(),
             ctx: EngineContext::for_tests(),
             folder,
             files: Vec::new(),
+            prefabs,
             writes: 0,
         }
     }
@@ -62,7 +66,8 @@ impl Rig {
 
     fn update(&mut self) {
         self.ctx.time.advance(0.5);
-        self.scene.update(&mut self.ctx);
+        let (registry, assets) = &mut self.prefabs;
+        run_scene(&mut self.scene, &mut self.ctx, registry, assets);
     }
 
     fn field(&self, object: EngineObject, name: &str) -> FieldValue {
@@ -205,7 +210,7 @@ fn saving_a_file_keeps_the_values_of_a_running_script() {
     let errors = rig.messages("near 'oops'");
     let errors = if errors.is_empty() { rig.messages("expected near") } else { errors };
     let place = errors.last().unwrap().place.clone().unwrap();
-    assert_eq!((place.file.as_str(), place.line), ("Assits/Scripts/Live.lua", 1));
+    assert_eq!((place.file.as_str(), place.line), ("Assets/Scripts/Live.lua", 1));
 }
 
 #[test]
@@ -277,6 +282,42 @@ fn lua_and_rust_scripts_work_together() {
     rig.update();
     let speed = rig.scene.get_component::<Rotator>(object).unwrap().speed;
     assert_eq!(speed, Vec3::new(1.0, 5.0, 3.0));
+}
+
+#[test]
+fn scripts_make_copies_of_prefabs() {
+    #[derive(Default, Behaviour)]
+    struct Nest;
+
+    impl Behaviour for Nest {
+        fn start(&mut self, ctx: &mut ScriptContext) {
+            let place = Vec3::new(7.0, 0.0, 0.0);
+            assert!(ctx.spawn("Enemy", place).is_some());
+            assert!(ctx.spawn("Nobody", place).is_none());
+        }
+    }
+
+    let mut rig = Rig::new("prefabs");
+    rig.write("Hunt", "strength = 1\nfunction update()\n  transform.position.y = transform.position.y + 1\nend");
+    rig.write(
+        "Spawner",
+        "function start()\n  local enemy = scene.spawn('Enemy', vec3(1, 2, 3))\n\
+         scene.find('Gun').active = false\n  enemy:get('Hunt').strength = 5\n\
+         scene.spawn('Prefabs/Enemy.prefab')\n  other = scene.spawn('Nobody')\nend",
+    );
+    rig.object("prefab_spawner", &["Spawner"]);
+    let nest = rig.object("nest", &[]);
+    rig.scene.add_component(nest, Nest);
+    for _ in 0..3 {
+        rig.update();
+    }
+    let find = |name: &str| rig.scene.find_engine_object(name).unwrap();
+    let places = ["Enemy", "Enemy (1)", "Enemy (2)"].map(|name| rig.position(find(name)));
+    assert!(!rig.scene.is_active(find("Gun")));
+    // the copies run their own scripts
+    assert!(places.iter().all(|place| place.y >= 1.0), "{places:?}");
+    assert!([1.0, 0.0, 7.0].iter().all(|x| places.iter().any(|place| place.x == *x)));
+    assert_eq!(rig.messages("prefab_spawner stopped").len(), 1);
 }
 
 #[test]
@@ -429,6 +470,13 @@ fn scripts_use_sounds_and_gamepads() {
            gamepad.set_dead_zone(0.3)\n\
            assert(not gamepad.can_vibrate() and gamepad.vibration() == 1)\n\
            gamepad.set_vibration(0.5)\n\
+           assert(network.state() == 'off' and network.id() == 0 and #network.players() == 0)\n\
+           assert(network.host(0, 4) and network.is_host() and network.players()[1] == 1)\n\
+           network.send('hi') network.send_fast('hi', 2)\n\
+           assert(network.receive() == nil and type(network.addresses()) == 'table')\n\
+           assert(not pcall(network.send, 'hi', 0))\n\
+           network.stop()\n\
+           assert(network.state() == 'off')\n\
            gamepad.vibrate(1, 0.5, 60)\n\
            gamepad.vibrate(1, 1, 60, 2)\n\
            gamepad.stop_vibration(2)\n\

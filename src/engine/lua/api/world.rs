@@ -5,14 +5,14 @@ use mlua::{Error, Lua, Result, Table, Value, Variadic};
 use super::module::Module;
 use super::properties::Prop;
 use super::vector::kind;
-use super::{Handle, Part, Vector, gamepad, object_of};
+use super::{Handle, Part, Vector, gamepad, network, object_of};
 use crate::component::ScriptContext;
 use crate::core::{KeyCode, MouseCode};
 use crate::ecs::Background;
 use crate::input::{Input, Mouse};
 use crate::log::{self, Level, Place};
 use crate::lua::lua_host::shared;
-use crate::scripting::create_object;
+use crate::scripting::{create_object, spawn};
 
 fn with<R>(lua: &Lua, run: impl FnOnce(&mut ScriptContext) -> R) -> Result<R> {
     shared(lua).access.with(run)
@@ -87,7 +87,10 @@ fn register_input(lua: &Lua) -> Result<()> {
 
     let time = Module::new(lua, "time")?;
     time.add("delta", |lua, ()| with(lua, |ctx| ctx.engine.time.delta()))?;
-    time.add("total", |lua, ()| with(lua, |ctx| ctx.engine.time.total()))
+    time.add("total", |lua, ()| with(lua, |ctx| ctx.engine.time.total()))?;
+    time.add("real_delta", |lua, ()| with(lua, |ctx| ctx.engine.time.real_delta()))?;
+    time.add("scale", |lua, ()| with(lua, |ctx| ctx.engine.time.scale))?;
+    time.add("set_scale", |lua, scale: f32| with(lua, |ctx| ctx.engine.time.scale = scale))
 }
 
 fn register_audio(lua: &Lua) -> Result<()> {
@@ -126,6 +129,17 @@ fn register_scene(lua: &Lua) -> Result<()> {
     })?;
     scene.add("create", |lua, (name, shape): (String, Option<String>)| {
         let object = with(lua, |ctx| create_object(ctx, &name, shape.as_deref()))?;
+        object.map(Handle).map_err(Error::runtime)
+    })?;
+    scene.add("spawn", |lua, (name, position): (String, Option<Vector>)| {
+        let position = match position {
+            Some(place) => {
+                let error = || Error::runtime("the position is not a vec3");
+                Some(place.as_vec3().ok_or_else(error)?)
+            }
+            None => None,
+        };
+        let object = with(lua, |ctx| spawn(ctx, &name, position))?;
         object.map(Handle).map_err(Error::runtime)
     })?;
     scene.add("objects", |lua, ()| -> Result<Table> {
@@ -239,6 +253,7 @@ fn text_of(value: &Value) -> Result<String> {
 pub(super) fn register(lua: &Lua) -> Result<()> {
     register_input(lua)?;
     gamepad::register(lua)?;
+    network::register(lua)?;
     register_audio(lua)?;
     register_scene(lua)?;
     register_physics(lua)?;

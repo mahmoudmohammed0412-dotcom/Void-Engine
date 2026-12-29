@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use super::script_files::structs_of;
 use VOID::assets::{AssetKind, AssetLibrary};
-use VOID::scene_file::short_scene_name;
+use VOID::scene_file::{PrefabData, short_scene_name};
 use VOID::skybox::SkyBox;
 
 /// Never replaces a file.
@@ -29,7 +29,7 @@ pub(super) fn name_in(key: &str) -> &str {
 
 /// Every scene looks for the pictures of the sky in the same folder.
 pub(super) fn is_sky(key: &str) -> bool {
-    let key = format!("Assits/{}", key.trim_end_matches('/')).to_lowercase();
+    let key = format!("Assets/{}", key.trim_end_matches('/')).to_lowercase();
     SkyBox::files().any(|file| {
         let rest = file.to_lowercase();
         rest.strip_prefix(&key).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
@@ -45,13 +45,16 @@ pub(super) fn users_of(assets: &AssetLibrary, key: &str) -> Vec<String> {
     };
     // a picture inside a model
     texts.push(format!("\"{key}#"));
-    texts.extend(short_scene_name(key).map(|name| format!("\"{name}\"")));
+    let short = short_scene_name(key).or_else(|| PrefabData::short_name(key));
+    texts.extend(short.into_iter().flat_map(|name| [format!("\"{name}\""), format!("'{name}'")]));
     if key.ends_with(".rs") {
         // scenes know a Rust script by its struct
         texts.extend(structs_of(&assets.path_of(key)).iter().map(|name| format!("\"{name}\"")));
     }
     let is_inside = |file: &str| file == key || (key.ends_with('/') && file.starts_with(key));
-    let can_name = |kind: AssetKind| kind == AssetKind::Scene || kind.is_script();
+    let can_name = |kind: AssetKind| {
+        matches!(kind, AssetKind::Scene | AssetKind::Prefab) || kind.is_script()
+    };
     let files = assets.files().filter(|(file, kind)| can_name(*kind) && !is_inside(file));
     files
         .filter(|(file, _)| {

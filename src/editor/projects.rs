@@ -20,15 +20,25 @@ const FOLDER: &str = "Void Projects";
 
 /// The Rust scripts of the samples, and of projects from before they moved to the assets.
 const OLD_SCRIPTS: &str = "src/scripts";
-const SCRIPTS: &str = "Assits/Scripts";
+const SCRIPTS: &str = "Assets/Scripts";
 /// What is left of the old folder: the list that is not needed any more.
 const OLD_FILES: &str = "target/old_src";
 /// What a project with the samples starts with.
-const SAMPLES: [&str; 2] = ["Assits", "build.json"];
+const SAMPLES: [&str; 2] = ["Assets", "build.json"];
 /// The sky of a new scene.
-const SKY: &str = "Assits/skybox";
-const EMPTY_FOLDERS: [&str; 5] =
-    ["Assits/Models", "Assits/Scenes", "Assits/Scripts", "Assits/Shaders", "Assits/Textures"];
+const SKY: &str = "Assets/skybox";
+const EMPTY_FOLDERS: [&str; 6] = [
+    "Assets/Models",
+    "Assets/Prefabs",
+    "Assets/Scenes",
+    "Assets/Scripts",
+    "Assets/Shaders",
+    "Assets/Textures",
+];
+
+const ASSETS: &str = "Assets";
+/// How the folder was written before.
+const OLD_ASSETS: &str = "Assits";
 
 const GIT_IGNORE: &str =
     "/target\n/Builds\n/log.txt\n/.cargo\n/Cargo.toml\n/Cargo.lock\n/Scripts.rs\n";
@@ -188,6 +198,23 @@ fn move_old_scripts(project: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Corrects the name of the folder in projects from before, and in the paths of their scripts.
+fn rename_assets(project: &Path) -> Result<(), String> {
+    let (old, new) = (project.join(OLD_ASSETS), project.join(ASSETS));
+    if !old.is_dir() {
+        return Ok(());
+    }
+    if new.exists() {
+        return Err(format!("there is a folder {OLD_ASSETS} and a folder {ASSETS}, keep only one"));
+    }
+    std::fs::rename(&old, &new).map_err(|e| {
+        format!("{OLD_ASSETS} can not get its new name {ASSETS}. Close what uses it ({e})")
+    })?;
+    report!(Info, "The folder {OLD_ASSETS} is {ASSETS} now");
+    let correct = |code: &str| code.replace("Assits/", "Assets/").replace("Assits\\", "Assets\\");
+    change_scripts(&new, &["rs", "cs", "lua"], &correct)
+}
+
 /// The name of the engine in the code of scripts, and what it was before.
 const ENGINE_NAME: &str = "VOID";
 const OLD_ENGINE_NAME: &str = "VeN0m";
@@ -211,23 +238,27 @@ fn with_new_name(code: &str) -> String {
     result + rest
 }
 
-/// The scripts of a project from before the engine got its new name.
-fn rename_engine(folder: &Path) -> Result<(), String> {
+/// Writes the scripts in the folder again that `change` makes different.
+fn change_scripts(
+    folder: &Path,
+    extensions: &[&str],
+    change: &impl Fn(&str) -> String,
+) -> Result<(), String> {
     let failed = |path: &Path, e: std::io::Error| format!("{}: {e}", path.display());
     for file in std::fs::read_dir(folder).map_err(|e| failed(folder, e))?.flatten() {
         let path = file.path();
         if path.is_dir() {
-            rename_engine(&path)?;
+            change_scripts(&path, extensions, change)?;
             continue;
         }
-        if !path.extension().is_some_and(|other| other == "rs" || other == "cs") {
+        if !extensions.iter().any(|name| path.extension().is_some_and(|other| other == *name)) {
             continue;
         }
         let Ok(code) = std::fs::read_to_string(&path) else { continue };
-        let new_code = with_new_name(&code);
+        let new_code = change(&code);
         if new_code != code {
             std::fs::write(&path, new_code).map_err(|e| failed(&path, e))?;
-            report!(Info, "{} uses the new name {ENGINE_NAME} now", path.display());
+            report!(Info, "{} uses the new names now", path.display());
         }
     }
     Ok(())
@@ -284,10 +315,12 @@ pub fn open_project(folder: &Path) -> Result<(), String> {
         return Err(format!("{} is not a project of the engine", folder.display()));
     }
     let engine = engine_folder().ok_or("the folder of the engine is not here")?;
+    // without its assets nothing works, so this one stops here
+    rename_assets(&folder)?;
     if let Err(reason) = move_old_scripts(&folder) {
         report!(Error, "[Projects] the old scripts can not move: {reason}");
     }
-    if let Err(reason) = rename_engine(&folder.join("Assits")) {
+    if let Err(reason) = change_scripts(&folder.join(ASSETS), &["rs", "cs"], &with_new_name) {
         report!(Error, "[Projects] a script still has the old name of the engine: {reason}");
     }
     if let Err(reason) = write_editor_files(&engine, source_folder().as_deref(), &folder) {
@@ -338,8 +371,8 @@ mod tests {
         let root = std::env::temp_dir().join(format!("opengl-projects-{}", std::process::id()));
         let engine = root.join("My Engine");
         for (name, text) in [
-            ("Assits/skybox/top.jpg", "sky"),
-            ("Assits/Scenes/a.scene", "{}"),
+            ("Assets/skybox/top.jpg", "sky"),
+            ("Assets/Scenes/a.scene", "{}"),
             ("src/scripts/mod.rs", "mod gun;"),
             ("src/scripts/gun.rs", ""),
             ("Cargo.toml", "glam = { version = \"1\" }\n"),
@@ -356,17 +389,17 @@ mod tests {
         fill(&engine, &samples, true).unwrap();
         assert!(is_project(&empty) && is_project(&samples) && !is_project(&engine));
         let has = |project: &Path, name: &str| project.join(name).exists();
-        assert!(has(&empty, "Assits/skybox/top.jpg") && has(&empty, LIST_FILE));
-        assert!(!has(&empty, "Assits/Scenes/a.scene") && !has(&empty, "Assits/Scripts/gun.rs"));
-        assert!(has(&samples, "Assits/Scenes/a.scene") && has(&samples, "Assits/Scripts/gun.rs"));
-        assert!(!has(&samples, "src") && !has(&samples, "Assits/Scripts/mod.rs"));
+        assert!(has(&empty, "Assets/skybox/top.jpg") && has(&empty, LIST_FILE));
+        assert!(!has(&empty, "Assets/Scenes/a.scene") && !has(&empty, "Assets/Scripts/gun.rs"));
+        assert!(has(&samples, "Assets/Scenes/a.scene") && has(&samples, "Assets/Scripts/gun.rs"));
+        assert!(!has(&samples, "src") && !has(&samples, "Assets/Scripts/mod.rs"));
         let list = std::fs::read_to_string(samples.join(LIST_FILE)).unwrap();
-        assert!(list.contains("Assits/Scripts/gun.rs"));
+        assert!(list.contains("Assets/Scripts/gun.rs"));
 
         // a project from before
         copy(&engine.join("src"), &empty.join("src")).unwrap();
         move_old_scripts(&empty).unwrap();
-        assert!(has(&empty, "Assits/Scripts/gun.rs") && !has(&empty, "src"));
+        assert!(has(&empty, "Assets/Scripts/gun.rs") && !has(&empty, "src"));
         assert!(has(&empty, "target/old_src/scripts/mod.rs"));
         move_old_scripts(&empty).unwrap();
         // nothing is replaced
@@ -375,6 +408,23 @@ mod tests {
         write_editor_files(&engine, Some(&engine), &empty).unwrap();
         let cargo = std::fs::read_to_string(empty.join("Cargo.toml")).unwrap();
         assert!(cargo.contains("My Engine/crates/engine") && cargo.contains("\"1\""));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn the_assets_of_an_old_project_get_the_right_name() {
+        let root = std::env::temp_dir().join(format!("opengl-assets-{}", std::process::id()));
+        write(&root.join("Assits/Scripts/a.rs"), "load(\"Assits/metal.jpg\") // Assits").unwrap();
+        write(&root.join("Assits/Scripts/b.txt"), "Assits/").unwrap();
+        rename_assets(&root).unwrap();
+        let read = |name: &str| std::fs::read_to_string(root.join(name)).unwrap();
+        assert!(!root.join("Assits").exists());
+        assert_eq!(read("Assets/Scripts/a.rs"), "load(\"Assets/metal.jpg\") // Assits");
+        assert_eq!(read("Assets/Scripts/b.txt"), "Assits/");
+        rename_assets(&root).unwrap();
+        // two folders are never mixed
+        std::fs::create_dir(root.join("Assits")).unwrap();
+        assert!(rename_assets(&root).is_err());
         std::fs::remove_dir_all(&root).unwrap();
     }
 

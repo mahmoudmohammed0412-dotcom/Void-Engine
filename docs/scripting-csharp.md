@@ -1,6 +1,6 @@
 # Scripts in C#
 
-C# scripts look almost like the ones in Unity. They are files in `Assits/Scripts`, and the editor
+C# scripts look almost like the ones in Unity. They are files in `Assets/Scripts`, and the editor
 compiles them when you save. You need the [.NET SDK](https://dotnet.microsoft.com/download),
 version 9 or newer. The players of a finished game need nothing.
 
@@ -121,6 +121,20 @@ foreach (EngineObject child in engineObject.children)
 
 The shapes are `Cube`, `Sphere`, `Capsule` and `Plane`. Two objects can not have the same name, so
 a second `Ball` is `Ball (1)`.
+
+### Prefabs
+
+A prefab is an object that is saved in a file, with its children, components and scripts. Make one in the
+editor, see [Prefabs](editor.md#prefabs), and a script can make copies of it:
+
+```csharp
+EngineObject enemy = Instantiate("Enemy", new Vector3(0, 1, 5));   // Assets/Prefabs/Enemy.prefab
+EngineObject other = Scene.Spawn("Prefabs/Enemy.prefab");          // the same, at 0, 0, 0
+enemy.name = "Boss";
+```
+
+A prefab in another folder needs its whole name, such as `"Enemies/Bat.prefab"`. A missing file stops the
+script with an error in the Console.
 
 ## Components
 
@@ -273,9 +287,57 @@ transform.rotation += new Vector3(0, Mouse.delta.x, 0);
 Mouse.isCursorVisible = false;
 float seconds = Time.time;                       // since the program started
 float frame = Time.deltaTime;                    // since the last frame
+Time.timeScale = 0;                              // a pause. 0.5 is slow motion, 1 is normal
+float real = Time.unscaledDeltaTime;             // also goes on in a pause
 ```
 
 The number keys are `KeyCode.Zero` to `KeyCode.Nine`.
+
+## Playing with others
+
+One player hosts and is number 1. The others connect to the address of the host. Every script and every player has
+its own copy of the game, so a game sends what the others must know: where its player is, and what it did.
+
+| C# | What it does |
+|---|---|
+| `Network.Host(port, mostPlayers)` | Opens a game. Throws an `EngineException` when another program uses the port |
+| `Network.Join(address, port)` | Starts to connect |
+| `Network.Stop()` | Leaves. The host ends the game for everybody |
+| `Network.state` | `"off"`, `"joining"`, `"hosting"` or `"joined"` |
+| `Network.isHost`, `Network.id` | The number of this player, 0 without a connection |
+| `Network.players`, `Network.addresses` | All players, and the addresses that others can join |
+| `Network.Send(text, player)` | Always arrives, in the right order. Without a player it is for all the others |
+| `Network.SendFast(text, player)` | Faster, but some get lost. For what comes again soon, such as a place |
+| `Network.Receive(out var found)` | The next event. `false` when there is none |
+
+An event has a `kind`, a `player` and a `text`. The kinds are `"joined"`, `"left"`, `"message"` and `"closed"`. The
+text of `"closed"` is the reason.
+
+```csharp
+public class Chat : Behaviour
+{
+    void Update()
+    {
+        if (Input.IsKeyPressed(KeyCode.H))
+            Network.Send("Hello!");
+
+        while (Network.Receive(out var found))
+        {
+            if (found.kind == "message")
+                Debug.Log($"Player {found.player}: {found.text}");
+        }
+    }
+}
+```
+
+- Let one player decide each thing, for example the host moves the enemies and everybody moves only themselves.
+  The others show what they are told.
+- A message can have up to 60,000 bytes. A fast one should stay under 1,200, or it gets lost more often.
+- On the same Wi-Fi the address of the host is enough. Over the internet, all players use the same VPN, such as
+  Radmin VPN or Tailscale, or the host opens the port for TCP and UDP on the router.
+- Windows asks the host once if the game may use the network. The answer must be yes.
+- The connection stays when another scene loads. It ends when you stop the game in the editor.
+- Nothing is encrypted, and a player can send anything. Check what arrives before you use it.
 
 ## Gamepad
 
@@ -330,7 +392,7 @@ For a button that shows while the player moves, switch off **Navigation** in the
 
 ## Sound
 
-Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assets/Sounds`.
 `Audio.Play("Sounds/jump.wav")` plays one once, `Audio.PlayAt("Sounds/boom.wav", transform.position)` plays
 it from a place, and both can also have a volume and a pitch. `Audio.volume` is for everything.
 
@@ -421,7 +483,7 @@ Effects.glow = 0.8f;
 Scene.SetBackground(new Vector3(0.1f, 0.1f, 0.2f));
 Scene.SetSky();
 if (Input.IsKeyPressed(KeyCode.Enter))
-    Scene.Load("menu");                          // Assits/Scenes/menu.scene
+    Scene.Load("menu");                          // Assets/Scenes/menu.scene
 if (Input.IsKeyPressed(KeyCode.Escape))
     Scene.Quit();
 ```
@@ -430,8 +492,12 @@ if (Input.IsKeyPressed(KeyCode.Escape))
 sun, an object with a `Lamp` of the kind `Directional`. A change here also changes the object, and the
 other way around. `Camera` also has `size`, `near`, `far`, `speed`, `sensitivity`, `enabled`, `forward`,
 `right` and `up`. `Effects` has `exposure`, `glow`, `glowThreshold`,
-`softHighlights`, `contrast`, `saturation`, `tint`, `vignette`, `sunShafts`, `lensFlare`, `speedBlur`,
+`softHighlights`, `ambientOcclusion`, `ambientOcclusionRadius`, `contrast`, `saturation`, `tint`, `vignette`, `sunShafts`, `lensFlare`, `speedBlur`,
 `fringe` and `grain`. The [Rust guide](scripting.md#effects) explains them.
+
+A `ReflectionProbe` gives `Lit` materials near it a reflection of the room. It has `size`, `intensity`,
+`blend`, `boxProjection`, `resolution` and `realtime`, see the
+[Rust guide](scripting.md#reflection-probes).
 
 ### Particles
 
@@ -542,7 +608,7 @@ public class QualityButton : Behaviour
 }
 ```
 
-`Graphics` also has `antiAliasing`, `textureSharpness`, `shadows`, `shadowDistance`, `hdr`,
+`Graphics` also has `antiAliasing`, `textureSharpness`, `shadows`, `shadowDistance`, `hdr`, `ambientOcclusion`,
 `renderScale`, `vsync` and `fpsLimit`. A finished game remembers them. On a computer with two graphics
 cards, `Graphics.card = GraphicsCard.Fast` works from the next start of the game on.
 
@@ -587,11 +653,12 @@ A finished game writes the same to `log.txt`.
 | `transform.eulerAngles` | `transform.rotation`, always in degrees |
 | `SceneManager.LoadScene("a")` | `Scene.Load("a")` |
 | `Camera.main` | `Camera` |
+| `Instantiate(prefab, place, rotation)` | `Instantiate("Enemy", place)` |
 | `source.PlayOneShot(clip)` | `Audio.Play("Sounds/a.wav")` |
 | `source.spatialBlend = 1` | `source.in3D = true` |
 | `Input.GetAxis("Horizontal")` | `Gamepad.LeftStick().x` |
 | `Color` | `Vector3` or `Vector4` |
 | `OnCollisionEnter(Collision c)` | `OnCollisionEnter(EngineObject other)` |
 
-`Awake`, `FixedUpdate`, `LateUpdate`, coroutines, prefabs and `Destroy(target, seconds)` do not
+`Awake`, `FixedUpdate`, `LateUpdate`, coroutines and `Destroy(target, seconds)` do not
 exist yet.

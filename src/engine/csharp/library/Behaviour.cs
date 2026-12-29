@@ -20,6 +20,10 @@ public abstract class Behaviour : Component
 {
     internal override bool exists => Host.Has(this) && engineObject.exists;
 
+    /// <summary>A copy of a prefab, such as "Enemy" for Prefabs/Enemy.prefab.</summary>
+    public static EngineObject Instantiate(string prefab) => Scene.Spawn(prefab);
+    public static EngineObject Instantiate(string prefab, Vector3 position) => Scene.Spawn(prefab, position);
+
     public static void Destroy(EngineObject target) => target.Destroy();
 
     /// <summary>A copy of an object at the same place.</summary>

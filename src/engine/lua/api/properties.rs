@@ -18,7 +18,7 @@ use crate::physics::{
     Rigidbody2D,
 };
 use crate::reflect::FieldValue;
-use crate::render::{Effects, ScreenEffect};
+use crate::render::{Effects, ReflectionProbe, ScreenEffect};
 use crate::shader::UniformValue;
 use crate::sprite::SpriteRender;
 use crate::ui::{
@@ -407,6 +407,8 @@ properties!(Effects {
     speed_blur,
     fringe,
     grain,
+    ambient_occlusion,
+    ambient_occlusion_radius,
 });
 properties!(Light {
     position: transform.position,
@@ -527,7 +529,7 @@ properties!(EffectPlayer { play_on_start, looping, loop_delay, destroy_on_end } 
 ]);
 properties!(EffectPart { start, length, fade_in, fade_out, start_scale, end_scale });
 
-properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, vsync, fps_limit, card } [
+properties!(Graphics { anti_aliasing, texture_sharpness, shadows, shadow_distance, hdr, render_scale, ambient_occlusion, vsync, fps_limit, card } [
     extra!(
         "quality",
         |this: &Self| Some(this.quality().map_or("Custom", Quality::name).to_string()),
@@ -560,6 +562,7 @@ fn set_layers(output: &mut CameraOutput, value: Prop) -> Result<(), String> {
 
 properties!(Portal { exit });
 properties!(ScreenEffect { scale, smoothing, order });
+properties!(ReflectionProbe { size, intensity, blend, box_projection, resolution, realtime });
 properties!(ViewCamera {
     projection,
     fov,

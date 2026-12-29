@@ -23,7 +23,7 @@ use crate::shader::ShaderGlobalContext;
 use crate::skybox::SkyBox;
 use crate::texture::Texture;
 use crate::vfx::{EffectLook, EffectPart, EffectPlayer};
-use crate::view::Portal;
+use crate::view::{Portal, ProbeLight};
 
 /// Owns the objects, their components and the systems that run them.
 pub struct Scene {
@@ -53,6 +53,8 @@ pub struct Scene {
     selected_button: Option<EngineObject>,
     /// What the camera sees in the portals. Only while it draws.
     pub(crate) portal_pictures: HashMap<EngineObject, Rc<Texture>>,
+    /// The finished pictures of the reflection probes.
+    pub(crate) probes: Vec<ProbeLight>,
 }
 
 type RunSystem = fn(&mut dyn SystemBase, &mut Scene, &mut EngineContext);
@@ -93,6 +95,7 @@ impl Scene {
             clicks: Vec::new(),
             selected_button: None,
             portal_pictures: HashMap::new(),
+            probes: Vec::new(),
         };
         scene.add_system(BehaviourSystem::default());
         scene.add_system(PhysicsSystem);

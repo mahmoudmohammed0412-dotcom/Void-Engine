@@ -33,7 +33,7 @@ The short examples without a `struct` go inside a function that has `ctx`, such 
 
 Right click in the Project panel, choose **Create > Rust Script** and give it a name. The editor makes
 the file in the open folder and opens it in Zed. Save the file, and the open editor loads the new code.
-All paths in this guide start in the folder of your project. Each project has its own `Assits` and
+All paths in this guide start in the folder of your project. Each project has its own `Assets` and
 `Builds`, so a script of one project is not in the others.
 The engine app (**File > Build Engine App**) has Rust inside, so its users write scripts without
 installing anything.
@@ -68,7 +68,7 @@ A script needs three things:
    empty are fine, or write it yourself as above.
 3. `impl Behaviour for ...` with the functions you need. All of them are optional.
 
-The file can be in any folder of `Assits`, and you can move it later. The editor finds it by itself,
+The file can be in any folder of `Assets`, and you can move it later. The editor finds it by itself,
 also when you make it by hand. `Scripts.rs` in the project is the list of all scripts. The editor
 writes it, so do not change it.
 
@@ -242,6 +242,11 @@ To move an object that has a `Rigidbody`, use [forces or its velocity](#physics)
 |---|---|
 | `ctx.engine.time.delta()` | Seconds since the last frame |
 | `ctx.engine.time.total()` | Seconds since the program started, not since Play |
+| `ctx.engine.time.scale` | How fast the game runs: set it to 0 for a pause or 0.5 for slow motion |
+| `ctx.engine.time.real_delta()` | Like `delta()`, but it also goes on in a pause, for menus |
+
+In a pause `delta()` is 0, so do not divide by it. Particles, physics and effects stop, the game UI goes on,
+and sounds keep playing until you pause them. The scale stays when you load another scene.
 
 Multiply movement by `delta()`, so it has the same speed on every computer.
 
@@ -385,9 +390,43 @@ When a page of a menu closes and another one opens in the same frame, its first 
 Is there a button on the screen while the player moves? Switch off **Navigation** of its `UiButton`, so the
 arrow keys and `A` are only for the player.
 
+## Playing with others
+
+One player hosts and is number 1. The others connect to the address of the host. Every script and every player has
+its own copy of the game, so a game sends what the others must know: where its player is, and what it did.
+
+| `ctx.engine.network` | What it does |
+|---|---|
+| `.host(port, most_players)` | Opens a game. An `Err` has the reason |
+| `.join(address, port)` | Starts to connect |
+| `.stop()` | Leaves. The host ends the game for everybody |
+| `.state()` | A `NetworkState`: `Off`, `Joining`, `Hosting` or `Joined` |
+| `.is_host()`, `.id()`, `.players()` | The number of this player is 0 without a connection |
+| `Network::addresses()` | The addresses of this computer that others can join |
+| `.send(text, player)` | Always arrives, in the right order. `None` is for all the others |
+| `.send_fast(text, player)` | Faster, but some get lost. For what comes again soon, such as a place |
+| `.receive()` | The next `NetworkEvent`, or `None` |
+
+```rust
+fn update(&mut self, ctx: &mut ScriptContext) {
+    while let Some(event) = ctx.engine.network.receive() {
+        log!("{} from player {}: {}", event.name(), event.player(), event.text());
+    }
+}
+```
+
+- Let one player decide each thing, for example the host moves the enemies and everybody moves only themselves.
+  The others show what they are told.
+- A message can have up to 60,000 bytes. A fast one should stay under 1,200, or it gets lost more often.
+- On the same Wi-Fi the address of the host is enough. Over the internet, all players use the same VPN, such as
+  Radmin VPN or Tailscale, or the host opens the port for TCP and UDP on the router.
+- Windows asks the host once if the game may use the network. The answer must be yes.
+- The connection stays when another scene loads. It ends when you stop the game in the editor.
+- Nothing is encrypted, and a player can send anything. Check what arrives before you use it.
+
 ## Sound
 
-Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assits/Sounds`.
+Put `.wav`, `.mp3`, `.ogg` or `.flac` files in your assets, for example in `Assets/Sounds`.
 
 For a short sound that belongs to no object, call `audio`:
 
@@ -500,6 +539,22 @@ impl Behaviour for BallMaker {
     }
 }
 ```
+
+### Prefabs
+
+A prefab is an object that is saved in a file, with its children, components and scripts. Make one in
+the editor, see [Prefabs](editor.md#prefabs), and a script can make copies of it while the game runs:
+
+```rust
+if let Some(enemy) = ctx.spawn("Enemy", Vec3::new(0.0, 1.0, 5.0)) {
+    ctx.scene.transform_mut(enemy).rotation.y = 90.0;
+}
+```
+
+`"Enemy"` is the file `Prefabs/Enemy.prefab`. For another folder use the whole name, such as
+`"Enemies/Bat.prefab"`. When the file is missing you get `None`, and the Console says why. The copy is a
+normal object: its scripts start in the next frame, and `ctx.scene.destroy_engine_object(enemy)` removes
+it.
 
 ## Parents and children
 
@@ -627,8 +682,12 @@ To be visible, an object needs a `Mesh`, a `Material` and a `MeshRender`.
 The other shapes are `Primitive::Sphere { radius, segments, rings }`,
 `Primitive::Capsule { radius, height, segments, rings }` and `Primitive::Plane { size, segments }`.
 
-A shader file in `Assits` has its path as its name, such as `Shaders/Water.shader`. The built-in
+A shader file in `Assets` has its path as its name, such as `Shaders/Water.shader`. The built-in
 ones are `Stander`, `StanderPBR`, `Lit`, `Reflect` and `Wave`.
+
+`Lit` is the realistic one (PBR). `metallic` and `roughness` decide how it reflects light, and it can have
+pictures for the color, the normals, metal, roughness, `occlusionMap` (dark gaps) and light. `tiling` and
+`offset` repeat and move all of them.
 
 | Material call | What it does |
 |---|---|
@@ -665,7 +724,7 @@ if let Some(material) = ctx.get_component_mut::<Material>() {
 }
 
 // load a picture once, in `start`, not in every `update`
-match Texture::load("Assits/metal.jpg", TextureSettings::default(), true) {
+match Texture::load("Assets/metal.jpg", TextureSettings::default(), true) {
     Ok(texture) => {
         if let Some(material) = ctx.get_component_mut::<Material>() {
             material.set_uniform("texture_diffuse1", Rc::new(texture));
@@ -685,7 +744,7 @@ the Scene tab to make a sprite. The **2D** button, or the 2 key, switches the 2D
 
 | `SpriteRender` | Default | What it is |
 |---|---|---|
-| `texture` | none | `Option<String>`, a file in `Assits`. None is a plain rectangle |
+| `texture` | none | `Option<String>`, a file in `Assets`. None is a plain rectangle |
 | `color` | white | `Vec4`. The picture is multiplied by it, the last value is the opacity |
 | `size` | 1, 1 | Width and height in the world (`Vec2`) |
 | `layer` | 0 | A higher layer is in front |
@@ -784,7 +843,7 @@ if let Some(hit) = hit {
 ctx.scene.physics_2d.gravity = Vec2::new(0.0, -20.0);
 ```
 
-`Player2d` in `Assits/Scripts/player_2d.rs` walks, jumps and moves the camera. Open the scene
+`Player2d` in `Assets/Scripts/player_2d.rs` walks, jumps and moves the camera. Open the scene
 `platformer` to try it.
 
 ## Camera and light
@@ -873,7 +932,9 @@ These make the picture look like a film. Without a change they do nothing:
 |---|---|
 | `contrast`, `saturation` | 1.0 changes nothing. `saturation` 0.0 is gray |
 | `tint` | A `Vec3`. All colors are multiplied by it |
-| `vignette` | Darker corners |
+| `vignette` | Darker corners of the picture |
+| `ambient_occlusion` | Soft shadows in corners and where things touch (SSAO). 0 is off, 1 is normal. A new 3D scene has 1 |
+| `ambient_occlusion_radius` | How far these shadows go, in the world |
 | `sun_shafts` | Rays of light around the sun, where nothing covers it |
 | `lens_flare` | Spots of light in the lens |
 | `speed_blur` | Blurs the sides of the picture, as when moving fast |
@@ -936,7 +997,7 @@ void main()
 
 ### Shared shader code
 
-`#include "Shaders/Sky.glsl"` on its own line puts that file there. The name counts from `Assits`. Save
+`#include "Shaders/Sky.glsl"` on its own line puts that file there. The name counts from `Assets`. Save
 the shared file, and all shaders that use it change. **Build Game** finds these files too.
 
 ### Shadows
@@ -1016,6 +1077,28 @@ color. `lampShine` is the bright spot on a shiny surface, where a higher `sharpn
 ```glsl
 vec3 toEye = normalize(viewPos - fragPos);
 vec3 result = base * (light + lampLight(fragPos, N)) + lampShine(fragPos, N, toEye, 64.0);
+```
+
+### Reflection probes
+
+A `ReflectionProbe` takes a picture of the scene all around it, and `Lit` materials near it reflect that
+picture instead of the sky. Put one in the middle of a room with **GameObject > Light > Reflection
+Probe**, and make its box as big as the room.
+
+| Field | What it is |
+|---|---|
+| `size` | The box where it works |
+| `box_projection` | The reflection fits the walls of the box. Good for rooms |
+| `intensity` | How strong it is |
+| `blend` | How softly it ends at the sides of the box |
+| `resolution` | The size of the picture. Smooth metal needs more |
+| `realtime` | Takes the picture again all the time, so moving things show too. Slower |
+
+The 4 most important probes for the camera work at the same time. Without `realtime` a probe takes its
+picture once. Your own shader gets the reflection with this line above `main`:
+
+```glsl
+vec3 worldReflection(vec3 position, vec3 direction, float roughness);
 ```
 
 ### More cameras
@@ -1225,7 +1308,7 @@ Make UI in the editor with **GameObject > UI**, and change it from scripts.
 |---|---|
 | `RectTransform` | `anchor`, `position`, `size` (`Vec2`), `grow`, `fit`. For a screen of 1280 x 720; it grows and shrinks with the window |
 | `UiText` | `text`, `size`, `color` (`Vec4`), `align`, `shadow` |
-| `UiImage` | `color`, `texture` (`Option<String>`, a file in `Assits`), `fill` (0 to 1), `rounding` |
+| `UiImage` | `color`, `texture` (`Option<String>`, a file in `Assets`), `fill` (0 to 1), `rounding` |
 | `UiButton` | `action`: `ButtonAction::None`, `LoadScene(name)` or `Quit`. `navigation`: the arrow keys and gamepads can select it |
 | `UiLayout` | Arranges the elements below it, see **Automatic layout** |
 
@@ -1347,12 +1430,13 @@ ctx.engine.graphics.texture_sharpness = 16; // 1 is off
 ctx.engine.graphics.shadows = 2048; // 0 is off, or 1024, 2048, 4096
 ctx.engine.graphics.shadow_distance = 60.0; // how far from the camera
 ctx.engine.graphics.hdr = true; // light brighter than white, and glow
+ctx.engine.graphics.ambient_occlusion = true; // soft shadows in corners
 ctx.engine.graphics.render_scale = 0.75; // 1.0 is full size
 ctx.engine.graphics.vsync = false;
 ctx.engine.graphics.fps_limit = 60; // 0 is no limit
 ```
 
-`set_quality` changes anti-aliasing, texture sharpness, shadows, HDR and render scale. A change works from the next
+`set_quality` changes anti-aliasing, texture sharpness, shadows, HDR, ambient occlusion and render scale. A change works from the next
 frame on. A finished game keeps it for the next time. In the editor, **Stop** brings back the values of
 **Edit > Graphics Settings**.
 
@@ -1363,7 +1447,7 @@ next start of the game on, so tell the player.
 ## Scenes and quitting
 
 ```rust
-// opens Assits/Scenes/level2.scene after this frame
+// opens Assets/Scenes/level2.scene after this frame
 ctx.engine.load_scene("level2");
 ```
 
@@ -1381,7 +1465,7 @@ scenes, models, pictures, shaders and scripts that are named there. For scripts,
 the code, such as `"Textures/gun.png"` or `format!("level{number}")`.
 
 A name that the code puts together in another way can not be found. Put such files in
-`Assits/Resources`: everything in that folder is always in the game.
+`Assets/Resources`: everything in that folder is always in the game.
 
 After a build, the Console lists the files that were left out.
 
@@ -1445,5 +1529,5 @@ frame.
 
 ## Not there yet
 
-The engine has no animation (a sprite can change its `frame`, see above) and no prefabs (reusable
-objects), so scripts have no calls for them.
+The engine has no animation (a sprite can change its `frame`, see above), so scripts have no calls
+for it.

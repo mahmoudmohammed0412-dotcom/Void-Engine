@@ -31,6 +31,7 @@ mod lua_files;
 mod motion;
 mod particles;
 mod physics_2d;
+mod prefabs;
 mod profiler_panel;
 mod project;
 mod project_hub;
@@ -89,8 +90,14 @@ impl Selection {
 
 /// What a panel asks the editor to do after the panels are drawn.
 enum Request {
-    /// The key of a scene file.
+    /// The key of a scene or a prefab file.
     OpenScene(String),
+    /// Of this object, or an empty one. In this folder, or in the one for prefabs when it is
+    /// empty.
+    NewPrefab(Option<EngineObject>, String),
+    /// Give the changes of this copy to its prefab.
+    ApplyPrefab(EngineObject),
+    RevertPrefab(EngineObject),
     /// In this folder, which is empty or ends with a slash.
     NewShader(String),
     /// In this folder. None asks for the language too.

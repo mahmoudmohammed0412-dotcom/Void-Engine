@@ -3,6 +3,7 @@
 mod gamepad;
 mod handle;
 mod module;
+mod network;
 mod part;
 mod properties;
 mod vector;
@@ -14,6 +15,7 @@ use crate::ecs::EngineObject;
 
 pub(crate) use gamepad::{ask_gamepad, vibrate};
 pub(crate) use handle::Handle;
+pub(crate) use network::{MOST_PLAYERS, player_of};
 pub(crate) use part::{Kind, Part, ask_effect, ask_particles, ask_source, look};
 pub(crate) use properties::Prop;
 pub(crate) use vector::Vector;
