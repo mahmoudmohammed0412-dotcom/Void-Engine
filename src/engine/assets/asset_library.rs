@@ -12,7 +12,7 @@ use crate::scripting::ScriptHost;
 use crate::shader::{Shader, ShaderManager, included_files};
 use crate::texture::{FilterMode, Texture, TextureSettings};
 
-pub(super) const FOLDER: &str = "Assets";
+pub(crate) const FOLDER: &str = "Assets";
 const MODEL_FOLDER: &str = "Models";
 pub const SCENE_FOLDER: &str = "Scenes";
 pub const SCENE_EXTENSION: &str = "scene";
@@ -44,7 +44,7 @@ pub enum AssetKind {
 }
 
 impl AssetKind {
-    fn of(path: &Path) -> Option<Self> {
+    pub(crate) fn of(path: &Path) -> Option<Self> {
         let extension = path.extension()?.to_str()?.to_lowercase();
         match extension.as_str() {
             "png" | "jpg" | "jpeg" | "tga" | "bmp" => Some(Self::Texture),

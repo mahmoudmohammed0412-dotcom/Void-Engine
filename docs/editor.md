@@ -58,7 +58,8 @@ In the 2D view the right button slides too.
   can have many, or none.
 - **GameObject > Light > Directional Light** is the sun. It shines where it looks. Only one works at a
   time.
-- The globe button in the Hierarchy shows the **World**: the background, the **Global Light** that is
+- The globe button in the Hierarchy shows the **World**: the background with the **Sky** (see
+  [Rust guide](scripting.md#the-sky)), the **Global Light** that is
   everywhere, and the effects.
 - Scenes of older versions open with their camera and light as objects, and look the same.
 - **GameObject > Light > Reflection Probe** makes shiny things reflect the room around them, not only the

@@ -36,6 +36,7 @@ use VOID::render::{Effects, ReflectionProbe, ScreenEffect};
 use VOID::scene_file::{Builder, ComponentCopy};
 use VOID::scripting::{FileScript, FileScripts, FileState, has_component, script_name};
 use VOID::shader::UniformValue;
+use VOID::skybox::{sky_choices, sky_side};
 use VOID::sprite::SpriteRender;
 use VOID::ui::{
     Align, Anchor, ButtonAction, CrossAlign, LayoutAlign, RectTransform, UiButton, UiImage,
@@ -1310,7 +1311,12 @@ fn draw_title(ui: &Ui, icon: Icon, name: &str) {
     ui.dummy([0.0, px(2.0)]);
 }
 
-fn draw_background(ui: &Ui, background: &mut Background) {
+fn draw_background(
+    ui: &Ui,
+    background: &mut Background,
+    sky: &mut String,
+    assets: &VOID::assets::AssetLibrary,
+) {
     let current = match background {
         Background::Sky => "Sky",
         Background::Color(_) => "Color",
@@ -1324,7 +1330,32 @@ fn draw_background(ui: &Ui, background: &mut Background) {
     }
     if let Background::Color(color) = background {
         widgets::color(ui, "Background color", color);
+        return;
     }
+    const DEFAULT: &str = "Default";
+    let skies = sky_choices(assets);
+    let options: Vec<_> =
+        std::iter::once(DEFAULT).chain(skies.iter().map(String::as_str)).collect();
+    let current = if sky.is_empty() { DEFAULT } else { sky.as_str() };
+    let picked = widgets::combo(ui, "Sky", current, &options);
+    if let Some((key, AssetKind::Texture)) = accept_asset(ui, assets) {
+        // one of six pictures means its folder
+        let folder = skies
+            .iter()
+            .find(|sky| sky.ends_with('/') && key.starts_with(*sky) && sky_side(&key).is_some());
+        *sky = folder.cloned().unwrap_or(key);
+        return;
+    }
+    match picked {
+        Some(0) => sky.clear(),
+        Some(index) => *sky = options[index].to_string(),
+        None => {}
+    }
+    widgets::help(
+        ui,
+        "A folder with six pictures (right, left, top, bottom, front, back),\n\
+             or one picture: a panorama that is 2 times as wide as high, or a cross",
+    );
 }
 
 /// How the finished picture looks.
@@ -1370,10 +1401,10 @@ fn draw_effects(ui: &Ui, effects: &mut Effects, hdr: bool) {
 
 /// What the scene has without any object.
 fn draw_world(ui: &Ui, ctx: &mut EditorContext) {
-    let Scene { background, global_light, effects, .. } = &mut *ctx.scene;
+    let Scene { background, sky, global_light, effects, .. } = &mut *ctx.scene;
     draw_title(ui, Icon::Light, "World");
     if let Some(_body) = section(ui, Icon::Texture, "Background") {
-        draw_background(ui, background);
+        draw_background(ui, background, sky, ctx.assets);
     }
     if let Some(_body) = section(ui, Icon::Light, "Global Light") {
         widgets::color(ui, "Color", &mut global_light.color);

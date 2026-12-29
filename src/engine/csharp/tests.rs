@@ -419,6 +419,7 @@ fn scripts_use_the_whole_engine() {
                     Graphics.card = GraphicsCard.PowerSaving; Is(Graphics.card == GraphicsCard.PowerSaving);
                     Is(Graphics.fpsLimit == 60 && !Graphics.vsync | true);
                     Scene.SetBackground(new Vector3(1, 0, 0)); Scene.SetSky();
+                    Scene.SetSky("Skies/Night/"); Is(Scene.sky == "Skies/Night/");
                     Is(!Input.IsKeyDown(KeyCode.W) && !Input.IsAnyKeyPressed() && !Mouse.IsButtonDown(MouseCode.Left));
                     Is(Mouse.delta == Vector2.zero && Time.time > 0);
                     Is(!Physics.Raycast(Vector3.zero, Vector3.up, out RaycastHit hit, 5, engineObject));

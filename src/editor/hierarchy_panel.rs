@@ -1,6 +1,6 @@
 use imgui::{DragDropFlags, MouseButton, StyleColor, StyleStackToken, StyleVar, TreeNodeFlags, Ui};
 
-use super::actions::{CameraKind, UiKind, LightKind, draw_camera_menu, draw_light_menu};
+use super::actions::{CameraKind, LightKind, UiKind, draw_camera_menu, draw_light_menu};
 use super::effects::{NewEffect, draw_effects_menu};
 use super::icons::{self, Icon};
 use super::prefabs::copy_with;

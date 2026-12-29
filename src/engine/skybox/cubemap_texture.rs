@@ -1,30 +1,19 @@
-use std::path::Path;
-
-use crate::EngineError;
-use crate::assets::{asset_path, engine_path};
+use image::RgbImage;
 
 pub struct CubemapTexture {
     texture_id: u32,
 }
 
 impl CubemapTexture {
-    /// The faces are: right, left, top, bottom, front, back.
-    pub fn load(faces: [impl AsRef<Path>; 6]) -> Result<Self, EngineError> {
+    /// The sides are: right, left, top, bottom, front, back. All have the same size.
+    pub fn new(sides: &[RgbImage; 6]) -> Self {
         let mut cubemap = Self { texture_id: 0 };
         unsafe {
             gl::Enable(gl::TEXTURE_CUBE_MAP_SEAMLESS);
             gl::GenTextures(1, &mut cubemap.texture_id);
         }
 
-        for (target, face) in (gl::TEXTURE_CUBE_MAP_POSITIVE_X..).zip(faces) {
-            let mut path = asset_path(&face);
-            if !path.exists() {
-                // a new scene needs a sky, also when the project has none
-                path = engine_path(face.as_ref());
-            }
-            let image = image::open(&path)
-                .map_err(|e| EngineError::Image { path, reason: e.to_string() })?
-                .into_rgb8();
+        for (target, image) in (gl::TEXTURE_CUBE_MAP_POSITIVE_X..).zip(sides) {
             cubemap.bind(0);
             unsafe {
                 gl::PixelStorei(gl::UNPACK_ALIGNMENT, 1);
@@ -55,7 +44,7 @@ impl CubemapTexture {
         // rough surfaces show the smaller copies, which are blurred
         unsafe { gl::GenerateMipmap(gl::TEXTURE_CUBE_MAP) };
         cubemap.unbind();
-        Ok(cubemap)
+        cubemap
     }
 
     pub fn bind(&self, slot: u32) {

@@ -661,6 +661,13 @@ function scene.load(name) end
 function scene.quit() end
 ---@param background "Sky"|vector
 function scene.set_background(background) end
+---Shows another sky: a folder with six pictures such as "Skies/Night/", or one picture. Nothing is the
+---first sky
+---@param sky? string
+function scene.set_sky(sky) end
+---The name of the sky, "" is the first one
+---@return string
+function scene.sky() end
 
 physics = {}
 ---@param origin vector

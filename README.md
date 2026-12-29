@@ -77,6 +77,7 @@ Windows may warn before the first start, because the program is not signed.
 - **Better realistic materials** (PBR), with pictures for dark gaps and repeated textures
 - **Reflection probes:** shiny things reflect the room around them
 - **Soft shadows in corners** (SSAO)
+- **Choose the sky** of each scene: six pictures, a panorama or a cross, also from scripts
 - **Speed of time:** scripts can slow the game down or stop it, for a pause menu
 - The folder of a project is now called `Assets`. Projects of older versions are changed when you open
   them, and then older versions can't open them

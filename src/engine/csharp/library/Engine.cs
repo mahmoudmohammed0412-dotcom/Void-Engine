@@ -18,7 +18,7 @@ internal enum Function
     Push, Particles, Effect, Source, PlaySound, Gamepad, Vibrate, Network, LookAt,
     Exists, GetName, SetName, IsActive, SetActive, GetLayer, SetLayer, GetParent, SetParent, Children, Destroy, Copy,
     FindScript, AddScript, RemoveScript,
-    Find, Create, Spawn, Objects, LoadScene, Quit, SetBackground, SelectedButton, SelectButton, Raycast, Raycast2D,
+    Find, Create, Spawn, Objects, LoadScene, Quit, SetBackground, Sky, SetSky, SelectedButton, SelectButton, Raycast, Raycast2D,
     Key, AnyKey, MouseButton, MousePlace, ShowCursor, IsCursorVisible,
     DeltaTime, TotalTime, RealDeltaTime, TimeScale, SetTimeScale,
     Log,

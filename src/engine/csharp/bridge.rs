@@ -99,6 +99,8 @@ functions!(
     LoadScene,
     Quit,
     SetBackground,
+    Sky,
+    SetSky,
     SelectedButton,
     SelectButton,
     Raycast,
@@ -642,6 +644,15 @@ fn run(function: Function, arguments: &Arguments) -> Result<Answer> {
         Function::SetBackground => {
             let background = arguments.vec3(0).map_or(Background::Sky, Background::Color);
             with(|ctx| ctx.scene.background = background).map(done)
+        }
+        Function::Sky => with(|ctx| ctx.scene.sky.clone()).map(|sky| Answer::One(Prop::Text(sky))),
+        Function::SetSky => {
+            let sky = text(0)?;
+            with(|ctx| {
+                ctx.scene.background = Background::Sky;
+                ctx.scene.sky = sky;
+            })
+            .map(done)
         }
         Function::Raycast => raycast(arguments),
         Function::Raycast2D => raycast_2d(arguments),

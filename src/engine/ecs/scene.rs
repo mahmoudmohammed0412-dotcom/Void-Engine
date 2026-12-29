@@ -33,6 +33,9 @@ pub struct Scene {
     pub light: Light,
     pub global_light: GlobalLight,
     pub background: Background,
+    /// The sky of this scene: a folder of the assets with six pictures, such as `Skies/Night/`, or
+    /// one picture, such as `Skies/Sunset.jpg`. The folder `skybox` when it is empty.
+    pub sky: String,
     pub effects: Effects,
     pub physics: PhysicsWorld,
     /// Its objects never touch the ones in `physics`.
@@ -63,7 +66,7 @@ impl Scene {
     pub fn new(ctx: &mut EngineContext) -> Self {
         let mut scene = Self::empty(ctx.aspect_ratio());
         // a scene without its skybox still works
-        scene.skybox = SkyBox::new(ctx).inspect_err(|e| report!(Error, "{e}")).ok();
+        scene.skybox = SkyBox::new().inspect_err(|e| report!(Error, "{e}")).ok();
         scene
     }
 
@@ -81,6 +84,7 @@ impl Scene {
             light: Light::new(Vec3::new(0.0, 5.0, 3.0), Vec3::ONE, 5.0),
             global_light: GlobalLight::default(),
             background: Background::default(),
+            sky: String::new(),
             effects: Effects::default(),
             physics: PhysicsWorld::default(),
             physics_2d: PhysicsWorld2D::default(),
@@ -492,6 +496,9 @@ impl Scene {
     /// `aspect` is the shape of the target: the window or a FrameBuffer.
     pub fn render(&mut self, ctx: &mut EngineContext, aspect: f32) {
         self.camera.set_aspect(aspect);
+        if let Some(skybox) = &mut self.skybox {
+            skybox.show(&self.sky, ctx);
+        }
         // first, so the see-through objects have it behind them
         match (self.background, &self.skybox) {
             (Background::Color(color), _) => clear_color(color),

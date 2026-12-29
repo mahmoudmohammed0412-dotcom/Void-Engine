@@ -14,7 +14,7 @@ use VOID::assets::{
 };
 use VOID::model::{EXTENSIONS, Model, ModelTexture};
 use VOID::shader::{ShaderManager, included_names};
-use VOID::skybox::SkyBox;
+use VOID::skybox::{SkyBox, sky_side};
 
 const ASSETS: &str = "Assets";
 const SHADERS: &str = "ShadersFiles";
@@ -114,6 +114,7 @@ impl Search {
         for name in ShaderManager::files().chain(SkyBox::files()) {
             self.add(&key_of(name));
         }
+        self.add_sky(SkyBox::DEFAULT);
         let always: Vec<_> =
             self.files.keys().filter(|key| key.starts_with(ALWAYS)).cloned().collect();
         for key in always {
@@ -141,6 +142,17 @@ impl Search {
         key.split_once('#').is_some_and(|(model, _)| self.add_text(model))
     }
 
+    /// `Skies/Night` is a folder with the pictures of a sky.
+    fn add_sky(&mut self, folder: &str) -> bool {
+        let folder = key_of(&format!("{ASSETS}/{}/", folder.trim_end_matches('/')));
+        let sides = self.files.keys().filter(|key| {
+            let name = key.strip_prefix(&folder);
+            name.is_some_and(|name| !name.contains('/') && sky_side(name).is_some())
+        });
+        let sides: Vec<_> = sides.cloned().collect();
+        sides.iter().fold(false, |found, key| self.add(key) | found)
+    }
+
     /// `level2` is the same as `Scenes/level2.scene`.
     fn add_scene(&mut self, name: &str) -> bool {
         self.add(&key_of(&format!("{ASSETS}/{SCENE_FOLDER}/{name}.{SCENE_EXTENSION}")))
@@ -163,7 +175,7 @@ impl Search {
 
     /// The text of a script can also be a folder, or have holes: `Scenes/level{number}.scene`.
     fn add_code_text(&mut self, text: &str) {
-        if self.add_text(text) | self.add_scene(text) | self.add_prefab(text) {
+        if self.add_text(text) | self.add_scene(text) | self.add_prefab(text) | self.add_sky(text) {
             return;
         }
         let key = key_of(text);
@@ -251,7 +263,8 @@ impl Search {
                 // `Text` is a field of a script, it can be the scene that the script opens
                 let is_scene = matches!(name, "LoadScene" | "Text") && self.add_scene(text);
                 let is_prefab = name == "Text" && self.add_prefab(text);
-                if is_scene || is_prefab || self.add_text(text) {
+                let is_sky = name == "sky" && self.add_sky(text);
+                if is_scene || is_prefab || is_sky || self.add_text(text) {
                     return;
                 }
                 if name == "LoadScene" {
@@ -484,7 +497,7 @@ mod tests {
         for name in &engine {
             write(&root, &[(name, "")]);
         }
-        let menu = r#"{"objects": [
+        let menu = r#"{"sky": "Skies/Night/", "objects": [
             {"button": {"LoadScene": "Scenes/one.scene"}, "texture": "Textures/Sky.PNG"},
             {"lua": [{"name": "Scripts/Door.lua", "active": true, "fields": {}},
                 {"name": "Scripts/Hero.cs", "active": true, "fields": {}}]},
@@ -501,8 +514,17 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
                 ("Assets/Scenes/two.scene", r#"{"objects": []}"#),
                 ("Assets/Scenes/three.scene", "{}"),
                 ("Assets/Scenes/part7.scene", "{}"),
-                ("Assets/Scripts/Door.lua", "scene.load('part' .. n) object:add('Key') scene.spawn('Car')"),
-                ("Assets/Prefabs/Car.prefab", r#"{"objects": [{"prefab": "Prefabs/Wheel.prefab"}]}"#),
+                (
+                    "Assets/Scripts/Door.lua",
+                    "scene.load('part' .. n) object:add('Key') scene.spawn('Car') scene.set_sky('Day')",
+                ),
+                ("Assets/Skies/Night/Right.png", ""),
+                ("Assets/Skies/Night/layout.png", ""),
+                ("Assets/Day/px.png", ""),
+                (
+                    "Assets/Prefabs/Car.prefab",
+                    r#"{"objects": [{"prefab": "Prefabs/Wheel.prefab"}]}"#,
+                ),
                 ("Assets/Prefabs/Wheel.prefab", r#"{"map": "Textures/wheel.png"}"#),
                 ("Assets/Prefabs/Boat.prefab", "{}"),
                 ("Assets/Textures/wheel.png", ""),
@@ -562,14 +584,15 @@ format!("Textures/hit{number}.png"); format!("{}"); find("Models"); }"##;
                 "Scripts/Unused.lua",
                 "Shaders/Moon.glsl",
                 "Shaders/Old.shader",
+                "Skies/Night/layout.png",
                 "Sounds/a.wav",
                 "Textures/comment.png",
                 "Textures/other.png"
             ]
         );
-        // the engine, 5 scenes, 2 prefabs, 2 Lua scripts, a shader with 2 files, 8 pictures and
-        // one that is always there
-        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 2 + 3 + 8 + 1);
+        // the engine, 5 scenes, 2 prefabs, 2 Lua scripts, a shader with 2 files, 8 pictures, 2
+        // of the skies and one that is always there
+        assert_eq!(files.used.len(), engine.len() + 5 + 2 + 2 + 3 + 8 + 2 + 1);
         assert!(files.rust);
         assert_eq!(files.csharp, ["Scripts/Hero.cs", "Scripts/Sword.cs"]);
         assert!(!files.used.iter().any(|(name, _)| name == "ShadersFiles/OldShader"));

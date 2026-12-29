@@ -298,7 +298,10 @@ fn scripts_make_copies_of_prefabs() {
     }
 
     let mut rig = Rig::new("prefabs");
-    rig.write("Hunt", "strength = 1\nfunction update()\n  transform.position.y = transform.position.y + 1\nend");
+    rig.write(
+        "Hunt",
+        "strength = 1\nfunction update()\n  transform.position.y = transform.position.y + 1\nend",
+    );
     rig.write(
         "Spawner",
         "function start()\n  local enemy = scene.spawn('Enemy', vec3(1, 2, 3))\n\
@@ -370,6 +373,8 @@ fn scripts_change_the_scene_while_they_run() {
            assert(layout.kind == 'Grid' and layout.align == 'Space Between')\n\
            assert(not label:get('RectTransform').fit)\n\
            camera.position.y = 9\n\
+           scene.set_sky('Skies/Night/')\n\
+           assert(scene.sky() == 'Skies/Night/')\n\
            scene.set_background(vec3(1, 0, 0))\n\
          end",
     );

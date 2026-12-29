@@ -41,6 +41,8 @@ struct ProbeView {
 #[derive(Default)]
 pub(super) struct ProbeViews {
     views: HashMap<EngineObject, ProbeView>,
+    /// The sky in the pictures.
+    sky: String,
     /// The graphics card could not do it, so it is not tried in every frame.
     failed: bool,
 }
@@ -87,6 +89,11 @@ impl ProbeViews {
             })
             .collect();
         self.views.retain(|object, _| probes.iter().any(|(other, ..)| other == object));
+
+        if self.sky != scene.sky {
+            self.sky.clone_from(&scene.sky);
+            self.views.clear();
+        }
 
         let hdr = engine.graphics.hdr;
         let mut has_time = true;

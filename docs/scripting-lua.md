@@ -575,7 +575,8 @@ end
   [Rust guide](scripting.md#effects-over-the-whole-picture).
 - `object:get("MeshRender").cast_shadows = false` turns off the shadow of one object.
 - `scene.set_background(vec3(0.1, 0.2, 0.3))` shows a color, and `scene.set_background("Sky")` the
-  sky.
+  sky. `scene.set_sky("Skies/Night/")` or `scene.set_sky("Skies/Sunset.jpg")` shows another sky, and
+  `scene.set_sky()` the first one. See [which pictures work](scripting.md#the-sky).
 
 Switch off **Free Fly** or set `camera.enabled = false` when your script moves the camera.
 

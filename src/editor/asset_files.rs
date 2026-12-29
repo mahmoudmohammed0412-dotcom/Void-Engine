@@ -52,9 +52,8 @@ pub(super) fn users_of(assets: &AssetLibrary, key: &str) -> Vec<String> {
         texts.extend(structs_of(&assets.path_of(key)).iter().map(|name| format!("\"{name}\"")));
     }
     let is_inside = |file: &str| file == key || (key.ends_with('/') && file.starts_with(key));
-    let can_name = |kind: AssetKind| {
-        matches!(kind, AssetKind::Scene | AssetKind::Prefab) || kind.is_script()
-    };
+    let can_name =
+        |kind: AssetKind| matches!(kind, AssetKind::Scene | AssetKind::Prefab) || kind.is_script();
     let files = assets.files().filter(|(file, kind)| can_name(*kind) && !is_inside(file));
     files
         .filter(|(file, _)| {

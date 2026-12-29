@@ -37,8 +37,8 @@ use crate::{EngineContext, EngineError};
 /// 10 added the effects, 11 added lamps, 12 added layers, more cameras and portals,
 /// 13 has the camera and the light as objects, a global light and 2D physics,
 /// 14 added particles, 15 added effects with parts, 16 added layouts, 17 added sounds,
-/// 18 added reflection probes and prefabs.
-pub(super) const VERSION: u32 = 18;
+/// 18 added reflection probes and prefabs, 19 chooses the sky.
+pub(super) const VERSION: u32 = 19;
 
 /// `level2` is the short name of `Scenes/level2.scene`.
 pub fn short_scene_name(key: &str) -> Option<&str> {
@@ -85,6 +85,8 @@ pub struct SceneData {
     global_light: GlobalLight,
     #[serde(default)]
     background: Background,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    sky: String,
     /// None in the files of version 9 and before.
     #[serde(default)]
     effects: Option<Effects>,
@@ -1007,6 +1009,7 @@ impl SceneData {
             light: None,
             global_light: scene.global_light,
             background: scene.background,
+            sky: scene.sky.clone(),
             effects: Some(scene.effects),
             objects: objects.into_iter().map(Rc::new).collect(),
         }
@@ -1033,6 +1036,7 @@ impl SceneData {
         scene.clear_main_objects();
         scene.global_light = self.global_light;
         scene.background = self.background;
+        scene.sky.clone_from(&self.sky);
         scene.effects = self.effects.unwrap_or_else(|| self.first_effects());
 
         let mut builder = Builder { engine, registry, assets };
@@ -1114,6 +1118,7 @@ impl SceneData {
             light: None,
             global_light: GlobalLight::default(),
             background,
+            sky: String::new(),
             effects: None,
             objects: objects.into_iter().map(Rc::new).collect(),
         };
@@ -1311,6 +1316,7 @@ impl SceneData {
             light: Some(light),
             global_light: GlobalLight { intensity: 0.2, ..Default::default() },
             background: Background::Color(Vec3::new(0.1, 0.2, 0.3)),
+            sky: "Skies/Night/".into(),
             effects: Some(Effects { glow: 0.1, ..Effects::flat() }),
             objects: objects.into_iter().map(Rc::new).collect(),
         }

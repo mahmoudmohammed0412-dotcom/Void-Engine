@@ -914,6 +914,29 @@ impl Behaviour for CameraFollow {
 }
 ```
 
+### The sky
+
+Choose the **Sky** of a scene in the **World** (the globe button in the Hierarchy), or drop a picture on it.
+It can be:
+
+- **A folder with six pictures** named `right`, `left`, `top`, `bottom`, `front` and `back`, or `px`, `nx`,
+  `py`, `ny`, `pz` and `nz`. They can be png, jpg, tga or bmp
+- **One picture that goes around**, a panorama. It is 2 times as wide as high. Its middle is where a new
+  camera looks
+- **One picture with a cross** of six sides, 4 wide and 3 high
+
+A script changes it with the name of the folder or picture in `Assets`:
+
+```rust
+ctx.scene.sky = "Skies/Night/".to_string();
+ctx.scene.sky = "Skies/Sunset.jpg".to_string();
+ctx.scene.sky.clear(); // the folder `skybox` again
+```
+
+Shiny materials and reflection probes show the new sky too. Loading big pictures takes a moment, so
+change the sky when it does not disturb, such as behind a black screen. Files for HDR skies (`.hdr`,
+`.exr`) can not be used, so save them as png or jpg first.
+
 ### Effects
 
 `ctx.scene.effects` changes the finished picture. It works while **HDR and Glow** is on in the

@@ -139,7 +139,10 @@ impl Network {
         let (listener, fast) = open_both(port).map_err(open)?;
         listener.set_nonblocking(true).map_err(open)?;
         if fast.is_none() {
-            report!(Warning, "[Network] the port {port} is not free for UDP, so messages are slower");
+            report!(
+                Warning,
+                "[Network] the port {port} is not free for UDP, so messages are slower"
+            );
         }
         self.fast = fast;
         self.listener = Some(listener);

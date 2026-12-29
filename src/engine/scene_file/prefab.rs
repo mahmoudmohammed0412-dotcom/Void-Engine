@@ -228,7 +228,8 @@ mod tests {
             data.objects.push(Rc::new(object));
         }
         data.objects.push(Rc::new(object("Flag", ParentData::Object(1), 5.0)));
-        let tree = ObjectData { lua: vec![script(3, 8.0)], ..object("Tree", ParentData::None, 0.0) };
+        let tree =
+            ObjectData { lua: vec![script(3, 8.0)], ..object("Tree", ParentData::None, 0.0) };
         data.objects.push(Rc::new(tree));
         data
     }
@@ -319,7 +320,8 @@ mod tests {
         use crate::geometry::Primitive;
         use crate::scene_file::MeshData;
         let with = |mesh| change(&car(), move |car| car[0].mesh = Some(MeshData::Primitive(mesh)));
-        let (cube, plane) = (with(Primitive::Cube), with(Primitive::Plane { size: 2.0, segments: 1 }));
+        let (cube, plane) =
+            (with(Primitive::Cube), with(Primitive::Plane { size: 2.0, segments: 1 }));
         let ball = Primitive::Sphere { radius: 1.0, segments: 8, rings: 8 };
         let mut data = SceneData::for_prefab(&with(ball), KEY);
         let old = with(Primitive::Capsule { radius: 1.0, height: 1.0, segments: 8, rings: 8 });
@@ -333,9 +335,9 @@ mod tests {
     #[test]
     fn a_file_keeps_everything_and_moves_with_its_name() {
         let path = std::env::temp_dir().join(format!("void_prefab_{}.prefab", std::process::id()));
-        let mut garage =
-            PrefabData::new(vec![object("Garage", ParentData::None, 0.0)]).unwrap();
-        let inside = ObjectData { prefab: Some(KEY.into()), ..object("Car", ParentData::Object(0), 1.) };
+        let mut garage = PrefabData::new(vec![object("Garage", ParentData::None, 0.0)]).unwrap();
+        let inside =
+            ObjectData { prefab: Some(KEY.into()), ..object("Car", ParentData::Object(0), 1.) };
         garage.objects.push(Rc::new(inside));
         garage.save(&path).unwrap();
         assert_eq!(PrefabData::load(&path).unwrap(), garage);

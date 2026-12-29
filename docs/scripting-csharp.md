@@ -482,6 +482,7 @@ GlobalLight.intensity = 0.1f;                    // everywhere, also in the shad
 Effects.glow = 0.8f;
 Scene.SetBackground(new Vector3(0.1f, 0.1f, 0.2f));
 Scene.SetSky();
+Scene.SetSky("Skies/Night/");                    // or one picture, "" is the first sky
 if (Input.IsKeyPressed(KeyCode.Enter))
     Scene.Load("menu");                          // Assets/Scenes/menu.scene
 if (Input.IsKeyPressed(KeyCode.Escape))

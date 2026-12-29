@@ -73,7 +73,9 @@ pub(super) fn accept_asset(ui: &Ui, assets: &AssetLibrary) -> Option<(String, As
 fn use_asset(ctx: &mut EditorContext, key: &str, kind: AssetKind) {
     match kind {
         AssetKind::Model => ctx.add_model(key, None),
-        AssetKind::Scene | AssetKind::Prefab => ctx.requests.push(Request::OpenScene(key.to_string())),
+        AssetKind::Scene | AssetKind::Prefab => {
+            ctx.requests.push(Request::OpenScene(key.to_string()))
+        }
         AssetKind::Shader | AssetKind::Script | AssetKind::LuaScript | AssetKind::CSharpScript => {
             let place = CodePlace::start_of(ctx.assets.path_of(key));
             ctx.requests.push(Request::Edit(place));

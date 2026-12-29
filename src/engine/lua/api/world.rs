@@ -158,6 +158,13 @@ fn register_scene(lua: &Lua) -> Result<()> {
     scene.add("set_background", |lua, value: Prop| {
         let background = background(value)?;
         with(lua, |ctx| ctx.scene.background = background)
+    })?;
+    scene.add("sky", |lua, ()| with(lua, |ctx| ctx.scene.sky.clone()))?;
+    scene.add("set_sky", |lua, sky: Option<String>| {
+        with(lua, |ctx| {
+            ctx.scene.background = Background::Sky;
+            ctx.scene.sky = sky.unwrap_or_default();
+        })
     })
 }
 

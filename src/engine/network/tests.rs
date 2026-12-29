@@ -73,11 +73,13 @@ fn fast_messages_find_the_fast_way_and_stay_in_order() {
     }
     settle(&mut games);
     for game in &mut games[..2] {
-        let numbers: Vec<i32> =
-            texts(game).iter().map(|(from, text)| {
+        let numbers: Vec<i32> = texts(game)
+            .iter()
+            .map(|(from, text)| {
                 assert_eq!(*from, 3);
                 text.parse().unwrap()
-            }).collect();
+            })
+            .collect();
         assert!(numbers.len() > 40 && numbers.is_sorted(), "{numbers:?}");
     }
     // too large for a packet, so it takes the safe way

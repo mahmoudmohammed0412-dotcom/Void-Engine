@@ -219,7 +219,8 @@ impl SceneCamera {
             .sum();
         let shift = input.is_key_down(KeyCode::LeftShift) || input.is_key_down(KeyCode::RightShift);
         let speed = self.view.speed * if shift { FAST } else { 1.0 };
-        self.view.transform.position += direction.normalize_or_zero() * speed * engine.time.real_delta();
+        self.view.transform.position +=
+            direction.normalize_or_zero() * speed * engine.time.real_delta();
     }
 
     /// `hovered`, `focused` and the place are about the picture of the scene. Returns true when a button

@@ -220,6 +220,15 @@ public static class Scene
 
     public static void SetBackground(Vector3 color) => Engine.Call(Function.SetBackground, color);
     public static void SetSky() => Engine.Call(Function.SetBackground, "Sky");
+
+    /// <summary>
+    /// Shows another sky: a folder of the assets with six pictures, such as "Skies/Night/", or one
+    /// picture, such as "Skies/Sunset.jpg". "" is the first one.
+    /// </summary>
+    public static void SetSky(string picture) => Engine.Call(Function.SetSky, picture);
+
+    /// <summary>The name from SetSky or the World settings. "" is the first sky.</summary>
+    public static string sky => Engine.Call(Function.Sky);
 }
 
 public struct RaycastHit

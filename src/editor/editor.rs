@@ -944,8 +944,7 @@ impl Editor {
             }
             return;
         };
-        let objects =
-            capture_object(&mut self.scene, &self.registry, &mut self.assets, object);
+        let objects = capture_object(&mut self.scene, &self.registry, &mut self.assets, object);
         let key = prefabs::free_key(&self.assets, folder, self.scene.name(object));
         if self.write_prefab(&key, objects) {
             self.scene.add_component(object, PrefabLink { key: key.clone() });
@@ -1015,7 +1014,9 @@ impl Editor {
             data.prefab_of(data.copy_of(key)?)
         });
         let Some(new) = new else {
-            self.show_message("The prefab is not in the scene any more. Undo brings it back".into());
+            self.show_message(
+                "The prefab is not in the scene any more. Undo brings it back".into(),
+            );
             return;
         };
         if !self.can_use(key, &new) || !self.change_prefab(key, new, ctx) {
